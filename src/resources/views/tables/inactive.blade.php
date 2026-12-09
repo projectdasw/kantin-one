@@ -24,6 +24,28 @@
         </div>
 
         <div class="card-body">
+            {{-- Filter Meja Nonaktif --}}
+            <div id="inactiveTableFilters" class="d-flex flex-wrap align-items-center gap-2">
+                <select id="inactiveTableCanteen"
+                    class="form-select form-select-sm"
+                    style="width: 220px;">
+
+                    <option value="">Semua Kantin</option>
+
+                    @foreach ($canteens as $canteen)
+                        <option value="{{ $canteen->id }}">
+                            {{ $canteen->name }}
+                        </option>
+                    @endforeach
+                </select>
+
+                <button type="button"
+                    id="resetInactiveTableFilters"
+                    class="btn btn-outline-secondary btn-sm">
+                    <i class="fas fa-undo me-1"></i> Reset Filter
+                </button>
+
+            </div>
             <div class="table-responsive" id="tablesInactiveTableContainer">
                 {!! $dataTable->table([
                     'class' => 'table table-hover align-middle mb-0',
@@ -34,5 +56,6 @@
 @endsection
 
 @push('scripts')
+    @vite('resources/js/pages/tables/inactive.js')
     {!! $dataTable->scripts() !!}
 @endpush

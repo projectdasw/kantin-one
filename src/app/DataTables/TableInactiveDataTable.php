@@ -50,6 +50,12 @@ class TableInactiveDataTable extends DataTable
         return $model->newQuery()
             ->with('canteen')
             ->where('is_active', false)
+            ->when(
+                request()->filled('canteen_id'),
+                function ($query) {
+                    $query->where('canteen_id', request('canteen_id'));
+                }
+            )
             ->latest();
     }
 
@@ -63,6 +69,9 @@ class TableInactiveDataTable extends DataTable
                 'headers' => [
                     'X-CSRF-TOKEN' => csrf_token(),
                 ],
+                'data' => 'function(data) {
+                    data.canteen_id = document.querySelector("#inactiveTableCanteen")?.value ?? "";
+                }',
             ])
             ->orderBy(1)
             ->pageLength(10)

@@ -174,8 +174,8 @@
                                 [
                                     'label' => 'Pemulihan Meja',
                                     'icon' => 'fa-solid fa-shield-halved',
-                                    'url' => '#',
-                                    'active' => [''],
+                                    'url' => route('tables.trash'),
+                                    'active' => ['tables/trash'],
                                 ],
                             ],
                         ],

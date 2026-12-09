@@ -10,6 +10,7 @@ use App\Models\Table;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use App\DataTables\TableInactiveDataTable;
+use App\DataTables\TrashTableDataTable;
 
 class TableController extends Controller
 {
@@ -95,14 +96,22 @@ class TableController extends Controller
     {
         $this->ensureAdministrator();
 
-        return $dataTable->render('tables.index');
+        $canteens = Canteen::query()
+            ->orderBy('name')
+            ->get(['id', 'name']);
+
+        return $dataTable->render('tables.index', compact('canteens'));
     }
 
     public function inactive(TableInactiveDataTable $dataTable)
     {
         $this->ensureAdministrator();
 
-        return $dataTable->render('tables.inactive');
+        $canteens = Canteen::query()
+            ->orderBy('name')
+            ->get(['id', 'name']);
+
+        return $dataTable->render('tables.inactive', compact('canteens'));
     }
 
     /* -------------------------------------------------------------------------- */
@@ -328,8 +337,8 @@ class TableController extends Controller
         $table = Table::query()
             ->findOrFail($validated['table_id']);
 
-        // Jika meja sedang nonaktif dan akan diaktifkan,
-        // periksa ketersediaan lokasi terlebih dahulu.
+        $fromInactive = $request->boolean('from_inactive');
+
         if (! $table->is_active) {
             $canteenIsAvailable = Canteen::query()
                 ->whereKey($table->canteen_id)
@@ -346,7 +355,7 @@ class TableController extends Controller
 
             if (! $canteenIsAvailable || ! $floorIsAvailable) {
                 return redirect()
-                    ->back()
+                    ->route($fromInactive ? 'tables.inactive' : 'tables.index')
                     ->with(
                         'error',
                         'Meja tidak dapat diaktifkan karena Kantin, Gedung, atau Lantai tidak aktif atau sudah dihapus.'
@@ -359,7 +368,7 @@ class TableController extends Controller
         ]);
 
         return redirect()
-            ->route('tables.index')
+            ->route($fromInactive ? 'tables.inactive' : 'tables.index')
             ->with(
                 'success',
                 $table->is_active
@@ -390,7 +399,7 @@ class TableController extends Controller
         }
 
         return redirect()
-            ->route('tables.index')
+            ->route('tables.inactive')
             ->with('success', 'Meja berhasil dihapus.');
     }
 
@@ -398,24 +407,15 @@ class TableController extends Controller
     /* Trash */
     /* -------------------------------------------------------------------------- */
 
-    public function trash()
+    public function trash(TrashTableDataTable $dataTable)
     {
         $this->ensureAdministrator();
 
-        $tables = Table::onlyTrashed()
-            ->when(request()->filled('search'), function ($query) {
-                $search = request('search');
+        $canteens = Canteen::query()
+            ->orderBy('name')
+            ->get(['id', 'name']);
 
-                $query->where(function ($q) use ($search) {
-                    $q->where('table_number', 'ILIKE', "%{$search}%")
-                        ->orWhere('name', 'ILIKE', "%{$search}%");
-                });
-            })
-            ->latest('deleted_at')
-            ->paginate(10)
-            ->withQueryString();
-
-        return view('tables.trash', compact('tables'));
+        return $dataTable->render('tables.trash', compact('canteens'));
     }
 
     public function restore(Request $request)

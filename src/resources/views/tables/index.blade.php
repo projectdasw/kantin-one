@@ -24,6 +24,15 @@
 
     {{-- Filter Manajemen Meja --}}
     <div id="tableFilters" class="d-flex flex-wrap align-items-center gap-2">
+        <select id="tableCanteen" class="form-select form-select-sm" style="width: 200px;">
+            <option value="">Semua Kantin</option>
+
+            @foreach ($canteens as $canteen)
+                <option value="{{ $canteen->id }}">
+                    {{ $canteen->name }}
+                </option>
+            @endforeach
+        </select>
 
         <select id="tableStatus" class="form-select form-select-sm" style="width: 145px;">
             <option value="">Semua Status</option>

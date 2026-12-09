@@ -73,6 +73,7 @@ class TableDataTable extends DataTable
                 ],
                 'data' => 'function(data) {
                     data.status = document.querySelector("#tableStatus")?.value ?? "";
+                    data.canteen_id = document.querySelector("#tableCanteen")?.value ?? "";
                 }',
             ])
             ->orderBy(1)
@@ -187,6 +188,14 @@ class TableDataTable extends DataTable
                 request()->input('status') !== '',
                 function ($query) {
                     $query->where('is_active', request('status'));
+                }
+            )
+
+            // Filter lokasi kantin
+            ->when(
+                request()->filled('canteen_id'),
+                function ($query) {
+                    $query->where('canteen_id', request('canteen_id'));
                 }
             )
 

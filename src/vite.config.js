@@ -35,6 +35,8 @@ export default defineConfig({
 
                 // Tables
                 'resources/js/pages/tables/tables.js',
+                'resources/js/pages/tables/inactive.js',
+                'resources/js/pages/tables/trash.js',
 
                 // Products
                 'resources/js/pages/products/products.js',

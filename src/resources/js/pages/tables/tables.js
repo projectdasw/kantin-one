@@ -1,6 +1,7 @@
 document.addEventListener('DOMContentLoaded', () => {
+
     // ==========================================
-    // DATATABLES: SATUKAN SEARCH DAN FILTER
+    // DATATABLES: SEARCH DAN FILTER
     // ==========================================
     window.addEventListener('load', function () {
         const table = window.LaravelDataTables?.['tables-table'];
@@ -11,6 +12,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         const statusFilter = document.getElementById('tableStatus');
+        const canteenFilter = document.getElementById('tableCanteen');
         const resetButton = document.getElementById('resetTableFilters');
         const filtersContainer = document.getElementById('tableFilters');
 
@@ -18,8 +20,8 @@ document.addEventListener('DOMContentLoaded', () => {
             '#tables-table_wrapper .dt-search'
         );
 
+        // Gabungkan pencarian dan filter
         if (filtersContainer && searchContainer) {
-
             searchContainer.classList.add(
                 'd-flex',
                 'flex-wrap',
@@ -49,24 +51,29 @@ document.addEventListener('DOMContentLoaded', () => {
             searchContainer.appendChild(filtersContainer);
         }
 
+        // Filter status
         if (statusFilter) {
             statusFilter.addEventListener('change', function () {
                 table.ajax.reload();
             });
         }
 
+        // Filter lokasi kantin
+        if (canteenFilter) {
+            canteenFilter.addEventListener('change', function () {
+                table.ajax.reload();
+            });
+        }
+
+        // Reset semua filter dan pencarian
         if (resetButton) {
             resetButton.addEventListener('click', function () {
                 if (statusFilter) {
                     statusFilter.value = '';
                 }
 
-                const searchInput = document.querySelector(
-                    '#tables-table_wrapper .dt-search input'
-                );
-
-                if (searchInput) {
-                    searchInput.value = '';
+                if (canteenFilter) {
+                    canteenFilter.value = '';
                 }
 
                 table.search('').draw();
@@ -74,57 +81,94 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    // Filter status DataTables
-    const statusFilter = document.getElementById('tableStatus');
-    const resetFilter = document.getElementById('resetTableFilters');
-
-    if (
-        window.jQuery &&
-        $.fn.DataTable.isDataTable('#tables-table')
-    ) {
-        const table = $('#tables-table').DataTable();
-
-        if (statusFilter) {
-            statusFilter.addEventListener('change', () => {
-                table.ajax.reload();
-            });
-        }
-
-        if (resetFilter) {
-            resetFilter.addEventListener('click', () => {
-                if (statusFilter) {
-                    statusFilter.value = '';
-                }
-
-                table.ajax.reload();
-            });
-        }
-    }
-
-    // Konfirmasi hapus meja
+    // ==========================================
+    // KONFIRMASI AKSI MEJA
+    // ==========================================
     document.addEventListener('submit', async (event) => {
-        const form = event.target.closest('.delete-table-form');
+        const form = event.target;
 
-        if (!form) return;
+        if (form.matches('.deactivate-table-form')) {
+            event.preventDefault();
 
-        event.preventDefault();
+            const result = await Swal.fire({
+                title: 'Nonaktifkan meja?',
+                text: 'Meja tidak akan dapat digunakan oleh pelanggan selama berstatus nonaktif.',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonText: 'Ya, nonaktifkan',
+                cancelButtonText: 'Batal',
+                reverseButtons: true,
+            });
 
-        const result = await Swal.fire({
-            title: 'Hapus meja?',
-            text: 'Meja akan dipindahkan ke Recycle Bin.',
-            icon: 'warning',
-            showCancelButton: true,
-            confirmButtonText: 'Ya, hapus',
-            cancelButtonText: 'Batal',
-            reverseButtons: true,
-        });
+            if (result.isConfirmed) {
+                form.submit();
+            }
 
-        if (result.isConfirmed) {
-            form.submit();
+            return;
+        }
+
+        if (form.matches('.activate-table-form')) {
+            event.preventDefault();
+
+            const result = await Swal.fire({
+                title: 'Aktifkan meja?',
+                text: 'Meja akan kembali tersedia untuk digunakan.',
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonText: 'Ya, aktifkan',
+                cancelButtonText: 'Batal',
+                reverseButtons: true,
+            });
+
+            if (result.isConfirmed) {
+                form.submit();
+            }
+
+            return;
+        }
+
+        if (form.matches('.restore-table-form')) {
+            event.preventDefault();
+
+            const result = await Swal.fire({
+                title: 'Pulihkan meja?',
+                text: 'Meja akan dikembalikan ke Master Meja.',
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonText: 'Ya, pulihkan',
+                cancelButtonText: 'Batal',
+                reverseButtons: true,
+            });
+
+            if (result.isConfirmed) {
+                form.submit();
+            }
+
+            return;
+        }
+
+        if (form.matches('.force-delete-table-form')) {
+            event.preventDefault();
+
+            const result = await Swal.fire({
+                title: 'Hapus permanen?',
+                text: 'Data meja ini tidak dapat dipulihkan kembali.',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonText: 'Ya, hapus permanen',
+                cancelButtonText: 'Batal',
+                reverseButtons: true,
+            });
+
+            if (result.isConfirmed) {
+                form.submit();
+            }
         }
     });
 
-    // Tooltip Bootstrap
+    // ==========================================
+    // TOOLTIP BOOTSTRAP
+    // ==========================================
     function initializeTooltips() {
         document.querySelectorAll('[data-bs-toggle="tooltip"]').forEach((element) => {
             bootstrap.Tooltip.getOrCreateInstance(element);
@@ -133,12 +177,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
     initializeTooltips();
 
-    // Perbarui tooltip setelah DataTables menggambar ulang tabel
     if (window.jQuery) {
         $('#tables-table').on('draw.dt', function () {
             initializeTooltips();
         });
     }
 
-    initializeTooltips();
 });

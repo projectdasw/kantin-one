@@ -472,6 +472,9 @@ Route::middleware(['auth', 'auth.session', 'prevent.back', 'role:administrator']
     Route::get('/tables/trash', [TableController::class, 'trash'])
         ->name('tables.trash');
 
+    Route::post('/tables/trash/search', [TableController::class, 'trash'])
+        ->name('tables.trash.search');
+
     Route::post('/tables/restore', [TableController::class, 'restore'])
         ->name('tables.restore');
 
