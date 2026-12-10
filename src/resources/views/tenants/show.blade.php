@@ -95,6 +95,20 @@
                 </div>
             </div>
 
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <div class="rounded-3 bg-warning-subtle text-warning p-3 me-3">
+                            <i class="fas fa-store fa-lg"></i>
+                        </div>
+                        <div>
+                            <small class="text-muted d-block">Jumlah Outlet</small>
+                            <h3 class="mb-0">{{ $tenant->outlets_count }}</h3>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
             {{-- Kepala Tenant --}}
             <div class="card border-0 shadow-sm">
                 <div class="card-header bg-white py-3">

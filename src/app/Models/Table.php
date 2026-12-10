@@ -17,6 +17,7 @@ class Table extends Model
         'table_number',
         'name',
         'capacity',
+        'qr_token',
         'is_active',
     ];
 

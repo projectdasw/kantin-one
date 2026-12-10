@@ -2,7 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\DataTables\TenantDataTable;
+use App\DataTables\TenantsInactiveDataTable;
+use App\DataTables\TenantsRestoreDataTable;
+use App\Models\Outlet;
+use App\Models\Product;
 use App\Models\Tenant;
+use App\Models\TenantOrder;
 use App\Models\User;
 use Illuminate\Http\Request;
 
@@ -28,7 +34,7 @@ class TenantController extends Controller
     private function generateTenantCode(): string
     {
         do {
-            $code = 'TN-' . str_pad(
+            $code = 'TN-'.str_pad(
                 (string) random_int(0, 999999),
                 6,
                 '0',
@@ -65,39 +71,43 @@ class TenantController extends Controller
     }
     /* -------------------------------------------------------------------------- */
 
-    /* Index, Search & Pagination */
+    /* Yajra DataTables: Master, Nonaktif & Pemulihan */
     /* -------------------------------------------------------------------------- */
-    public function index(Request $request)
+    public function index(TenantDataTable $dataTable)
     {
         $this->ensureAdministrator();
 
-        $tenants = Tenant::query()
-            ->when($request->input('search'), function ($query, $search) {
-                $query->where(function ($q) use ($search) {
-                    $q->where('code', 'like', "%{$search}%")
-                        ->orWhere('name', 'like', "%{$search}%")
-                        ->orWhere('location', 'like', "%{$search}%");
-                });
-            })
-            ->when(
-                $request->input('status') !== null &&
-                $request->input('status') !== '',
-                function ($query) use ($request) {
-                    $query->where('is_active', $request->input('status'));
-                }
-            )
-            ->withCount('users')
-            ->latest()
-            ->paginate(10, ['*'], 'page', max(1, (int) $request->input('page', 1)));
+        return $dataTable->render('tenants.index');
+    }
 
-        if ($request->ajax()) {
-            return view(
-                'tenants.partials.table',
-                compact('tenants')
-            );
-        }
+    public function inactive(TenantsInactiveDataTable $dataTable)
+    {
+        $this->ensureAdministrator();
 
-        return view('tenants.index', compact('tenants'));
+        return $dataTable->render('tenants.inactive');
+    }
+
+    public function trash(TenantsRestoreDataTable $dataTable)
+    {
+        $this->ensureAdministrator();
+
+        return $dataTable->render('tenants.trash');
+    }
+
+    public function restore(Request $request)
+    {
+        $this->ensureAdministrator();
+
+        $validated = $request->validate([
+            'tenant_id' => ['required', 'uuid', 'exists:tenants,id'],
+        ]);
+
+        $tenant = Tenant::onlyTrashed()->findOrFail($validated['tenant_id']);
+        $tenant->restore();
+
+        return redirect()
+            ->route('tenants.trash')
+            ->with('success', 'Tenant berhasil dipulihkan.');
     }
     /* -------------------------------------------------------------------------- */
 
@@ -110,7 +120,6 @@ class TenantController extends Controller
         return view('tenants.create');
     }
 
-    
     public function store(Request $request)
     {
         $this->ensureAdministrator();
@@ -151,7 +160,7 @@ class TenantController extends Controller
         $this->ensureAdministrator();
         $tenant = $this->selectedTenant();
         $tenant->load(['head', 'employees']);
-        $tenant->loadCount('users');
+        $tenant->loadCount(['users', 'outlets']);
 
         return view('tenants.show', compact('tenant'));
     }
@@ -222,9 +231,12 @@ class TenantController extends Controller
         $tenant = $this->selectTenant($request);
 
         // Tenant yang masih memiliki kepala & pegawai tidak boleh dihapus.
-        if (User::withTrashed()->where('tenant_id', $tenant->id)->exists()) {
+        if (
+            User::withTrashed()->where('tenant_id', $tenant->id)->exists()
+            || Outlet::withTrashed()->where('tenant_id', $tenant->id)->exists()
+        ) {
             return back()->with(
-                'error', 'Tenant tidak dapat dihapus karena masih memiliki pengguna terkait.'
+                'error', 'Tenant tidak dapat dihapus karena masih memiliki pengguna atau outlet terkait.'
             );
         }
 
@@ -237,8 +249,40 @@ class TenantController extends Controller
         }
 
         return redirect()
-            ->route('tenants.index')
+            ->route('tenants.inactive')
             ->with('success', 'Tenant berhasil dihapus.');
+    }
+
+    public function forceDelete(Request $request)
+    {
+        $this->ensureAdministrator();
+
+        $validated = $request->validate([
+            'tenant_id' => ['required', 'uuid', 'exists:tenants,id'],
+        ]);
+
+        $tenant = Tenant::onlyTrashed()->findOrFail($validated['tenant_id']);
+
+        $hasRelatedData = User::withTrashed()->where('tenant_id', $tenant->id)->exists()
+            || Outlet::withTrashed()->where('tenant_id', $tenant->id)->exists()
+            || Product::withTrashed()->where('tenant_id', $tenant->id)->exists()
+            || TenantOrder::where('tenant_id', $tenant->id)->exists();
+
+        if ($hasRelatedData) {
+            return redirect()
+                ->route('tenants.trash')
+                ->with('error', 'Tenant tidak dapat dihapus permanen karena masih memiliki pengguna, produk, atau riwayat pesanan.');
+        }
+
+        $tenant->forceDelete();
+
+        if (session('tenants.selected_tenant_id') === $tenant->id) {
+            session()->forget('tenants.selected_tenant_id');
+        }
+
+        return redirect()
+            ->route('tenants.trash')
+            ->with('success', 'Tenant berhasil dihapus permanen.');
     }
     /* -------------------------------------------------------------------------- */
 }

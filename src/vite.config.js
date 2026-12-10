@@ -9,6 +9,7 @@ export default defineConfig({
             input: [
                 // Global
                 'resources/css/app.css',
+                'resources/css/filament-dashboard.css',
                 'resources/js/app.js',
 
                 // Pages
@@ -27,6 +28,9 @@ export default defineConfig({
                 'resources/js/pages/canteens/restore.js',
                 'resources/js/pages/canteens/location.js',
                 'resources/js/pages/canteens/inactive.js',
+
+                // Outlets
+                'resources/js/pages/outlets/outlets.js',
 
                 // Buildings
                 'resources/js/pages/buildings/buildings.js',

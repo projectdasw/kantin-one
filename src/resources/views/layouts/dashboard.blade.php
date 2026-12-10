@@ -7,7 +7,7 @@
                 [
                     'label' => 'Beranda',
                     'icon' => 'fa-solid fa-house',
-                    'url' => '/dashboard',
+                    'url' => route('filament.admin.pages.dashboard'),
                     'active' => ['dashboard'],
                 ],
                 [
@@ -182,79 +182,66 @@
                     ],
                 ],
                 [
-                    'label' => 'Manajemen Outlet',
-                    'id' => 'management-tenant',
+                    'label' => 'Manajemen Tenant',
+                    'id' => 'management-tenants',
                     'icon' => 'fa-solid fa-tents',
-                    'active' => [
-                        'tenants*',
-                    ],
+                    'active' => ['tenants*'],
                     'submenu' => [
                         [
-                            'label' => 'Outlet',
-                            'id' => 'submenu-tenants',
-                            'icon' => 'fa-solid fa-store',
-                            'active' => [
-                                'tenants',
-                                'tenants/create'
-                            ],
-                            'submenu' => [
-                                [
-                                    'label' => 'Master Outlet',
-                                    'icon' => 'fa-solid fa-list',
-                                    'url' => route('tenants.index'),
-                                    'active' => ['tenants'],
-                                ],
-                                [
-                                    'label' => 'Tambah Outlet',
-                                    'icon' => 'fa-solid fa-plus',
-                                    'url' => route('tenants.create'),
-                                    'active' => ['tenants/create'],
-                                ],
-                                [
-                                    'label' => 'Outlet Nonaktif',
-                                    'icon' => 'fa-solid fa-store-slash',
-                                    'url' => '#',
-                                    'active' => [''],
-                                ],
-                                [
-                                    'label' => 'Pemulihan Outlet',
-                                    'icon' => 'fa-solid fa-shield-halved',
-                                    'url' => '#',
-                                    'active' => [''],
-                                ],
-                            ],
+                            'label' => 'Master Tenant',
+                            'icon' => 'fa-solid fa-list',
+                            'url' => route('tenants.index'),
+                            'active' => ['tenants', 'tenants/detail', 'tenants/edit'],
                         ],
                         [
-                            'label' => 'Kategori',
-                            'id' => 'submenu-tenants-category',
-                            'icon' => 'fa-solid fa-layer-group',
-                            'active' => ['tenants/category'],
-                            'submenu' => [
-                                [
-                                    'label' => 'Master Kategori',
-                                    'icon' => 'fa-solid fa-list',
-                                    'url' => '#' ,
-                                    'active' => [''],
-                                ],
-                                [
-                                    'label' => 'Tambah Kategori',
-                                    'icon' => 'fa-solid fa-plus',
-                                    'url' => '#',
-                                    'active' => [''],
-                                ],
-                                [
-                                    'label' => 'Kategori Nonaktif',
-                                    'icon' => 'fa-solid fa-ban',
-                                    'url' => '#',
-                                    'active' => [''],
-                                ],
-                                [
-                                    'label' => 'Pemulihan Kategori',
-                                    'icon' => 'fa-solid fa-shield-halved',
-                                    'url' => '#',
-                                    'active' => [''],
-                                ],
-                            ],
+                            'label' => 'Tambah Tenant',
+                            'icon' => 'fa-solid fa-plus',
+                            'url' => route('tenants.create'),
+                            'active' => ['tenants/create'],
+                        ],
+                        [
+                            'label' => 'Tenant Nonaktif',
+                            'icon' => 'fa-solid fa-ban',
+                            'url' => route('tenants.inactive'),
+                            'active' => ['tenants/inactive'],
+                        ],
+                        [
+                            'label' => 'Pemulihan Tenant',
+                            'icon' => 'fa-solid fa-shield-halved',
+                            'url' => route('tenants.trash'),
+                            'active' => ['tenants/trash'],
+                        ],
+                    ],
+                ],
+                [
+                    'label' => 'Manajemen Outlet',
+                    'id' => 'management-outlets',
+                    'icon' => 'fa-solid fa-store',
+                    'active' => ['outlets*'],
+                    'submenu' => [
+                        [
+                            'label' => 'Master Outlet',
+                            'icon' => 'fa-solid fa-list',
+                            'url' => route('outlets.index'),
+                            'active' => ['outlets', 'outlets/detail', 'outlets/edit'],
+                        ],
+                        [
+                            'label' => 'Tambah Outlet',
+                            'icon' => 'fa-solid fa-plus',
+                            'url' => route('outlets.create'),
+                            'active' => ['outlets/create'],
+                        ],
+                        [
+                            'label' => 'Outlet Nonaktif',
+                            'icon' => 'fa-solid fa-ban',
+                            'url' => route('outlets.inactive'),
+                            'active' => ['outlets/inactive'],
+                        ],
+                        [
+                            'label' => 'Pemulihan Outlet',
+                            'icon' => 'fa-solid fa-shield-halved',
+                            'url' => route('outlets.trash'),
+                            'active' => ['outlets/trash'],
                         ],
                     ],
                 ],
@@ -270,10 +257,7 @@
                             'label' => 'Menu',
                             'id' => 'submenu-products',
                             'icon' => 'fa-solid fa-utensils',
-                            'active' => [
-                                'products',
-                                'products/create'
-                            ],
+                            'active' => ['products*'],
                             'submenu' => [
                                 [
                                     'label' => 'Master Menu',
@@ -288,16 +272,16 @@
                                     'active' => ['products/create'],
                                 ],
                                 [
-                                    'label' => 'Ketersediaan Menu',
-                                    'icon' => 'fa-solid fa-champagne-glasses',
-                                    'url' => '#',
-                                    'active' => [''],
+                                    'label' => 'Menu Nonaktif',
+                                    'icon' => 'fa-solid fa-ban',
+                                    'url' => route('products.inactive'),
+                                    'active' => ['products/inactive'],
                                 ],
                                 [
                                     'label' => 'Pemulihan Menu',
                                     'icon' => 'fa-solid fa-shield-halved',
-                                    'url' => '#',
-                                    'active' => [''],
+                                    'url' => route('products.trash'),
+                                    'active' => ['products/trash'],
                                 ],
                             ],
                         ],
@@ -479,13 +463,13 @@
             default => [],
         };
     @endphp
-    <div class="container-fluid bg-light vh-100">
-        <div class="row h-100">
-            <div class="col-3 bg-white">
+    <div class="container-fluid dashboard-app-shell">
+        <div class="row g-0 dashboard-app-row">
+            <aside class="col-3 bg-white dashboard-sidebar-column" id="dashboardSidebar">
                 <div class="container d-flex flex-column justify-content-between h-100 py-4">
                     <div>
                         <div class="d-flex justify-content-start align-items-center">
-                            <div class="fs-4 p-2 rounded-3 me-3 text-white" style="background-color: var(--primary);">
+                            <div class="brand-mark">
                                 <i class="fa-solid fa-utensils"></i>
                             </div>
                             <div>
@@ -493,7 +477,7 @@
                                 <span class="text-muted small">Canteen Ecosystem</span>
                             </div>
                         </div>
-                        <hr>
+                        <div class="sidebar-section-label">MENU UTAMA</div>
                         <div class="list-group small">
                             <div class="list-group list-group-flush" id="sidebarMenu">
                                 @foreach ($menus as $menu)
@@ -557,17 +541,17 @@
                             </div>
                         </div>
                     </div>
-                    <div>
-                        <span>Kantin.ONE v1.0</span>
+                    <div class="sidebar-footer">
+                        <span class="status-dot"></span><span>Sistem beroperasi</span>
                     </div>
                 </div>
-            </div>
-            <div class="col d-flex flex-column gap-3 py-3 px-4">
-                <div class="d-flex justify-content-between align-items-center bg-white shadow-sm p-3 rounded-3">
+            </aside>
+            <main class="col d-flex flex-column gap-3 py-3 px-4 dashboard-main-column">
+                <header class="d-flex justify-content-between align-items-center bg-white shadow-sm p-3 rounded-3 dashboard-topbar">
                     <div class="d-flex align-items-center">
-                        <div class="p-2 rounded-3 me-3 text-white" style="background-color: var(--dashboard-primary-subtle);">
+                        <button id="sidebarToggle" class="sidebar-toggle me-3" type="button" aria-label="Buka menu navigasi" aria-controls="dashboardSidebar">
                             <i class="fa-solid fa-bars"></i>
-                        </div>
+                        </button>
                         <nav class="text-muted small" style="--bs-breadcrumb-divider: url(&#34;data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8'
                             height='8'%3E%3Cpath d='M2.5 0L1 1.5 3.5 4 1 6.5 2.5 8l4-4-4-4z' fill='%236c757d'/%3E%3C/svg%3E&#34;);" aria-label="breadcrumb">
                             <ol class="breadcrumb m-0">
@@ -579,10 +563,6 @@
                         </nav>
                     </div>
                     <div class="d-flex align-items-center gap-3">
-                        <button type="button" class="navbar-icon-btn" aria-label="Notifikasi">
-                            <i class="fa-regular fa-bell"></i>
-                            <span class="notification-dot"></span>
-                        </button>
                         <div class="dropdown">
                             <button class="profile-dropdown" type="button" data-bs-toggle="dropdown" aria-expanded="false">
                                 <div class="profile-avatar">
@@ -616,11 +596,11 @@
                             </ul>
                         </div>
                     </div>
-                </div>
+                </header>
                 <div class="d-flex justify-content-between align-items-center">
                     {{-- Page Information --}}
-                    <div class="d-flex flex-column">
-                        <h3 class="fw-bold">@yield('page-title')</h3>
+                    <div class="d-flex flex-column dashboard-page-heading">
+                        <h1 class="fw-bold">@yield('page-title')</h1>
                         <span class="text-muted">@yield('page-description')</span>
                     </div>
                     {{-- Page Actions --}}
@@ -630,12 +610,10 @@
                 </div>
                 <div class="container-fluid d-flex flex-column gap-3 p-0">
                     @yield('button-list')
-                    <div class="card border-0 shadow-sm">
-                        <div class="card-header bg-primary-subtle border-0"></div>
-                        <div class="card-body">@yield('dashboard-content')</div>
-                    </div>
+                    <div>@yield('dashboard-content')</div>
                 </div>
-            </div>
+            </main>
         </div>
+        <button type="button" class="sidebar-overlay" id="sidebarOverlay" aria-label="Tutup navigasi"></button>
     </div>
 @endsection

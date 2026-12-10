@@ -108,6 +108,33 @@ services:
     networks:
       - kantin-network
 
+  reverb:
+    image: kantin-one:latest
+    container_name: kantin-one-reverb
+
+    restart: unless-stopped
+
+    working_dir: /var/www/html
+
+    command:
+      - php
+      - artisan
+      - reverb:start
+      - --host=0.0.0.0
+      - --port=8080
+
+    volumes:
+      - ./src:/var/www/html
+
+    expose:
+      - "8080"
+
+    mem_limit: 128m
+    cpus: 0.25
+
+    networks:
+      - kantin-network
+
 networks:
   kantin-network:
     external: true

@@ -35,12 +35,28 @@ jobs:
           cd /opt/kantin-one
           docker compose up -d --build kantin-one
 
-      - name: Install production dependencies
+      - name: Install Laravel ecosystem dependencies
         shell: bash
         run: |
           set -euo pipefail
           cd /opt/kantin-one
           docker compose exec -T kantin-one composer install --no-dev --prefer-dist --no-interaction --optimize-autoloader
+
+      - name: Set up Laravel panels and broadcasting
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd /opt/kantin-one
+          docker compose exec -T kantin-one bash -lc 'test -f app/Providers/Filament/AdminPanelProvider.php || php artisan filament:install --panels --no-interaction'
+          docker compose exec -T kantin-one php artisan filament:assets --no-interaction
+          docker compose exec -T kantin-one php artisan reverb:install --no-interaction
+
+      - name: Start Reverb server
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd /opt/kantin-one
+          docker compose up -d reverb
 
       - name: Run Laravel migrations
         shell: bash

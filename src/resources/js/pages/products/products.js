@@ -1,198 +1,78 @@
-document.addEventListener('submit', function (event) {
-    const restoreForm = event.target.closest('.restore-product-form');
-    const deleteForm = event.target.closest('.force-delete-product-form');
+window.addEventListener('load', () => {
+    const filters = document.getElementById('productFilters');
+    const tableId = document.querySelector('#products-table') ? 'products-table' : null;
+    const table = tableId ? window.LaravelDataTables?.[tableId] : null;
 
-    if (!restoreForm && !deleteForm) return;
+    if (!filters || !table) return;
 
-    event.preventDefault();
+    const searchContainer = document.querySelector('#products-table_wrapper .dt-search');
+    const tenantFilter = document.getElementById('productTenant');
+    const statusFilter = document.getElementById('productStatus');
+    const resetButton = document.getElementById('resetProductFilters');
 
-    if (restoreForm) {
-        Swal.fire({
-            title: 'Pulihkan Produk?',
-            text: 'Produk akan dikembalikan ke daftar produk aktif.',
-            icon: 'question',
-            showCancelButton: true,
-            confirmButtonColor: '#198754',
-            cancelButtonColor: '#6c757d',
-            confirmButtonText: 'Ya, Pulihkan',
-            cancelButtonText: 'Batal',
-        }).then((result) => {
-            if (result.isConfirmed) {
-                restoreForm.submit();
-            }
-        });
+    if (searchContainer) {
+        searchContainer.classList.add('d-flex', 'flex-wrap', 'align-items-center', 'gap-2');
+        filters.classList.add('mb-0');
+        searchContainer.appendChild(filters);
     }
 
-    if (deleteForm) {
-        Swal.fire({
-            title: 'Hapus Permanen?',
-            text: 'Data produk dan foto akan dihapus secara permanen dan tidak dapat dipulihkan!',
-            icon: 'warning',
-            showCancelButton: true,
-            confirmButtonColor: '#dc3545',
-            cancelButtonColor: '#6c757d',
-            confirmButtonText: 'Ya, Hapus Permanen',
-            cancelButtonText: 'Batal',
-        }).then((result) => {
-            if (result.isConfirmed) {
-                deleteForm.submit();
-            }
-        });
-    }
+    tenantFilter?.addEventListener('change', () => table.ajax.reload());
+    statusFilter?.addEventListener('change', () => table.ajax.reload());
+
+    resetButton?.addEventListener('click', () => {
+        if (tenantFilter) tenantFilter.value = '';
+        if (statusFilter) statusFilter.value = '';
+        table.search('').draw();
+    });
 });
 
-document.addEventListener('submit', function (event) {
-    const form = event.target.closest('.delete-product-form');
+document.addEventListener('submit', (event) => {
+    const form = event.target.closest(
+        '.product-status-form, .product-delete-form, .product-restore-form, .product-force-delete-form'
+    );
 
     if (!form) return;
-
     event.preventDefault();
 
-    Swal.fire({
-        title: 'Hapus Produk?',
-        text: 'Produk akan dihapus dari daftar. Tindakan ini tidak dapat dibatalkan melalui halaman biasa.',
-        icon: 'warning',
-        showCancelButton: true,
-        confirmButtonColor: '#dc3545',
-        cancelButtonColor: '#6c757d',
-        confirmButtonText: 'Ya, Hapus',
-        cancelButtonText: 'Batal',
-    }).then((result) => {
-        if (result.isConfirmed) {
-            form.submit();
-        }
-    });
-});
+    let options;
 
-document.addEventListener('DOMContentLoaded', () => {
-
-    const searchForm = document.getElementById('productSearchForm');
-    const searchInput = document.getElementById('productSearchInput');
-    const tenantFilter = document.getElementById('productTenantFilter');
-    const statusFilter = document.getElementById('productStatusFilter');
-    const resetButton = document.getElementById('productResetFilter');
-    const tableContainer = document.getElementById('productsTableContainer');
-
-    if (!searchForm || !tableContainer) return;
-
-    let debounceTimer;
-    let controller;
-
-    const loadProducts = async (page = 1, updateUrl = true) => {
-
-        if (controller) controller.abort();
-        controller = new AbortController();
-
-        const formData = new FormData(searchForm);
-        formData.set('page', page);
-
-        try {
-            const response = await fetch(searchForm.action, {
-                method: 'POST',
-                headers: {
-                    'X-Requested-With': 'XMLHttpRequest',
-                    'Accept': 'text/html',
-                },
-                body: formData,
-                signal: controller.signal,
-            });
-
-            if (!response.ok) {
-                throw new Error('Gagal memuat data produk.');
-            }
-
-            const html = await response.text();
-            tableContainer.innerHTML = html;
-
-            if (updateUrl) {
-                const params = new URLSearchParams();
-
-                if (searchInput.value.trim()) {
-                    params.set('search', searchInput.value.trim());
-                }
-
-                if (tenantFilter && tenantFilter.value !== '') {
-                    params.set('tenant_id', tenantFilter.value);
-                }
-
-                if (statusFilter.value !== '') {
-                    params.set('status', statusFilter.value);
-                }
-
-                if (page > 1) {
-                    params.set('page', page);
-                }
-
-                const query = params.toString();
-
-                history.replaceState(
-                    {},
-                    '',
-                    window.location.pathname + (query ? `?${query}` : '')
-                );
-            }
-
-        } catch (error) {
-            if (error.name !== 'AbortError') {
-                console.error(error);
-                Swal.fire('Error', error.message, 'error');
-            }
-        }
-    };
-
-    // Search dengan debounce
-    searchInput.addEventListener('input', () => {
-        clearTimeout(debounceTimer);
-
-        debounceTimer = setTimeout(() => {
-            loadProducts();
-        }, 350);
-    });
-
-    // Filter tenant
-    if (tenantFilter) {
-        tenantFilter.addEventListener('change', () => {
-            loadProducts();
-        });
+    if (form.matches('.product-status-form')) {
+        options = {
+            title: 'Konfirmasi Status Menu',
+            text: `Apakah Anda yakin ingin ${form.dataset.status} menu "${form.dataset.name}"?`,
+            icon: 'question',
+            confirmButtonText: 'Ya, lanjutkan',
+        };
+    } else if (form.matches('.product-restore-form')) {
+        options = {
+            title: 'Pulihkan Menu?',
+            text: `Menu "${form.dataset.name}" akan dipulihkan dengan status tidak tersedia.`,
+            icon: 'question',
+            confirmButtonText: 'Ya, pulihkan',
+        };
+    } else if (form.matches('.product-force-delete-form')) {
+        options = {
+            title: 'Hapus Menu Permanen?',
+            text: `Menu "${form.dataset.name}" akan dihapus permanen dan tidak dapat dipulihkan.`,
+            icon: 'warning',
+            confirmButtonText: 'Ya, hapus permanen',
+            confirmButtonColor: '#dc3545',
+        };
+    } else {
+        options = {
+            title: 'Hapus Menu?',
+            text: `Menu "${form.dataset.name}" akan dipindahkan ke Pemulihan Menu.`,
+            icon: 'warning',
+            confirmButtonText: 'Ya, hapus',
+            confirmButtonColor: '#dc3545',
+        };
     }
 
-    // Filter status
-    statusFilter.addEventListener('change', () => {
-        loadProducts();
+    Swal.fire({
+        ...options,
+        showCancelButton: true,
+        cancelButtonText: 'Batal',
+    }).then((result) => {
+        if (result.isConfirmed) form.submit();
     });
-
-    // Submit filter
-    searchForm.addEventListener('submit', (event) => {
-        event.preventDefault();
-        clearTimeout(debounceTimer);
-        loadProducts();
-    });
-
-    // Reset filter
-    resetButton.addEventListener('click', () => {
-        searchInput.value = '';
-
-        if (tenantFilter) {
-            tenantFilter.value = '';
-        }
-
-        statusFilter.value = '';
-
-        loadProducts();
-    });
-
-    // Pagination AJAX
-    tableContainer.addEventListener('click', (event) => {
-        const link = event.target.closest('.pagination a');
-
-        if (!link) return;
-
-        event.preventDefault();
-
-        const url = new URL(link.href);
-        const page = url.searchParams.get('page') || 1;
-
-        loadProducts(page);
-    });
-
 });

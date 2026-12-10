@@ -1,0 +1,159 @@
+@import "bootstrap/dist/css/bootstrap-grid.min.css";
+@import "@fortawesome/fontawesome-free/css/all.min.css";
+
+.kantin-dashboard-overview {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    color: #1e293b;
+}
+
+.kantin-dashboard-welcome {
+    display: flex;
+    min-height: 150px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 26px 30px;
+    overflow: hidden;
+    border-radius: 20px;
+    background: linear-gradient(115deg, #25245d, #5651b7 68%, #7464d7);
+    color: #fff;
+    box-shadow: 0 14px 28px rgb(67 56 202 / 16%);
+}
+
+.kantin-dashboard-eyebrow {
+    color: #c8c7fa;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+}
+
+.kantin-dashboard-welcome h2 {
+    margin: 8px 0 4px;
+    color: inherit;
+    font-size: clamp(20px, 2.4vw, 27px);
+    font-weight: 750;
+    letter-spacing: -.03em;
+}
+
+.kantin-dashboard-welcome p {
+    margin: 0;
+    color: #d8d7f5;
+    font-size: 13px;
+}
+
+.kantin-welcome-mark {
+    display: grid;
+    width: 76px;
+    height: 76px;
+    flex: 0 0 76px;
+    place-items: center;
+    border: 1px solid rgb(255 255 255 / 18%);
+    border-radius: 24px;
+    background: rgb(255 255 255 / 12%);
+    color: #fff;
+    font-size: 30px;
+}
+
+.kantin-dashboard-stat-grid,
+.kantin-dashboard-content-grid {
+    --bs-gutter-x: 14px;
+    --bs-gutter-y: 14px;
+}
+
+.kantin-dashboard-stat-card,
+.kantin-dashboard-panel {
+    border: 1px solid #edf0f5;
+    border-radius: 16px;
+    background: #fff;
+    box-shadow: 0 5px 18px rgb(15 23 42 / 3%);
+}
+
+.kantin-dashboard-stat-card {
+    padding: 19px;
+    transition: transform .2s ease, box-shadow .2s ease;
+}
+
+.kantin-dashboard-stat-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 26px rgb(15 23 42 / 7%);
+}
+
+.kantin-stat-card-top,
+.kantin-panel-heading {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+}
+
+.kantin-stat-card-top { align-items: center; }
+
+.kantin-stat-icon {
+    display: grid;
+    width: 42px;
+    height: 42px;
+    place-items: center;
+    border-radius: 13px;
+    font-size: 16px;
+}
+
+.kantin-stat-icon-violet { color: #6958e8; background: #efedff; }
+.kantin-stat-icon-green { color: #15966a; background: #e5f8ef; }
+.kantin-stat-icon-orange { color: #e58a22; background: #fff3df; }
+.kantin-stat-icon-blue { color: #3985df; background: #e8f2ff; }
+.kantin-stat-period { color: #96a0b1; font-size: 10px; }
+.kantin-stat-value { margin-top: 16px; color: #182238; font-size: 29px; font-weight: 750; letter-spacing: -.04em; line-height: 1; }
+.kantin-stat-label { margin-top: 8px; color: #4b5870; font-size: 12px; font-weight: 700; }
+.kantin-stat-note { margin-top: 4px; color: #9aa4b4; font-size: 10px; }
+
+.kantin-dashboard-panel { height: 100%; padding: 20px; }
+.kantin-panel-heading { margin-bottom: 15px; }
+.kantin-panel-heading h3 { margin: 0; color: #1b2538; font-size: 15px; font-weight: 750; }
+.kantin-panel-heading p { margin: 5px 0 0; color: #98a2b3; font-size: 11px; }
+.kantin-panel-heading-icon { display: grid; width: 34px; height: 34px; place-items: center; border-radius: 10px; background: #f0efff; color: #6e5fe8; font-size: 13px; }
+.kantin-table-scroll { overflow-x: auto; }
+.kantin-dashboard-table { width: 100%; min-width: 520px; border-collapse: collapse; font-size: 11px; }
+.kantin-dashboard-table th { padding: 10px 8px; border-bottom: 1px solid #edf0f5; color: #9aa4b4; font-size: 9px; font-weight: 700; letter-spacing: .06em; text-align: left; text-transform: uppercase; }
+.kantin-dashboard-table td { padding: 12px 8px; border-bottom: 1px solid #f0f2f6; color: #536177; }
+.kantin-dashboard-table tbody tr:last-child td { border-bottom: 0; }
+.kantin-dashboard-table td:first-child strong,
+.kantin-dashboard-table td:first-child small { display: block; }
+.kantin-dashboard-table td:first-child strong { color: #263249; font-size: 11px; }
+.kantin-dashboard-table td:first-child small { margin-top: 3px; color: #a0a9b8; font-size: 9px; }
+.kantin-text-end { text-align: right !important; }
+.kantin-cell-amount { font-weight: 700; white-space: nowrap; }
+.kantin-order-status { display: inline-block; padding: 5px 8px; border-radius: 20px; background: #f1f5f9; color: #64748b; font-size: 9px; font-weight: 700; white-space: nowrap; }
+.kantin-order-status-selesai,
+.kantin-order-status-completed,
+.kantin-order-status-paid { background: #e7f8ef; color: #16865d; }
+.kantin-order-status-menunggu,
+.kantin-order-status-pending,
+.kantin-order-status-processing { background: #fff4df; color: #b8791e; }
+.kantin-order-status-cancelled,
+.kantin-order-status-failed { background: #fff0f0; color: #d14c4c; }
+.kantin-activity-list { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.kantin-activity-item { display: flex; gap: 11px; padding: 10px 0; border-bottom: 1px solid #f1f3f7; }
+.kantin-activity-item:last-child { border-bottom: 0; }
+.kantin-activity-marker { display: grid; width: 30px; height: 30px; flex: 0 0 30px; place-items: center; border-radius: 10px; background: #f2f0ff; color: #7869e8; font-size: 11px; }
+.kantin-activity-copy { display: grid; min-width: 0; gap: 3px; }
+.kantin-activity-copy strong { color: #344057; font-size: 11px; }
+.kantin-activity-copy span { overflow: hidden; color: #718096; font-size: 10px; text-overflow: ellipsis; }
+.kantin-activity-copy small { color: #a1aaba; font-size: 9px; }
+.kantin-dashboard-empty { display: flex; min-height: 130px; align-items: center; justify-content: center; gap: 10px; color: #9aa4b4; font-size: 12px; }
+.kantin-dashboard-empty i { font-size: 18px; }
+.kantin-dashboard-revenue { display: flex; align-items: center; gap: 14px; padding: 17px 20px; border: 1px solid #dcefe7; border-radius: 15px; background: #f3fbf7; }
+.kantin-revenue-icon { display: grid; width: 40px; height: 40px; flex: 0 0 40px; place-items: center; border-radius: 12px; background: #ddf5e9; color: #16996a; }
+.kantin-dashboard-revenue small,
+.kantin-dashboard-revenue strong { display: block; }
+.kantin-dashboard-revenue small { color: #718878; font-size: 10px; }
+.kantin-dashboard-revenue strong { margin-top: 3px; color: #167851; font-size: 18px; }
+.kantin-revenue-caption { margin-left: auto; color: #91a99b; font-size: 10px; }
+
+@media (max-width: 575.98px) {
+    .kantin-dashboard-welcome { padding: 22px; }
+    .kantin-welcome-mark { width: 52px; height: 52px; flex-basis: 52px; border-radius: 17px; font-size: 20px; }
+    .kantin-dashboard-panel { padding: 16px; }
+    .kantin-revenue-caption { display: none; }
+}

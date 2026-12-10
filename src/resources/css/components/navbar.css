@@ -26,6 +26,44 @@
     transition: .2s;
 }
 
+.sidebar-toggle {
+    flex: 0 0 40px;
+}
+
+.profile-avatar {
+    width: 38px;
+    height: 38px;
+    display: grid;
+    place-items: center;
+    border: 2px solid #e7e4ff;
+    border-radius: 50%;
+    background: #f0efff;
+    color: #6555d8;
+    font-size: 13px;
+    font-weight: 800;
+}
+
+.profile-dropdown {
+    padding: 3px 4px;
+    border-radius: 12px;
+    cursor: pointer;
+}
+
+.profile-dropdown:hover {
+    background: #f8f8fc;
+}
+
+.dashboard-topbar .breadcrumb-item,
+.dashboard-topbar .breadcrumb-item.active {
+    color: #94a0b1;
+    font-size: 11px;
+}
+
+.dashboard-topbar .breadcrumb-item.active {
+    color: #4b5870;
+    font-weight: 700;
+}
+
 .sidebar-toggle:hover,
 .navbar-icon-btn:hover {
     background: var(--primary-light);

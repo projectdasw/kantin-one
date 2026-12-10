@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\DataTables\ProductDataTable;
+use App\DataTables\ProductsInactiveDataTable;
+use App\DataTables\ProductsRestoreDataTable;
 use App\Models\Product;
 use App\Models\Tenant;
 use Illuminate\Http\Request;
@@ -119,57 +122,25 @@ class ProductController extends Controller
 
     /* -------------------------------------------------------------------------- */
 
-    /* Index, Search & Pagination */
+    /* Master & Inactive Products */
     /* -------------------------------------------------------------------------- */
 
-    public function index(Request $request)
+    public function index(ProductDataTable $dataTable): mixed
     {
         $this->ensureTenantAccess();
 
-        $user = $this->currentUser();
-
-        $products = $this->productQuery()
-            ->when($request->input('search'), function ($query, $search) {
-                $query->where(function ($q) use ($search) {
-                    $q->where('code', 'like', "%{$search}%")
-                        ->orWhere('name', 'like', "%{$search}%")
-                        ->orWhere('description', 'like', "%{$search}%");
-                });
-            })
-            ->when(
-                $user->isAdministrator() &&
-                $request->filled('tenant_id'),
-                function ($query) use ($request) {
-                    $query->where('tenant_id', $request->input('tenant_id'));
-                }
-            )
-            ->when(
-                $request->input('status') !== null &&
-                $request->input('status') !== '',
-                function ($query) use ($request) {
-                    $query->where(
-                        'is_active',
-                        $request->input('status')
-                    );
-                }
-            )
-            ->latest()
-            ->paginate(
-                10,
-                ['*'],
-                'page',
-                max(1, (int) $request->input('page', 1))
-            );
-
-        if ($request->ajax()) {
-            return view('products.partials.table', compact('products'));
-        }
-
-        $tenants = $user->isAdministrator()
+        $tenants = $this->currentUser()->isAdministrator()
             ? $this->tenantOptions()
             : collect();
 
-        return view('products.index', compact('products', 'tenants'));
+        return $dataTable->render('products.index', compact('tenants'));
+    }
+
+    public function inactive(ProductsInactiveDataTable $dataTable): mixed
+    {
+        $this->ensureTenantAccess();
+
+        return $dataTable->render('products.inactive');
     }
 
     /* -------------------------------------------------------------------------- */
@@ -362,8 +333,7 @@ class ProductController extends Controller
             'is_active' => ! $product->is_active,
         ]);
 
-        return redirect()
-            ->route('products.index')
+        return back()
             ->with(
                 'success',
                 $product->is_active
@@ -397,48 +367,16 @@ class ProductController extends Controller
         }
 
         return redirect()
-            ->route('products.index')
+            ->route('products.inactive')
             ->with('success', 'Produk berhasil dihapus.');
     }
 
     /* -------------------------------------------------------------------------- */
 
-    public function trash()
+    public function trash(ProductsRestoreDataTable $dataTable): mixed
     {
         $this->ensureTenantManager();
-
-        $query = Product::onlyTrashed()->with('tenant');
-
-        // Kepala Tenant hanya melihat produk milik tenant sendiri.
-        if (! auth()->user()->isAdministrator()) {
-            $query->where('tenant_id', auth()->user()->tenant_id);
-        }
-
-        // Pencarian produk.
-        if (request()->filled('search')) {
-            $search = request('search');
-
-            $query->where(function ($q) use ($search) {
-                $q->where('code', 'ILIKE', "%{$search}%")
-                    ->orWhere('name', 'ILIKE', "%{$search}%");
-            });
-        }
-
-        // Filter tenant untuk Administrator dan Super Admin.
-        if (auth()->user()->isAdministrator() && request()->filled('tenant_id')) {
-            $query->where('tenant_id', request('tenant_id'));
-        }
-
-        $products = $query
-            ->latest('deleted_at')
-            ->paginate(10)
-            ->withQueryString();
-
-        $tenants = auth()->user()->isAdministrator()
-            ? $this->tenantOptions()
-            : collect();
-
-        return view('products.trash', compact('products', 'tenants'));
+        return $dataTable->render('products.trash');
     }
 
     public function restore(Request $request)
@@ -459,11 +397,12 @@ class ProductController extends Controller
             ->where('id', $request->product_id)
             ->firstOrFail();
 
+        $product->is_active = false;
         $product->restore();
 
         return redirect()
             ->route('products.trash')
-            ->with('success', 'Produk berhasil dipulihkan.');
+            ->with('success', 'Produk berhasil dipulihkan dengan status tidak tersedia.');
     }
 
     public function forceDelete(Request $request)

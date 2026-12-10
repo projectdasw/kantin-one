@@ -13,10 +13,12 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Filament\Models\Contracts\FilamentUser;
+use Filament\Panel;
 
-#[Fillable(['name', 'email', 'username', 'password', 'role'])]
+#[Fillable(['name', 'email', 'username', 'password', 'role', 'tenant_id', 'is_active'])]
 #[Hidden(['password', 'remember_token'])]
-class User extends Authenticatable
+class User extends Authenticatable implements FilamentUser
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, HasUuids, Notifiable, softDeletes;
@@ -44,6 +46,11 @@ class User extends Authenticatable
     public function isAdministrator(): bool
     {
         return in_array($this->role, ['super_admin', 'administrator'], true);
+    }
+
+    public function canAccessPanel(Panel $panel): bool
+    {
+        return $this->isAdministrator();
     }
 
     private function ensureSuperAdmin(): void

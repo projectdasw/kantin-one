@@ -13,7 +13,7 @@ class LoginResponse implements LoginResponseContract
         $user = $request->user();
 
         $route = match ($user->role) {
-            'super_admin', 'administrator' => 'dashboard',
+            'super_admin', 'administrator' => 'filament.admin.pages.dashboard',
             'canteen_manager' => 'dashboard.canteen_manager',
             'tenant', 'tenant_employee' => 'dashboard.tenant',
 

@@ -1,0 +1,202 @@
+<?php
+
+namespace App\Providers\Filament;
+
+use App\Filament\Pages\Dashboard;
+use App\Filament\Resources\ActivityLogs\ActivityLogResource;
+use App\Filament\Resources\Buildings\BuildingResource;
+use App\Filament\Resources\CanteenRelocations\CanteenRelocationResource;
+use App\Filament\Resources\Canteens\CanteenResource;
+use App\Filament\Resources\Outlets\OutletResource;
+use App\Filament\Resources\Products\ProductResource;
+use App\Filament\Resources\Tables\TableResource;
+use App\Filament\Resources\Tenants\TenantResource;
+use App\Filament\Resources\Users\UserResource;
+use Filament\Http\Middleware\Authenticate;
+use Filament\Http\Middleware\AuthenticateSession;
+use Filament\Http\Middleware\DisableBladeIconComponents;
+use Filament\Http\Middleware\DispatchServingFilamentEvent;
+use Filament\Navigation\NavigationGroup;
+use Filament\Navigation\NavigationItem;
+use Filament\Panel;
+use Filament\PanelProvider;
+use Filament\Support\Colors\Color;
+use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
+use Illuminate\Cookie\Middleware\EncryptCookies;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
+use Illuminate\Routing\Middleware\SubstituteBindings;
+use Illuminate\Session\Middleware\StartSession;
+use Illuminate\Support\Facades\Vite;
+use Illuminate\Support\HtmlString;
+use Illuminate\View\Middleware\ShareErrorsFromSession;
+
+class AdminPanelProvider extends PanelProvider
+{
+    public function panel(Panel $panel): Panel
+    {
+        return $panel
+            ->default()
+            ->id('admin')
+            ->path('admin')
+            ->login()
+            ->brandName('Kantin.ONE')
+            ->renderHook('panels::head.end', fn (): HtmlString => new HtmlString(
+                '<link rel="stylesheet" href="'.Vite::asset('resources/css/filament-dashboard.css').'">'
+            ))
+            ->sidebarCollapsibleOnDesktop()
+            ->maxContentWidth('full')
+            ->colors([
+                'primary' => Color::Violet,
+            ])
+            ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
+            ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')
+            ->pages([
+                Dashboard::class,
+            ])
+            ->navigationGroups([
+                NavigationGroup::make('Manajemen Pengguna')->icon('heroicon-o-users'),
+                NavigationGroup::make('Manajemen Kantin Utama')->icon('heroicon-o-building-office-2'),
+                NavigationGroup::make('Manajemen Tenant')->icon('heroicon-o-building-storefront'),
+                NavigationGroup::make('Manajemen Outlet')->icon('heroicon-o-map-pin'),
+                NavigationGroup::make('Manajemen Produk')->icon('heroicon-o-cube'),
+                NavigationGroup::make('Histori Sistem')->icon('heroicon-o-clock'),
+            ])
+            ->navigationItems($this->navigationItems())
+            ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\Filament\Widgets')
+            ->middleware([
+                DisableBladeIconComponents::class,
+                EncryptCookies::class,
+                AddQueuedCookiesToResponse::class,
+                StartSession::class,
+                ShareErrorsFromSession::class,
+                PreventRequestForgery::class,
+                AuthenticateSession::class,
+                SubstituteBindings::class,
+                DispatchServingFilamentEvent::class,
+            ])
+            ->authMiddleware([
+                Authenticate::class,
+            ]);
+    }
+
+    /**
+     * @return array<NavigationItem>
+     */
+    private function navigationItems(): array
+    {
+        $administratorOnly = fn (): bool => auth()->user()?->isAdministrator() ?? false;
+
+        $link = function (string $label, string $routeName, string $icon, string $group, array $activeRoutes = []) use ($administratorOnly): NavigationItem {
+            $resourceClass = match (true) {
+                $routeName === 'canteens.relocation-history' => CanteenRelocationResource::class,
+                str_starts_with($routeName, 'activity-logs.') => ActivityLogResource::class,
+                str_starts_with($routeName, 'users.') => UserResource::class,
+                str_starts_with($routeName, 'buildings.') => BuildingResource::class,
+                str_starts_with($routeName, 'canteens.') => CanteenResource::class,
+                str_starts_with($routeName, 'tables.') => TableResource::class,
+                str_starts_with($routeName, 'tenants.') => TenantResource::class,
+                str_starts_with($routeName, 'outlets.') => OutletResource::class,
+                str_starts_with($routeName, 'products.') => ProductResource::class,
+                default => null,
+            };
+            $resourceSlug = $resourceClass ? $resourceClass::getSlug() : null;
+            $page = str_ends_with($routeName, '.create') ? 'create' : 'index';
+            $menuKey = match (true) {
+                $routeName === 'canteens.relocation-history' => 'history',
+                $routeName === 'canteens.relocation.index' => 'relocation',
+                $routeName === 'users.reset-password-user' => 'reset-password',
+                str_ends_with($routeName, '.create') => 'create',
+                str_ends_with($routeName, '.inactive') => 'inactive',
+                str_ends_with($routeName, '.trash'), str_ends_with($routeName, '.restore') => 'deleted',
+                default => 'master',
+            };
+            $parameters = ['menu' => $menuKey];
+
+            if ($menuKey === 'inactive') {
+                $parameters['tableFilters'] = ['is_active' => ['value' => false]];
+            } elseif ($menuKey === 'deleted') {
+                $parameters['tableFilters'] = ['trashed' => ['value' => false]];
+            }
+
+            return NavigationItem::make($label)
+                ->icon($icon)
+                ->group($group)
+                ->url(fn (): string => $resourceClass::getUrl($page, $parameters, panel: 'admin'))
+                ->activeWhen(fn (): bool => request()->routeIs("filament.admin.resources.{$resourceSlug}.*") && request()->query('menu') === $menuKey)
+                ->visible($administratorOnly);
+        };
+
+        $parent = function (string $label, string $icon, string $group, array $children) use ($administratorOnly): NavigationItem {
+            return NavigationItem::make($label)
+                ->icon($icon)
+                ->group($group)
+                ->childItems($children)
+                ->visible($administratorOnly);
+        };
+
+        $buildingItems = [
+            $link('Master Gedung/Lahan', 'buildings.index', 'heroicon-o-list-bullet', 'Manajemen Kantin Utama', ['buildings.index', 'buildings.show', 'buildings.edit']),
+            $link('Tambah Gedung/Lahan', 'buildings.create', 'heroicon-o-plus', 'Manajemen Kantin Utama', ['buildings.create']),
+            $link('Gedung/Lahan Nonaktif', 'buildings.inactive', 'heroicon-o-no-symbol', 'Manajemen Kantin Utama', ['buildings.inactive']),
+        ];
+
+        $placeholder = function (string $label, string $icon, string $group) use ($administratorOnly): NavigationItem {
+            return NavigationItem::make($label)
+                ->icon($icon)
+                ->group($group)
+                ->url('#')
+                ->visible($administratorOnly);
+        };
+
+        return [
+            $link('Master Akun', 'users.index', 'heroicon-o-users', 'Manajemen Pengguna', ['users.index', 'users.show', 'users.edit']),
+            $link('Tambah Akun', 'users.create', 'heroicon-o-user-plus', 'Manajemen Pengguna', ['users.create']),
+            $link('Akun Kadaluarsa', 'users.trash', 'heroicon-o-archive-box', 'Manajemen Pengguna', ['users.trash']),
+            $link('Reset Password', 'users.reset-password-user', 'heroicon-o-key', 'Manajemen Pengguna', ['users.reset-password-user*']),
+
+            $parent('Gedung/Lahan', 'heroicon-o-building-office-2', 'Manajemen Kantin Utama', $buildingItems),
+            $link('Pemulihan Gedung/Lahan', 'buildings.restore', 'heroicon-o-arrow-uturn-left', 'Manajemen Kantin Utama', ['buildings.restore'])
+                ->parentItem('Gedung/Lahan')
+                ->visible(fn (): bool => auth()->user()?->isSuperAdmin() ?? false),
+            $parent('Kantin', 'heroicon-o-building-storefront', 'Manajemen Kantin Utama', [
+                $link('Master Kantin', 'canteens.index', 'heroicon-o-list-bullet', 'Manajemen Kantin Utama', ['canteens.index', 'canteens.show', 'canteens.edit']),
+                $link('Relokasi Kantin', 'canteens.relocation.index', 'heroicon-o-map-pin', 'Manajemen Kantin Utama', ['canteens.relocation.*']),
+                $link('Tambah Kantin', 'canteens.create', 'heroicon-o-plus', 'Manajemen Kantin Utama', ['canteens.create']),
+                $link('Kantin Nonaktif', 'canteens.inactive', 'heroicon-o-no-symbol', 'Manajemen Kantin Utama', ['canteens.inactive']),
+                $link('Pemulihan Kantin', 'canteens.restore', 'heroicon-o-arrow-uturn-left', 'Manajemen Kantin Utama', ['canteens.restore']),
+            ]),
+            $parent('Meja', 'heroicon-o-table-cells', 'Manajemen Kantin Utama', [
+                $link('Master Meja', 'tables.index', 'heroicon-o-list-bullet', 'Manajemen Kantin Utama', ['tables.index', 'tables.show', 'tables.edit']),
+                $link('Tambah Meja', 'tables.create', 'heroicon-o-plus', 'Manajemen Kantin Utama', ['tables.create']),
+                $link('Meja Nonaktif', 'tables.inactive', 'heroicon-o-no-symbol', 'Manajemen Kantin Utama', ['tables.inactive']),
+                $link('Pemulihan Meja', 'tables.trash', 'heroicon-o-arrow-uturn-left', 'Manajemen Kantin Utama', ['tables.trash']),
+            ]),
+
+            $link('Master Tenant', 'tenants.index', 'heroicon-o-list-bullet', 'Manajemen Tenant', ['tenants.index', 'tenants.show', 'tenants.edit']),
+            $link('Tambah Tenant', 'tenants.create', 'heroicon-o-plus', 'Manajemen Tenant', ['tenants.create']),
+            $link('Tenant Nonaktif', 'tenants.inactive', 'heroicon-o-no-symbol', 'Manajemen Tenant', ['tenants.inactive']),
+            $link('Pemulihan Tenant', 'tenants.trash', 'heroicon-o-arrow-uturn-left', 'Manajemen Tenant', ['tenants.trash']),
+
+            $link('Master Outlet', 'outlets.index', 'heroicon-o-list-bullet', 'Manajemen Outlet', ['outlets.index', 'outlets.show', 'outlets.edit']),
+            $link('Tambah Outlet', 'outlets.create', 'heroicon-o-plus', 'Manajemen Outlet', ['outlets.create']),
+            $link('Outlet Nonaktif', 'outlets.inactive', 'heroicon-o-no-symbol', 'Manajemen Outlet', ['outlets.inactive']),
+            $link('Pemulihan Outlet', 'outlets.trash', 'heroicon-o-arrow-uturn-left', 'Manajemen Outlet', ['outlets.trash']),
+
+            $link('Master Menu', 'products.index', 'heroicon-o-list-bullet', 'Manajemen Produk', ['products.index', 'products.show', 'products.edit']),
+            $link('Tambah Menu', 'products.create', 'heroicon-o-plus', 'Manajemen Produk', ['products.create']),
+            $link('Menu Nonaktif', 'products.inactive', 'heroicon-o-no-symbol', 'Manajemen Produk', ['products.inactive']),
+            $link('Pemulihan Menu', 'products.trash', 'heroicon-o-arrow-uturn-left', 'Manajemen Produk', ['products.trash']),
+            $placeholder('Master Etalase', 'heroicon-o-list-bullet', 'Manajemen Produk'),
+            $placeholder('Tambah Etalase', 'heroicon-o-plus', 'Manajemen Produk'),
+            $placeholder('Etalase Nonaktif', 'heroicon-o-no-symbol', 'Manajemen Produk'),
+            $placeholder('Pemulihan Etalase', 'heroicon-o-arrow-uturn-left', 'Manajemen Produk'),
+            $placeholder('Master Kategori', 'heroicon-o-list-bullet', 'Manajemen Produk'),
+            $placeholder('Tambah Kategori', 'heroicon-o-plus', 'Manajemen Produk'),
+            $placeholder('Kategori Nonaktif', 'heroicon-o-no-symbol', 'Manajemen Produk'),
+            $placeholder('Pemulihan Kategori', 'heroicon-o-arrow-uturn-left', 'Manajemen Produk'),
+
+            $link('Histori Akun', 'activity-logs.index', 'heroicon-o-clock', 'Histori Sistem', ['activity-logs.*']),
+            $link('Histori Kantin', 'canteens.relocation-history', 'heroicon-o-clock', 'Histori Sistem', ['canteens.relocation-history']),
+        ];
+    }
+}

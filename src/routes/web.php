@@ -5,6 +5,7 @@ use App\Http\Controllers\BuildingController;
 use App\Http\Controllers\CanteenController;
 use App\Http\Controllers\CustomerCartController;
 use App\Http\Controllers\CustomerOrderController;
+use App\Http\Controllers\OutletController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\TableController;
 use App\Http\Controllers\TenantController;
@@ -19,7 +20,7 @@ Route::get('/', function () {
     }
 
     return match (Auth::user()->role) {
-        'super_admin', 'administrator' => redirect()->route('dashboard'),
+        'super_admin', 'administrator' => redirect()->route('filament.admin.pages.dashboard'),
         'canteen_manager' => redirect()->route('dashboard.canteen_manager'),
         'tenant', 'tenant_employee' => redirect()->route('dashboard.tenant'),
         default => abort(403),
@@ -119,7 +120,7 @@ Route::middleware(['auth', 'auth.session', 'prevent.back', 'role:administrator']
     /* Login Page */
     /* -------------------------------------------------------------------------- */
     Route::get('/dashboard', function () {
-        return view('dashboard.index');
+        return redirect()->route('filament.admin.pages.dashboard');
     })->name('dashboard');
     /* -------------------------------------------------------------------------- */
 
@@ -220,8 +221,26 @@ Route::middleware(['auth', 'auth.session', 'prevent.back', 'role:administrator']
     Route::post('/tenants/search', [TenantController::class, 'index'])
         ->name('tenants.search');
 
+    Route::post('/tenants/inactive/search', [TenantController::class, 'inactive'])
+        ->name('tenants.inactive.search');
+
+    Route::post('/tenants/trash/search', [TenantController::class, 'trash'])
+        ->name('tenants.trash.search');
+
     Route::get('/tenants', [TenantController::class, 'index'])
         ->name('tenants.index');
+
+    Route::get('/tenants/inactive', [TenantController::class, 'inactive'])
+        ->name('tenants.inactive');
+
+    Route::get('/tenants/trash', [TenantController::class, 'trash'])
+        ->name('tenants.trash');
+
+    Route::post('/tenants/restore', [TenantController::class, 'restore'])
+        ->name('tenants.restore');
+
+    Route::post('/tenants/force-delete', [TenantController::class, 'forceDelete'])
+        ->name('tenants.force-delete');
     /* -------------------------------------------------------------------------- */
 
     /* Create */
@@ -262,6 +281,27 @@ Route::middleware(['auth', 'auth.session', 'prevent.back', 'role:administrator']
     Route::post('/tenants/delete', [TenantController::class, 'destroy'])
         ->name('tenants.destroy');
     /* -------------------------------------------------------------------------- */
+
+    /* Outlet Management */
+    Route::prefix('outlets')->name('outlets.')->controller(OutletController::class)->group(function () {
+        Route::post('/search', 'index')->name('search');
+        Route::post('/inactive/search', 'inactive')->name('inactive.search');
+        Route::post('/trash/search', 'trash')->name('trash.search');
+        Route::get('/', 'index')->name('index');
+        Route::get('/create', 'create')->name('create');
+        Route::post('/', 'store')->name('store');
+        Route::post('/detail', 'selectDetail')->name('select-detail');
+        Route::get('/detail', 'show')->name('show');
+        Route::post('/edit', 'selectEdit')->name('select-edit');
+        Route::get('/edit', 'edit')->name('edit');
+        Route::put('/edit', 'update')->name('update');
+        Route::post('/status', 'toggleStatus')->name('toggle-status');
+        Route::post('/delete', 'destroy')->name('destroy');
+        Route::get('/inactive', 'inactive')->name('inactive');
+        Route::get('/trash', 'trash')->name('trash');
+        Route::post('/restore', 'restore')->name('restore');
+        Route::post('/force-delete', 'forceDelete')->name('force-delete');
+    });
 
     /* -------------------------------------------------------------------------- */
 
@@ -376,6 +416,12 @@ Route::middleware(['auth', 'auth.session', 'prevent.back', 'role:administrator']
     Route::get('/products', [ProductController::class, 'index'])
         ->name('products.index');
 
+    Route::post('/products/inactive/search', [ProductController::class, 'inactive'])
+        ->name('products.inactive.search');
+
+    Route::get('/products/inactive', [ProductController::class, 'inactive'])
+        ->name('products.inactive');
+
     /* Create */
     Route::get('/products/create', [ProductController::class, 'create'])
         ->name('products.create');
@@ -409,6 +455,9 @@ Route::middleware(['auth', 'auth.session', 'prevent.back', 'role:administrator']
 
     Route::get('/products/trash', [ProductController::class, 'trash'])
         ->name('products.trash');
+
+    Route::post('/products/trash/search', [ProductController::class, 'trash'])
+        ->name('products.trash.search');
 
     Route::post('/products/restore', [ProductController::class, 'restore'])
         ->name('products.restore');

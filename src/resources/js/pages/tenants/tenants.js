@@ -1,148 +1,76 @@
-document.addEventListener('DOMContentLoaded', () => {
-    const searchForm = document.getElementById('tenantSearchForm');
-    const searchInput = document.getElementById('tenantSearchInput');
-    const statusFilter = document.getElementById('tenantStatusFilter');
-    const resetButton = document.getElementById('tenantResetFilter');
-    const tableContainer = document.getElementById('tenantsTableContainer');
+window.addEventListener('load', () => {
+    const table = window.LaravelDataTables?.['tenants-table'];
+    const filters = document.getElementById('tenantFilters');
 
-    if (!searchForm || !tableContainer) return;
+    if (!table || !filters) return;
 
-    let debounceTimer;
-    let controller;
+    const searchContainer = document.querySelector('#tenants-table_wrapper .dt-search');
+    const searchInput = searchContainer?.querySelector('input');
+    const statusFilter = document.getElementById('tenantStatus');
+    const resetButton = document.getElementById('resetTenantFilters');
 
-    const loadTenants = async (page = 1, updateUrl = true) => {
-        if (controller) controller.abort();
-        controller = new AbortController();
+    if (searchContainer) {
+        searchContainer.classList.add('d-flex', 'flex-wrap', 'align-items-center', 'gap-2');
+        searchInput?.classList.add('form-control-sm');
+        filters.classList.add('mb-0');
+        searchContainer.appendChild(filters);
+    }
 
-        const formData = new FormData(searchForm);
-        formData.set('page', page);
+    statusFilter?.addEventListener('change', () => table.ajax.reload());
 
-        try {
-            const response = await fetch(searchForm.action, {
-                method: 'POST',
-                headers: {
-                    'X-Requested-With': 'XMLHttpRequest',
-                    'Accept': 'text/html',
-                },
-                body: formData,
-                signal: controller.signal,
-            });
-
-            if (!response.ok) {
-                throw new Error('Gagal memuat data tenant.');
-            }
-
-            const html = await response.text();
-            tableContainer.innerHTML = html;
-
-            if (updateUrl) {
-                const params = new URLSearchParams();
-
-                if (searchInput.value.trim()) {
-                    params.set('search', searchInput.value.trim());
-                }
-
-                if (statusFilter.value !== '') {
-                    params.set('status', statusFilter.value);
-                }
-
-                if (page > 1) {
-                    params.set('page', page);
-                }
-
-                const query = params.toString();
-                history.replaceState(
-                    {},
-                    '',
-                    window.location.pathname + (query ? `?${query}` : '')
-                );
-            }
-        } catch (error) {
-            if (error.name !== 'AbortError') {
-                console.error(error);
-                Swal.fire('Error', error.message, 'error');
-            }
-        }
-    };
-
-    // Search dengan debounce
-    searchInput.addEventListener('input', () => {
-        clearTimeout(debounceTimer);
-
-        debounceTimer = setTimeout(() => {
-            loadTenants();
-        }, 350);
+    resetButton?.addEventListener('click', () => {
+        if (statusFilter) statusFilter.value = '';
+        table.search('').draw();
     });
+});
 
-    // Filter status
-    statusFilter.addEventListener('change', () => {
-        loadTenants();
-    });
+document.addEventListener('submit', (event) => {
+    const form = event.target.closest(
+        '.tenant-status-form, .tenant-delete-form, .tenant-restore-form, .tenant-force-delete-form'
+    );
 
-    // Submit filter
-    searchForm.addEventListener('submit', (event) => {
-        event.preventDefault();
-        clearTimeout(debounceTimer);
-        loadTenants();
-    });
+    if (!form) return;
+    event.preventDefault();
 
-    // Reset filter
-    resetButton.addEventListener('click', () => {
-        searchInput.value = '';
-        statusFilter.value = '';
-        loadTenants();
-    });
+    let options;
 
-    // Pagination AJAX
-    tableContainer.addEventListener('click', (event) => {
-        const link = event.target.closest('.pagination a');
-
-        if (!link) return;
-        event.preventDefault();
-        const url = new URL(link.href);
-        const page = url.searchParams.get('page') || 1;
-
-        loadTenants(page);
-    });
-
-    // Konfirmasi perubahan status
-    tableContainer.addEventListener('submit', (event) => {
-        const form = event.target.closest('.tenant-status-form');
-
-        if (!form) return;
-        event.preventDefault();
-        const name = form.dataset.name;
-        const action = form.dataset.status;
-
-        Swal.fire({
-            title: 'Konfirmasi',
-            text: `Apakah Anda yakin ingin ${action} tenant "${name}"?`,
+    if (form.matches('.tenant-status-form')) {
+        options = {
+            title: 'Konfirmasi Status Tenant',
+            text: `Apakah Anda yakin ingin ${form.dataset.status} tenant "${form.dataset.name}"?`,
             icon: 'question',
-            showCancelButton: true,
             confirmButtonText: 'Ya, lanjutkan',
-            cancelButtonText: 'Batal',
-        }).then((result) => {
-            if (result.isConfirmed) form.submit();
-        });
-    });
-
-    // Konfirmasi hapus tenant
-    tableContainer.addEventListener('submit', (event) => {
-        const form = event.target.closest('.tenant-delete-form');
-
-        if (!form) return;
-        event.preventDefault();
-
-        Swal.fire({
+        };
+    } else if (form.matches('.tenant-restore-form')) {
+        options = {
+            title: 'Pulihkan Tenant?',
+            text: `Pulihkan tenant "${form.dataset.name}"?`,
+            icon: 'question',
+            confirmButtonText: 'Ya, pulihkan',
+        };
+    } else if (form.matches('.tenant-force-delete-form')) {
+        options = {
+            title: 'Hapus Tenant Permanen?',
+            text: `Tenant "${form.dataset.name}" akan dihapus permanen dan tidak dapat dipulihkan.`,
+            icon: 'warning',
+            confirmButtonText: 'Ya, hapus permanen',
+            confirmButtonColor: '#dc3545',
+        };
+    } else {
+        options = {
             title: 'Hapus Tenant?',
             text: `Apakah Anda yakin ingin menghapus tenant "${form.dataset.name}"?`,
             icon: 'warning',
-            showCancelButton: true,
             confirmButtonText: 'Ya, hapus',
-            cancelButtonText: 'Batal',
             confirmButtonColor: '#dc3545',
-        }).then((result) => {
-            if (result.isConfirmed) form.submit();
-        });
+        };
+    }
+
+    Swal.fire({
+        ...options,
+        showCancelButton: true,
+        cancelButtonText: 'Batal',
+    }).then((result) => {
+        if (result.isConfirmed) form.submit();
     });
 });
