@@ -15,7 +15,7 @@ COPY docker/apache/conf.d/99-kantin-one.conf /etc/apache2/conf-available/99-kant
 RUN a2enconf 99-kantin-one
 
 # Install System Dependencies and PHP Extensions
-RUN apt-get update && apt-get install -y \
+RUN apt-get update && apt-get install -y --no-install-recommends \
     git \
     unzip \
     libpq-dev \
@@ -23,15 +23,18 @@ RUN apt-get update && apt-get install -y \
     libpng-dev \
     libjpeg62-turbo-dev \
     libfreetype6-dev \
+    libicu-dev \
     && docker-php-ext-configure gd --with-freetype --with-jpeg \
     && docker-php-ext-install \
     pdo_pgsql \
     pgsql \
     zip \
     gd \
+    intl \
     && a2enmod rewrite \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
+
 
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
