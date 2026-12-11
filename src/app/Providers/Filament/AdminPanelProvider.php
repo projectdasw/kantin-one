@@ -2,6 +2,9 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\Auth\Login;
+use App\Filament\Livewire\Sidebar;
+use App\Filament\Livewire\Topbar;
 use App\Filament\Pages\Dashboard;
 use App\Filament\Resources\ActivityLogs\ActivityLogResource;
 use App\Filament\Resources\Buildings\BuildingResource;
@@ -38,12 +41,19 @@ class AdminPanelProvider extends PanelProvider
             ->default()
             ->id('admin')
             ->path('admin')
-            ->login()
+            ->login(Login::class)
             ->brandName('Kantin.ONE')
+            ->renderHook('panels::styles.before', fn (): HtmlString => request()->routeIs('filament.admin.*')
+                ? new HtmlString('')
+                : new HtmlString('<link rel="stylesheet" href="'.Vite::asset('resources/css/app.css').'">'))
             ->renderHook('panels::head.end', fn (): HtmlString => new HtmlString(
                 '<link rel="stylesheet" href="'.Vite::asset('resources/css/filament-dashboard.css').'">'
             ))
             ->sidebarCollapsibleOnDesktop()
+            ->sidebarWidth('272px')
+            ->collapsedSidebarWidth('82px')
+            ->sidebarLivewireComponent(Sidebar::class)
+            ->topbarLivewireComponent(Topbar::class)
             ->maxContentWidth('full')
             ->colors([
                 'primary' => Color::Violet,
@@ -122,7 +132,8 @@ class AdminPanelProvider extends PanelProvider
                 ->icon($icon)
                 ->group($group)
                 ->url(fn (): string => $resourceClass::getUrl($page, $parameters, panel: 'admin'))
-                ->activeWhen(fn (): bool => request()->routeIs("filament.admin.resources.{$resourceSlug}.*") && request()->query('menu') === $menuKey)
+                ->activeWhen(fn (): bool => (request()->routeIs("filament.admin.resources.{$resourceSlug}.*") && request()->query('menu') === $menuKey)
+                    || request()->routeIs($activeRoutes))
                 ->visible($administratorOnly);
         };
 
@@ -182,18 +193,24 @@ class AdminPanelProvider extends PanelProvider
             $link('Outlet Nonaktif', 'outlets.inactive', 'heroicon-o-no-symbol', 'Manajemen Outlet', ['outlets.inactive']),
             $link('Pemulihan Outlet', 'outlets.trash', 'heroicon-o-arrow-uturn-left', 'Manajemen Outlet', ['outlets.trash']),
 
-            $link('Master Menu', 'products.index', 'heroicon-o-list-bullet', 'Manajemen Produk', ['products.index', 'products.show', 'products.edit']),
-            $link('Tambah Menu', 'products.create', 'heroicon-o-plus', 'Manajemen Produk', ['products.create']),
-            $link('Menu Nonaktif', 'products.inactive', 'heroicon-o-no-symbol', 'Manajemen Produk', ['products.inactive']),
-            $link('Pemulihan Menu', 'products.trash', 'heroicon-o-arrow-uturn-left', 'Manajemen Produk', ['products.trash']),
-            $placeholder('Master Etalase', 'heroicon-o-list-bullet', 'Manajemen Produk'),
-            $placeholder('Tambah Etalase', 'heroicon-o-plus', 'Manajemen Produk'),
-            $placeholder('Etalase Nonaktif', 'heroicon-o-no-symbol', 'Manajemen Produk'),
-            $placeholder('Pemulihan Etalase', 'heroicon-o-arrow-uturn-left', 'Manajemen Produk'),
-            $placeholder('Master Kategori', 'heroicon-o-list-bullet', 'Manajemen Produk'),
-            $placeholder('Tambah Kategori', 'heroicon-o-plus', 'Manajemen Produk'),
-            $placeholder('Kategori Nonaktif', 'heroicon-o-no-symbol', 'Manajemen Produk'),
-            $placeholder('Pemulihan Kategori', 'heroicon-o-arrow-uturn-left', 'Manajemen Produk'),
+            $parent('Menu', 'heroicon-o-cube', 'Manajemen Produk', [
+                $link('Master Menu', 'products.index', 'heroicon-o-list-bullet', 'Manajemen Produk', ['products.index', 'products.show', 'products.edit']),
+                $link('Tambah Menu', 'products.create', 'heroicon-o-plus', 'Manajemen Produk', ['products.create']),
+                $link('Menu Nonaktif', 'products.inactive', 'heroicon-o-no-symbol', 'Manajemen Produk', ['products.inactive']),
+                $link('Pemulihan Menu', 'products.trash', 'heroicon-o-arrow-uturn-left', 'Manajemen Produk', ['products.trash']),
+            ]),
+            $parent('Etalase', 'heroicon-o-squares-2x2', 'Manajemen Produk', [
+                $placeholder('Master Etalase', 'heroicon-o-list-bullet', 'Manajemen Produk'),
+                $placeholder('Tambah Etalase', 'heroicon-o-plus', 'Manajemen Produk'),
+                $placeholder('Etalase Nonaktif', 'heroicon-o-no-symbol', 'Manajemen Produk'),
+                $placeholder('Pemulihan Etalase', 'heroicon-o-arrow-uturn-left', 'Manajemen Produk'),
+            ]),
+            $parent('Kategori', 'heroicon-o-tag', 'Manajemen Produk', [
+                $placeholder('Master Kategori', 'heroicon-o-list-bullet', 'Manajemen Produk'),
+                $placeholder('Tambah Kategori', 'heroicon-o-plus', 'Manajemen Produk'),
+                $placeholder('Kategori Nonaktif', 'heroicon-o-no-symbol', 'Manajemen Produk'),
+                $placeholder('Pemulihan Kategori', 'heroicon-o-arrow-uturn-left', 'Manajemen Produk'),
+            ]),
 
             $link('Histori Akun', 'activity-logs.index', 'heroicon-o-clock', 'Histori Sistem', ['activity-logs.*']),
             $link('Histori Kantin', 'canteens.relocation-history', 'heroicon-o-clock', 'Histori Sistem', ['canteens.relocation-history']),

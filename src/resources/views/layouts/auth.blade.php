@@ -1,13 +1,14 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" class="fi">
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <title>@yield('title', 'Authentication') | Kantin.ONE</title>
         @vite(['resources/css/app.css', 'resources/js/app.js'])
+        @filamentStyles
         @stack('styles')
     </head>
-    <body>
+    <body class="fi-body">
         <div class="container-fluid auth-panel vh-100 p-0">
             <div class="container h-100">
                 <div class="row h-100 py-5">
@@ -48,12 +49,12 @@
                         </div>
                     </div>
                     <div class="col d-flex flex-column justify-content-center">
-                        @yield('auth-content')
+                        @yield('auth-content', $__env->yieldContent('content'))
                     </div>
                 </div>
             </div>
         </div>
+        @stack('scripts')
+        @filamentScripts(withCore: true)
     </body>
-    
-    @stack('scripts')
 </html>
