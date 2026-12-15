@@ -38,7 +38,7 @@
     @endsection
 
     {{-- Filter Master Akun --}}
-    <div id="userFilters" class="d-flex flex-wrap align-items-center gap-2">
+    <div id="userFilters" class="d-flex flex-wrap align-items-center gap-2 mb-3">
 
         <select id="userRoleFilter"
             class="form-select form-select-sm"

@@ -43,6 +43,19 @@ class LoginRequest extends FormRequest
     }
 
     /**
+     * Get the custom validation messages for the login form.
+     *
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'login.required' => 'Masukkan Email atau Username Anda',
+            'password.required' => 'Masukkan Password Anda',
+        ];
+    }
+
+    /**
      * Attempt to authenticate the request's credentials.
      *
      * @throws ValidationException
@@ -60,12 +73,21 @@ class LoginRequest extends FormRequest
             })
             ->first();
 
-        if (! $user || ! Hash::check($this->string('password')->toString(), $user->password)) {
+        if (! $user) {
+            RateLimiter::hit($this->throttleKey());
+            event(new Failed('web', null, ['login' => $login]));
+
+            throw ValidationException::withMessages([
+                'login_auth' => 'Email atau username yang Anda masukkan tidak ditemukan.',
+            ]);
+        }
+
+        if (! Hash::check($this->string('password')->toString(), $user->password)) {
             RateLimiter::hit($this->throttleKey());
             event(new Failed('web', $user, ['login' => $login]));
 
             throw ValidationException::withMessages([
-                'login' => trans('auth.failed'),
+                'password_auth' => 'Password Salah',
             ]);
         }
 
@@ -90,7 +112,7 @@ class LoginRequest extends FormRequest
         $seconds = RateLimiter::availableIn($this->throttleKey());
 
         throw ValidationException::withMessages([
-            'login' => trans('auth.throttle', [
+            'login_auth' => trans('auth.throttle', [
                 'seconds' => $seconds,
                 'minutes' => ceil($seconds / 60),
             ]),

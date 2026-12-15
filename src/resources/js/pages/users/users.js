@@ -13,47 +13,12 @@ window.addEventListener('load', function () {
     const statusFilter = document.getElementById('userStatusFilter');
     const resetButton = document.getElementById('resetUserFilters');
 
-    // ==========================================
-    // DATATABLES: SATUKAN SEARCH DAN FILTER
-    // ==========================================
     const filtersContainer = document.getElementById('userFilters');
-
-    const searchContainer = document.querySelector(
-        '#users-table_wrapper .dt-search'
-    );
+    const searchContainer = document.querySelector('#users-table_wrapper .dt-search');
 
     if (filtersContainer && searchContainer) {
-
-        // Jadikan area pencarian sebagai toolbar horizontal
-        searchContainer.classList.add(
-            'd-flex',
-            'flex-wrap',
-            'align-items-center',
-            'gap-2'
-        );
-
-        // Hilangkan margin bawaan label
-        const searchLabel = searchContainer.querySelector('label');
-
-        if (searchLabel) {
-            searchLabel.classList.add('mb-0');
-        }
-
-        // Atur lebar input pencarian
-        const searchInput = searchContainer.querySelector('input');
-
-        if (searchInput) {
-            searchInput.style.width = '260px';
-        }
-
-        // Masukkan filter tepat di samping pencarian
-        filtersContainer.classList.add(
-            'd-flex',
-            'flex-wrap',
-            'align-items-center',
-            'gap-2'
-        );
-
+        searchContainer.classList.add('d-flex', 'flex-wrap', 'align-items-center', 'gap-2');
+        filtersContainer.classList.add('d-flex', 'flex-wrap', 'align-items-center', 'gap-2');
         searchContainer.appendChild(filtersContainer);
     }
 

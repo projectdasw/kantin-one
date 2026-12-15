@@ -29,6 +29,7 @@ use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Enums\FiltersLayout;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
@@ -181,6 +182,10 @@ class UserResource extends Resource
                 SelectFilter::make('role')->label('Peran')->options(fn (): array => self::roleOptions()),
                 SelectFilter::make('is_active')->label('Status')->options([1 => 'Aktif', 0 => 'Nonaktif']),
             ])
+            ->filtersLayout(FiltersLayout::AboveContent)
+            ->filtersFormColumns(3)
+            ->filtersFormWidth('lg')
+            ->deferFilters(false)
             ->recordActions([
                 ViewAction::make()
                     ->label('Detail')
@@ -203,7 +208,6 @@ class UserResource extends Resource
                             ->columns(1),
                         Section::make('Informasi akun')
                             ->schema([
-                                TextInput::make('id')->label('ID pengguna')->readOnly(),
                                 TextInput::make('name')->label('Nama lengkap')->readOnly(),
                                 TextInput::make('username')->label('Username')->readOnly(),
                                 TextInput::make('email')->label('Email')->readOnly(),

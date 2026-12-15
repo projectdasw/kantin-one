@@ -13,6 +13,8 @@ class Topbar extends BaseTopbar
     {
         return view('filament.livewire.topbar', [
             'pageTitle' => $this->getPageTitle(),
+            'todayDate' => now()->locale('id')->translatedFormat('l, d F Y'),
+            'todayDateTime' => now()->toDateString(),
         ]);
     }
 

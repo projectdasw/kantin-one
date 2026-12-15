@@ -3,7 +3,6 @@
 namespace App\Providers\Filament;
 
 use App\Filament\Livewire\Sidebar;
-use App\Filament\Livewire\Topbar;
 use App\Filament\Pages\Dashboard;
 use App\Filament\Resources\ActivityLogs\ActivityLogResource;
 use App\Filament\Resources\Buildings\BuildingResource;
@@ -42,17 +41,48 @@ class AdminPanelProvider extends PanelProvider
             ->path('admin')
             ->login(null)
             ->brandName('Kantin.ONE')
+            ->darkMode()
+            ->themeSwitcher()
+            ->topbar(false)
             ->renderHook('panels::styles.before', fn (): HtmlString => request()->routeIs('filament.admin.*')
                 ? new HtmlString('')
                 : new HtmlString('<link rel="stylesheet" href="'.Vite::asset('resources/css/app.css').'">'))
             ->renderHook('panels::head.end', fn (): HtmlString => new HtmlString(
                 '<link rel="stylesheet" href="'.Vite::asset('resources/css/filament-dashboard.css').'">'
             ))
+            ->renderHook('panels::body.end', fn (): HtmlString => request()->routeIs('filament.admin.resources.users.index')
+                ? new HtmlString(<<<'HTML'
+                    <script>
+                        (() => {
+                            const moveUserFilters = () => {
+                                const filterContainer = document.querySelector('.fi-ta-filters-above-content-ctn');
+                                const toolbar = document.querySelector('.fi-ta-header-toolbar');
+
+                                if (filterContainer && toolbar && filterContainer.parentElement !== toolbar) {
+                                    toolbar.prepend(filterContainer);
+                                }
+
+                                toolbar?.querySelectorAll('.fi-ta-actions.fi-align-start.fi-wrapped').forEach((actions) => {
+                                    if (actions.childElementCount === 0) {
+                                        actions.remove();
+                                    }
+                                });
+                            };
+
+                            moveUserFilters();
+                            new MutationObserver(moveUserFilters).observe(document.documentElement, {
+                                childList: true,
+                                subtree: true,
+                            });
+                        })();
+                    </script>
+                    HTML)
+                : new HtmlString(''))
             ->sidebarCollapsibleOnDesktop()
             ->sidebarWidth('272px')
             ->collapsedSidebarWidth('82px')
             ->sidebarLivewireComponent(Sidebar::class)
-            ->topbarLivewireComponent(Topbar::class)
+            ->renderHook('panels::content.start', fn () => view('filament.livewire.topbar-wrapper'))
             ->maxContentWidth('full')
             ->colors([
                 'primary' => Color::Violet,

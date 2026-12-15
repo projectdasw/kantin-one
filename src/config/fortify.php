@@ -130,7 +130,8 @@ return [
     |
     */
 
-    'views' => true,
+    // Login and password views are served by the application's routes under /admin.
+    'views' => false,
 
     /*
     |--------------------------------------------------------------------------
