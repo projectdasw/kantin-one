@@ -46,7 +46,7 @@ class Login extends BaseLogin
     public function render(): View
     {
         return view($this->getView(), $this->getViewData())
-            ->extends($this->getLayout(), [
+            ->layout($this->getLayout(), [
                 'livewire' => $this,
                 'maxContentWidth' => $this->getMaxContentWidth(),
                 ...$this->getLayoutData(),

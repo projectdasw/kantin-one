@@ -4,8 +4,8 @@
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <title>@yield('title', 'Authentication') | Kantin.ONE</title>
-        @vite(['resources/css/app.css', 'resources/js/app.js'])
         @filamentStyles
+        @vite(['resources/css/app.css', 'resources/js/app.js'])
         @stack('styles')
     </head>
     <body class="fi-body">
@@ -49,7 +49,7 @@
                         </div>
                     </div>
                     <div class="col d-flex flex-column justify-content-center">
-                        @yield('auth-content', $__env->yieldContent('content'))
+                        {{ $slot }}
                     </div>
                 </div>
             </div>

@@ -2,7 +2,6 @@
 
 namespace App\Providers\Filament;
 
-use App\Filament\Auth\Login;
 use App\Filament\Livewire\Sidebar;
 use App\Filament\Livewire\Topbar;
 use App\Filament\Pages\Dashboard;
@@ -41,7 +40,7 @@ class AdminPanelProvider extends PanelProvider
             ->default()
             ->id('admin')
             ->path('admin')
-            ->login(Login::class)
+            ->login(null)
             ->brandName('Kantin.ONE')
             ->renderHook('panels::styles.before', fn (): HtmlString => request()->routeIs('filament.admin.*')
                 ? new HtmlString('')

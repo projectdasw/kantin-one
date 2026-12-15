@@ -611,3 +611,5 @@ Route::middleware(['auth', 'auth.session', 'prevent.back', 'role:tenant,tenant_e
         return view('dashboard.tenant.sales.index');
     })->name('tenant.sales');
 });
+
+require __DIR__.'/auth.php';

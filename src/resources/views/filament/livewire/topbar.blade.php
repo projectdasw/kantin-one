@@ -46,7 +46,7 @@
                 </button>
 
                 <div class="dashboard-filament-profile-menu" x-cloak x-show="open">
-                    <form action="{{ route('filament.admin.auth.logout') }}" method="POST">
+                    <form action="{{ route('logout') }}" method="POST">
                         @csrf
                         <button type="submit" class="dashboard-filament-logout">
                             <i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i>
@@ -58,3 +58,16 @@
         </div>
     </nav>
 </div>
+
+<script>
+    document.addEventListener('livewire:navigated', initializeBootstrapTooltips);
+    document.addEventListener('DOMContentLoaded', initializeBootstrapTooltips);
+
+    function initializeBootstrapTooltips() {
+        if (! window.bootstrap?.Tooltip) return;
+
+        document.querySelectorAll('[data-bs-toggle="tooltip"]').forEach((element) => {
+            window.bootstrap.Tooltip.getOrCreateInstance(element);
+        });
+    }
+</script>

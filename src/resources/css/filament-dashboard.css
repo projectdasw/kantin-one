@@ -1,6 +1,58 @@
 @import "bootstrap/dist/css/bootstrap-grid.min.css";
 @import "@fortawesome/fontawesome-free/css/all.min.css";
 
+.users-action-button {
+    display: inline-flex !important;
+    min-height: 31px;
+    align-items: center;
+    justify-content: center;
+    gap: .35rem;
+    padding: .25rem .5rem !important;
+    border: 1px solid transparent !important;
+    border-radius: .375rem !important;
+    font-size: .8125rem !important;
+    font-weight: 400 !important;
+    line-height: 1.5 !important;
+    text-decoration: none;
+    white-space: nowrap;
+    box-shadow: none !important;
+    transition: color .15s ease-in-out, background-color .15s ease-in-out, border-color .15s ease-in-out, box-shadow .15s ease-in-out;
+}
+
+.users-action-button { display: inline-flex !important; width: 34px; min-width: 34px; height: 34px; padding: .25rem !important; }
+.users-action-button .fi-btn-label,
+.users-action-button .fi-btn-badge { display: none !important; }
+.users-action-button .fi-icon { width: 1rem; height: 1rem; }
+
+.users-action-button.btn-outline-primary { border-color: #0d6efd !important; background: #fff !important; color: #0d6efd !important; }
+.users-action-button.btn-outline-primary:hover { background: #0d6efd !important; color: #fff !important; }
+.users-action-button.btn-warning { border-color: #ffc107 !important; background: #ffc107 !important; color: #000 !important; }
+.users-action-button.btn-warning:hover { border-color: #ffca2c !important; background: #ffca2c !important; color: #000 !important; }
+.users-action-button.btn-secondary { border-color: #6c757d !important; background: #6c757d !important; color: #fff !important; }
+.users-action-button.btn-secondary:hover { border-color: #565e64 !important; background: #5c636a !important; color: #fff !important; }
+.users-action-button.btn-success { border-color: #198754 !important; background: #198754 !important; color: #fff !important; }
+.users-action-button.btn-success:hover { border-color: #146c43 !important; background: #157347 !important; color: #fff !important; }
+.users-action-button.btn-danger { border-color: #dc3545 !important; background: #dc3545 !important; color: #fff !important; }
+.users-action-button.btn-danger:hover { border-color: #b02a37 !important; background: #bb2d3b !important; color: #fff !important; }
+.users-action-button:focus-visible { outline: 0; box-shadow: 0 0 0 .25rem rgb(13 110 253 / 25%) !important; }
+.users-action-button:disabled,
+.users-action-button[aria-disabled="true"] { opacity: .65; pointer-events: none; }
+
+.users-role-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: .35em .65em;
+    border-radius: .375rem;
+    font-size: .75rem;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.users-detail-profile { margin-bottom: 1.25rem; padding: 1.25rem; border: 1px solid #e9edf4; border-radius: .75rem; background: #f8f9fc; text-align: center; }
+.users-detail-avatar { display: grid; width: 72px; height: 72px; margin: 0 auto .75rem; place-items: center; border-radius: 50%; background: #0d6efd; color: #fff; font-size: 1.5rem; font-weight: 700; }
+.users-detail-name { color: #212529; font-size: 1.125rem; font-weight: 700; }
+.users-detail-username { margin-top: .25rem; color: #6c757d; font-size: .875rem; }
+
 .kantin-dashboard-overview {
     display: flex;
     flex-direction: column;

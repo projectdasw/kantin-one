@@ -6,18 +6,25 @@ use App\Filament\Resources\Users\Pages\CreateUser;
 use App\Filament\Resources\Users\Pages\ManageUsers;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Services\ActivityLogger;
 use BackedEnum;
+use Carbon\Carbon;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\ForceDeleteAction;
 use Filament\Actions\RestoreAction;
+use Filament\Actions\ViewAction;
+use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Text;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
-use Filament\Forms\Get;
-use Filament\Forms\Set;
+use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
@@ -27,7 +34,7 @@ use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
-use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
 
 class UserResource extends Resource
 {
@@ -45,33 +52,105 @@ class UserResource extends Resource
     {
         return $schema
             ->components([
-                TextInput::make('name')->label('Nama')->required()->maxLength(255),
-                TextInput::make('username')->label('Username')->required()->regex('/^[a-z0-9_-]+$/')->maxLength(50)->unique(ignoreRecord: true),
-                TextInput::make('email')->label('Email')->email()->maxLength(255)->unique(ignoreRecord: true),
-                Select::make('role')->label('Peran')->options(fn (): array => [
-                    ...(['administrator' => 'Administrator', 'canteen_manager' => 'Pengelola Kantin', 'tenant' => 'Kepala Tenant', 'tenant_employee' => 'Pegawai Tenant']),
-                    ...(auth()->user()?->isSuperAdmin() ? ['super_admin' => 'Super Admin'] : []),
-                ])->required()->live()->afterStateUpdated(function (Set $set, ?string $state): void {
-                    if (! in_array($state, ['tenant', 'tenant_employee'], true)) {
-                        $set('tenant_id', null);
-                    }
-                }),
-                Select::make('tenant_id')->label('Tenant')->options(fn (): array => Tenant::query()
-                    ->where('is_active', true)
-                    ->orderBy('name')
-                    ->pluck('name', 'id')
-                    ->all())
+                TextInput::make('name')
+                    ->label('Nama')
+                    ->required()
+                    ->maxLength(255),
+                TextInput::make('username')
+                    ->label('Username')
+                    ->required()
+                    ->regex('/^[a-z0-9_-]+$/')
+                    ->maxLength(50)
+                    ->unique(ignoreRecord: true),
+                TextInput::make('email')
+                    ->label('Email')
+                    ->email()
+                    ->maxLength(255)
+                    ->unique(ignoreRecord: true),
+                Select::make('role')
+                    ->label('Peran')
+                    ->options(fn (): array => self::roleOptions())
+                    ->rules([Rule::in(array_keys(self::roleOptions()))])
+                    ->required()
+                    ->live()
+                    ->afterStateUpdated(function (Get $get, Set $set): void {
+                        if (! in_array($get('role'), ['tenant', 'tenant_employee'], true)) {
+                            $set('tenant_id', null);
+                        }
+                    }),
+                Select::make('tenant_id')
+                    ->label('Tenant')
+                    ->options(fn (): array => Tenant::query()
+                        ->where('is_active', true)
+                        ->orderBy('name')
+                        ->pluck('name', 'id')
+                        ->all())
                     ->searchable()
                     ->visible(fn (Get $get): bool => in_array($get('role'), ['tenant', 'tenant_employee'], true))
-                    ->required(fn (Get $get): bool => in_array($get('role'), ['tenant', 'tenant_employee'], true)),
-                TextInput::make('password')->label('Password')->password()->minLength(8)->confirmed()
+                    ->required(fn (Get $get): bool => in_array($get('role'), ['tenant', 'tenant_employee'], true))
+                    ->rules(function (Get $get, ?User $record): array {
+                        $rules = [
+                            'exclude_unless:role,tenant,tenant_employee',
+                            'required',
+                            'uuid',
+                            Rule::exists('tenants', 'id')
+                                ->where('is_active', true)
+                                ->whereNull('deleted_at'),
+                        ];
+
+                        if ($get('role') === 'tenant') {
+                            $uniqueRule = Rule::unique('users', 'tenant_id')
+                                ->where(fn (Builder $query): Builder => $query
+                                    ->where('role', 'tenant')
+                                    ->whereNull('deleted_at'));
+
+                            if ($record) {
+                                $uniqueRule->ignore($record->getKey());
+                            }
+
+                            $rules[] = $uniqueRule;
+                        }
+
+                        return $rules;
+                    }),
+                TextInput::make('password')
+                    ->label('Password')
+                    ->password()
+                    ->minLength(8)
+                    ->confirmed()
                     ->required(fn (string $operation): bool => $operation === 'create')
                     ->dehydrated(fn (?string $state): bool => filled($state)),
-                TextInput::make('password_confirmation')->label('Konfirmasi password')->password()
+                TextInput::make('password_confirmation')
+                    ->label('Konfirmasi password')
+                    ->password()
                     ->required(fn (string $operation): bool => $operation === 'create')
                     ->dehydrated(false),
-                Toggle::make('is_active')->label('Aktif')->default(true),
+                Toggle::make('is_active')
+                    ->label('Aktif')
+                    ->default(true)
+                    ->disabled(fn (?User $record): bool => $record?->is(auth()->user()) ?? false)
+                    ->dehydrated(fn (?User $record): bool => ! ($record?->is(auth()->user()) ?? false))
+                    ->visible(fn (string $operation): bool => $operation === 'create'),
             ]);
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function roleOptions(): array
+    {
+        $roles = [
+            'administrator' => 'Administrator',
+            'canteen_manager' => 'Pengelola Kantin',
+            'tenant' => 'Kepala Tenant',
+            'tenant_employee' => 'Pegawai Tenant',
+        ];
+
+        if (auth()->user()?->isSuperAdmin()) {
+            $roles = ['super_admin' => 'Super Admin', ...$roles];
+        }
+
+        return $roles;
     }
 
     public static function table(Table $table): Table
@@ -81,35 +160,278 @@ class UserResource extends Resource
                 TextColumn::make('name')->label('Nama')->searchable()->sortable(),
                 TextColumn::make('username')->label('Username')->searchable()->sortable(),
                 TextColumn::make('email')->label('Email')->searchable(),
-                TextColumn::make('role')->label('Peran')->formatStateUsing(fn (string $state): string => ucwords(str_replace('_', ' ', $state)))->badge(),
+                TextColumn::make('role')
+                    ->label('Peran')
+                    ->formatStateUsing(fn (string $state): string => ucwords(str_replace('_', ' ', $state)))
+                    ->badge()
+                    ->color(fn (string $state): string => match ($state) {
+                        'super_admin', 'administrator' => 'primary',
+                        'canteen_manager' => 'info',
+                        'tenant' => 'success',
+                        'tenant_employee' => 'warning',
+                        default => 'gray',
+                    })
+                    ->extraAttributes(['class' => 'users-role-badge']),
                 TextColumn::make('tenant.name')->label('Tenant')->toggleable(),
                 IconColumn::make('is_active')->label('Aktif')->boolean(),
+                TextColumn::make('deleted_at')->label('Dihapus')->dateTime('d M Y H:i')->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
                 TrashedFilter::make(),
-                SelectFilter::make('role')->label('Peran')->options([
-                    'super_admin' => 'Super Admin',
-                    'administrator' => 'Administrator',
-                    'canteen_manager' => 'Pengelola Kantin',
-                    'tenant' => 'Kepala Tenant',
-                    'tenant_employee' => 'Pegawai Tenant',
-                ]),
+                SelectFilter::make('role')->label('Peran')->options(fn (): array => self::roleOptions()),
                 SelectFilter::make('is_active')->label('Status')->options([1 => 'Aktif', 0 => 'Nonaktif']),
             ])
             ->recordActions([
-                EditAction::make()->visible(fn (User $record): bool => ! $record->is_protected && (! $record->isSuperAdmin() || auth()->user()?->isSuperAdmin())),
+                ViewAction::make()
+                    ->label('Detail')
+                    ->iconButton()
+                    ->icon(Heroicon::OutlinedEye)
+                    ->tooltip('Lihat detail pengguna')
+                    ->extraAttributes(['class' => 'btn btn-sm btn-outline-primary users-action-button', 'title' => 'Lihat detail pengguna', 'data-bs-toggle' => 'tooltip', 'data-bs-title' => 'Lihat detail pengguna'], merge: true)
+                    ->authorize('view')
+                    ->schema([
+                        Section::make()
+                            ->schema([
+                                Text::make(fn (User $record): string => self::avatarInitials($record->name))
+                                    ->extraAttributes(['class' => 'users-detail-avatar']),
+                                Text::make(fn (User $record): string => $record->name)
+                                    ->extraAttributes(['class' => 'users-detail-name']),
+                                Text::make(fn (User $record): string => '@' . $record->username)
+                                    ->extraAttributes(['class' => 'users-detail-username']),
+                            ])
+                            ->extraAttributes(['class' => 'users-detail-profile'])
+                            ->columns(1),
+                        Section::make('Informasi akun')
+                            ->schema([
+                                TextInput::make('id')->label('ID pengguna')->readOnly(),
+                                TextInput::make('name')->label('Nama lengkap')->readOnly(),
+                                TextInput::make('username')->label('Username')->readOnly(),
+                                TextInput::make('email')->label('Email')->readOnly(),
+                                TextInput::make('role')
+                                    ->label('Peran')
+                                    ->formatStateUsing(fn (?string $state): string => $state ? ucwords(str_replace('_', ' ', $state)) : '—')
+                                    ->readOnly(),
+                                TextInput::make('tenant_name')->label('Tenant')->readOnly(),
+                                TextInput::make('is_active')
+                                    ->label('Status akun')
+                                    ->formatStateUsing(fn (?bool $state): string => $state ? 'Aktif' : 'Nonaktif')
+                                    ->readOnly(),
+                                TextInput::make('is_protected')
+                                    ->label('Perlindungan akun')
+                                    ->formatStateUsing(fn (?bool $state): string => $state ? 'Dilindungi' : 'Standar')
+                                    ->readOnly(),
+                            ])
+                            ->columns(2),
+                        Section::make('Riwayat')
+                            ->schema([
+                                TextInput::make('created_at')->label('Dibuat')->formatStateUsing(fn ($state): string => filled($state) ? Carbon::parse($state)->format('d M Y H:i') : '—')->readOnly(),
+                                TextInput::make('updated_at')->label('Terakhir diperbarui')->formatStateUsing(fn ($state): string => filled($state) ? Carbon::parse($state)->format('d M Y H:i') : '—')->readOnly(),
+                                TextInput::make('deleted_at')->label('Dihapus')->formatStateUsing(fn ($state): string => filled($state) ? Carbon::parse($state)->format('d M Y H:i') : '—')->readOnly(),
+                            ])
+                            ->columns(2),
+                    ])
+                    ->mutateRecordDataUsing(function (array $data, User $record): array {
+                        $data['tenant_name'] = $record->tenant?->name ?? '—';
+
+                        return $data;
+                    }),
+                EditAction::make()
+                    ->label('Edit')
+                    ->iconButton()
+                    ->icon(Heroicon::OutlinedPencilSquare)
+                    ->tooltip('Edit pengguna')
+                    ->extraAttributes(['class' => 'btn btn-sm btn-warning users-action-button', 'title' => 'Edit pengguna', 'data-bs-toggle' => 'tooltip', 'data-bs-title' => 'Edit pengguna'], merge: true)
+                    ->authorize('update')
+                    ->visible(fn (User $record): bool => ! $record->trashed() && ! $record->is_protected)
+                    ->before(function (EditAction $action, User $record, array $data): void {
+                        $nextRole = $data['role'] ?? $record->role;
+                        $nextIsActive = $data['is_active'] ?? $record->is_active;
+
+                        if ($record->is(auth()->user()) && $record->is_active && ! $nextIsActive) {
+                            Notification::make()
+                                ->title('Anda tidak dapat menonaktifkan akun sendiri.')
+                                ->danger()
+                                ->send();
+
+                            $action->halt();
+
+                            return;
+                        }
+
+                        if (self::wouldRemoveLastActiveAdministrator($record, $nextRole, $nextIsActive)) {
+                            Notification::make()
+                                ->title('Administrator aktif terakhir tidak dapat dinonaktifkan atau berganti peran.')
+                                ->danger()
+                                ->send();
+
+                            $action->halt();
+                        }
+                    })
+                    ->after(function (User $record, array $data): void {
+                        $trackedAttributes = ['name', 'username', 'email', 'role', 'tenant_id', 'is_active'];
+                        $changedAttributes = array_intersect_key(
+                            $record->getChanges(),
+                            array_flip($trackedAttributes),
+                        );
+
+                        if ($changedAttributes !== []) {
+                            app(ActivityLogger::class)->log(
+                                activity: 'user.updated',
+                                description: 'Administrator berhasil memperbarui akun pengguna dari Filament.',
+                                subject: $record,
+                                properties: ['new' => $changedAttributes],
+                            );
+                        }
+
+                        if (filled($data['password'] ?? null)) {
+                            app(ActivityLogger::class)->log(
+                                activity: 'user.password_reset',
+                                description: 'Administrator berhasil mengubah password melalui Filament.',
+                                subject: $record,
+                            );
+                        }
+                    }),
                 Action::make('resetPassword')
                     ->label('Reset password')
-                    ->icon('heroicon-o-key')
+                    ->iconButton()
+                    ->tooltip('Reset password')
+                    ->extraAttributes(['class' => 'btn btn-sm btn-secondary users-action-button', 'title' => 'Reset password', 'data-bs-toggle' => 'tooltip', 'data-bs-title' => 'Reset password'], merge: true)
+                    ->icon(Heroicon::OutlinedKey)
+                    ->authorize('update')
+                    ->successNotificationTitle('Password berhasil direset.')
                     ->schema([
                         TextInput::make('password')->label('Password baru')->password()->minLength(8)->required()->confirmed(),
                         TextInput::make('password_confirmation')->label('Konfirmasi password')->password()->required()->dehydrated(false),
                     ])
-                    ->action(fn (User $record, array $data): bool => $record->update(['password' => Hash::make($data['password'])]))
-                    ->visible(fn (User $record): bool => ! $record->is_protected && (! $record->isSuperAdmin() || auth()->user()?->isSuperAdmin())),
-                DeleteAction::make()->visible(fn (User $record): bool => ! $record->is_active && $record->id !== auth()->id() && ! $record->is_protected && (! $record->isSuperAdmin() || auth()->user()?->isSuperAdmin())),
-                ForceDeleteAction::make()->visible(fn (User $record): bool => auth()->user()?->isSuperAdmin() && ! $record->is_protected),
-                RestoreAction::make()->visible(fn (): bool => auth()->user()?->isSuperAdmin() ?? false),
+                    ->action(function (User $record, array $data): void {
+                        $record->update(['password' => $data['password']]);
+
+                        app(ActivityLogger::class)->log(
+                            activity: 'user.password_reset',
+                            description: 'Administrator berhasil mereset password akun melalui Filament.',
+                            subject: $record,
+                        );
+                    })
+                    ->visible(fn (User $record): bool => ! $record->trashed() && ! $record->is_protected),
+                Action::make('toggleStatus')
+                    ->label(fn (User $record): string => $record->is_active ? 'Nonaktifkan' : 'Aktifkan')
+                    ->iconButton()
+                    ->tooltip(fn (User $record): string => $record->is_active ? 'Nonaktifkan akun' : 'Aktifkan akun')
+                    ->extraAttributes(fn (User $record): array => [
+                        'class' => 'btn btn-sm ' . ($record->is_active ? 'btn-danger' : 'btn-success') . ' users-action-button',
+                        'data-bs-toggle' => 'tooltip',
+                        'data-bs-title' => $record->is_active ? 'Nonaktifkan akun' : 'Aktifkan akun',
+                        'title' => $record->is_active ? 'Nonaktifkan akun' : 'Aktifkan akun',
+                    ], merge: true)
+                    ->icon(fn (User $record): Heroicon => $record->is_active ? Heroicon::OutlinedNoSymbol : Heroicon::OutlinedCheckCircle)
+                    ->color(fn (User $record): string => $record->is_active ? 'danger' : 'success')
+                    ->authorize('update')
+                    ->requiresConfirmation()
+                    ->successNotificationTitle(fn (User $record): string => $record->is_active
+                        ? 'Akun berhasil diaktifkan kembali.'
+                        : 'Akun berhasil dinonaktifkan.')
+                    ->action(function (Action $action, User $record): void {
+                        $actor = auth()->user();
+
+                        if (! $actor instanceof User || $actor->is($record)) {
+                            $action->halt();
+
+                            return;
+                        }
+
+                        if (
+                            ! $actor->isSuperAdmin() &&
+                            self::wouldRemoveLastActiveAdministrator($record, $record->role, false)
+                        ) {
+                            Notification::make()
+                                ->title('Administrator aktif terakhir tidak dapat dinonaktifkan.')
+                                ->danger()
+                                ->send();
+
+                            $action->halt();
+
+                            return;
+                        }
+
+                        $oldStatus = $record->is_active;
+                        $record->update(['is_active' => ! $oldStatus]);
+
+                        app(ActivityLogger::class)->log(
+                            activity: 'user.status_changed',
+                            description: 'Administrator berhasil mengubah status akun pengguna dari Filament.',
+                            subject: $record,
+                            properties: [
+                                'old' => ['is_active' => $oldStatus],
+                                'new' => ['is_active' => $record->is_active],
+                            ],
+                        );
+                    })
+                    ->visible(fn (User $record): bool => ! $record->trashed()
+                        && ! $record->is_protected
+                        && $record->id !== auth()->id()),
+                DeleteAction::make()
+                    ->label('Hapus')
+                    ->iconButton()
+                    ->icon(Heroicon::OutlinedTrash)
+                    ->tooltip('Hapus pengguna')
+                    ->extraAttributes(['class' => 'btn btn-sm btn-danger users-action-button', 'title' => 'Hapus pengguna', 'data-bs-toggle' => 'tooltip', 'data-bs-title' => 'Hapus pengguna'], merge: true)
+                    ->authorize('delete')
+                    ->visible(fn (User $record): bool => ! $record->trashed()
+                        && ! $record->is_active
+                        && ! $record->is_protected
+                        && $record->id !== auth()->id())
+                    ->after(function (User $record): void {
+                        app(ActivityLogger::class)->log(
+                            activity: 'user.deleted',
+                            description: 'Administrator berhasil menghapus akun pengguna dari Filament.',
+                            subject: $record,
+                            properties: ['deleted' => $record->only(['name', 'username', 'email', 'role', 'tenant_id', 'is_active'])],
+                        );
+                    }),
+                RestoreAction::make()
+                    ->label('Pulihkan')
+                    ->iconButton()
+                    ->icon(Heroicon::OutlinedArrowUturnLeft)
+                    ->tooltip('Pulihkan pengguna')
+                    ->extraAttributes(['class' => 'btn btn-sm btn-success users-action-button', 'title' => 'Pulihkan pengguna', 'data-bs-toggle' => 'tooltip', 'data-bs-title' => 'Pulihkan pengguna'], merge: true)
+                    ->authorize('restore')
+                    ->visible(fn (User $record): bool => $record->trashed() && ! $record->is_protected)
+                    ->before(function (RestoreAction $action, User $record): void {
+                        if (
+                            $record->role === 'tenant' &&
+                            User::query()
+                                ->where('role', 'tenant')
+                                ->where('tenant_id', $record->tenant_id)
+                                ->exists()
+                        ) {
+                            Notification::make()
+                                ->title('Tenant ini sudah memiliki Kepala Tenant aktif.')
+                                ->body('Ubah atau nonaktifkan akun Kepala Tenant yang ada sebelum memulihkan akun ini.')
+                                ->danger()
+                                ->send();
+
+                            $action->halt();
+                        }
+                    })
+                    ->after(fn (User $record) => app(ActivityLogger::class)->log(
+                        activity: 'user.restored',
+                        description: 'Administrator berhasil memulihkan akun pengguna dari Filament.',
+                        subject: $record,
+                    )),
+                ForceDeleteAction::make()
+                    ->label('Hapus permanen')
+                    ->iconButton()
+                    ->icon(Heroicon::OutlinedXMark)
+                    ->tooltip('Hapus permanen')
+                    ->extraAttributes(['class' => 'btn btn-sm btn-danger users-action-button', 'title' => 'Hapus permanen', 'data-bs-toggle' => 'tooltip', 'data-bs-title' => 'Hapus permanen'], merge: true)
+                    ->authorize('forceDelete')
+                    ->visible(fn (User $record): bool => $record->trashed() && ! $record->is_protected)
+                    ->after(fn (User $record) => app(ActivityLogger::class)->log(
+                        activity: 'user.force_deleted',
+                        description: 'Administrator berhasil menghapus akun pengguna secara permanen dari Filament.',
+                        subject: $record,
+                        properties: ['deleted' => $record->only(['name', 'username', 'email', 'role', 'tenant_id', 'is_active'])],
+                    )),
             ]);
     }
 
@@ -133,5 +455,25 @@ class UserResource extends Resource
             ->withoutGlobalScopes([
                 SoftDeletingScope::class,
             ]);
+    }
+
+    private static function wouldRemoveLastActiveAdministrator(User $record, string $nextRole, bool $nextIsActive): bool
+    {
+        return $record->is_active
+            && $record->role === 'administrator'
+            && ($nextRole !== 'administrator' || ! $nextIsActive)
+            && User::query()
+                ->where('role', 'administrator')
+                ->where('is_active', true)
+                ->count() <= 1;
+    }
+
+    private static function avatarInitials(string $name): string
+    {
+        return collect(explode(' ', trim($name)))
+            ->filter()
+            ->take(2)
+            ->map(fn (string $part): string => mb_strtoupper(mb_substr($part, 0, 1)))
+            ->implode('');
     }
 }
