@@ -7,10 +7,30 @@ use App\Models\User;
 use App\Services\ActivityLogger;
 use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\ManageRecords;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\Relation;
+use Livewire\Attributes\Url;
 
 class ManageUsers extends ManageRecords
 {
     protected static string $resource = UserResource::class;
+
+    #[Url(as: 'menu')]
+    public string $menu = 'master';
+
+    public function isShowingDeletedAccounts(): bool
+    {
+        return $this->menu === 'deleted';
+    }
+
+    protected function getTableQuery(): Builder|Relation|null
+    {
+        $query = parent::getTableQuery();
+
+        return $this->isShowingDeletedAccounts() && $query instanceof Builder
+            ? $query->onlyTrashed()
+            : $query;
+    }
 
     protected function getHeaderActions(): array
     {

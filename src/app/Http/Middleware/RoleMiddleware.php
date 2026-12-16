@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use Closure;
+use Filament\Facades\Filament;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -13,7 +14,7 @@ class RoleMiddleware
         $user = $request->user();
 
         if (! $user) {
-            return redirect()->route('login');
+            return redirect()->to(Filament::getLoginUrl());
         }
 
         // Super Admin memiliki seluruh akses Administrator.
@@ -30,10 +31,12 @@ class RoleMiddleware
                 'canteen_manager' => 'dashboard.canteen_manager',
                 'tenant', 'tenant_employee' => 'dashboard.tenant',
 
-                default => 'login',
+                default => null,
             };
 
-            return redirect()->route($dashboard);
+            return $dashboard
+                ? redirect()->route($dashboard)
+                : redirect()->to(Filament::getLoginUrl());
         }
 
         return $next($request);

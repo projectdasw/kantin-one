@@ -38,7 +38,7 @@ class BuildingsDataTable extends DataTable
             })
             ->addColumn('action', function ($building) {
                 if (! $building->is_active) {
-                    return '-';
+                    return '<span class="badge bg-secondary">Nonaktif</span>';
                 }
 
                 return view('buildings.partials.master-actions', compact('building'))->render();

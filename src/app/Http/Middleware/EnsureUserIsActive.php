@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use Closure;
+use Filament\Facades\Filament;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
@@ -20,9 +21,9 @@ class EnsureUserIsActive
             $request->session()->regenerateToken();
 
             return redirect()
-                ->route('login')
+                ->to(Filament::getLoginUrl())
                 ->withErrors([
-                    'login' => 'Akun Anda telah dinonaktifkan.',
+                    'data.login' => 'Akun Anda telah dinonaktifkan.',
                 ]);
         }
 

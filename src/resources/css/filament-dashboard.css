@@ -67,6 +67,112 @@
     border-bottom: 0;
 }
 
+.users-password-strength {
+    display: grid;
+    gap: .375rem;
+    margin-top: .5rem;
+}
+
+.users-password-strength__bars {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: .25rem;
+}
+
+.users-password-strength__bars span {
+    height: .25rem;
+    border-radius: 999px;
+    background: #d1d5db;
+}
+
+.users-password-strength__bars span.is-active { background: #dc3545; }
+.users-password-strength[data-strength="medium"] .users-password-strength__bars span.is-active { background: #f59e0b; }
+.users-password-strength[data-strength="strong"] .users-password-strength__bars span.is-active { background: #198754; }
+
+.users-password-strength__label { color: #6b7280; font-size: .75rem; line-height: 1.25rem; }
+.users-password-strength[data-strength="weak"] .users-password-strength__label { color: #dc3545; }
+.users-password-strength[data-strength="medium"] .users-password-strength__label { color: #b45309; }
+.users-password-strength[data-strength="strong"] .users-password-strength__label { color: #198754; }
+
+.fi-fo-field:has([data-validation-error]) .fi-input-wrp,
+.fi-fo-field:has(.is-invalid) .fi-input-wrp,
+.fi-input-wrp.fi-invalid {
+    border-color: #dc3545 !important;
+    box-shadow: 0 0 0 .2rem rgb(220 53 69 / 12%) !important;
+}
+
+.fi-fo-field-wrp-error-message {
+    color: #dc3545 !important;
+    font-size: .875em !important;
+}
+
+.filament-auth-login-card {
+    width: min(100%, 28rem);
+    margin-inline: auto;
+    padding: 2rem;
+    border: 1px solid rgb(226 232 240 / 85%);
+    border-radius: 1rem;
+    background: #fff;
+    box-shadow: 0 24px 60px rgb(15 23 42 / 12%);
+}
+
+.filament-auth-login-theme-switcher {
+    display: flex;
+    justify-content: flex-end;
+    gap: .25rem;
+    margin: -.75rem -.75rem .75rem 0;
+}
+
+.filament-auth-login-theme-switcher button {
+    display: grid;
+    width: 2.25rem;
+    height: 2.25rem;
+    place-items: center;
+    border: 0;
+    border-radius: .5rem;
+    background: transparent;
+    color: #64748b;
+    cursor: pointer;
+}
+
+.filament-auth-login-theme-switcher button:hover,
+.filament-auth-login-theme-switcher button.is-active { background: #eef2ff; color: #4f46e5; }
+
+.filament-auth-login-brand {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    margin-bottom: 1.5rem;
+    color: #312e81;
+    font-size: 1.15rem;
+    font-weight: 700;
+}
+
+.filament-auth-login-brand i {
+    display: grid;
+    width: 2.5rem;
+    height: 2.5rem;
+    place-items: center;
+    border-radius: .75rem;
+    background: #eef2ff;
+    color: #4f46e5;
+}
+
+.filament-auth-login-brand span span { color: #7c3aed; }
+.filament-auth-login-card h1 { margin: 0 0 1.5rem; color: #111827; font-size: 1.5rem; font-weight: 700; }
+.filament-auth-login-card footer { margin-top: 1.5rem; color: #6b7280; font-size: .75rem; text-align: center; }
+.filament-auth-login-card .fi-fo-field-wrp-error-message { color: #dc3545 !important; }
+.filament-auth-login-card .fi-input-wrp.fi-invalid { box-shadow: 0 0 0 .2rem rgb(220 53 69 / 12%) !important; }
+
+.dark .filament-auth-login-card { border-color: #293244; background: #151c2a; }
+.dark .filament-auth-login-brand,
+.dark .filament-auth-login-card h1 { color: #e2e8f0; }
+.dark .filament-auth-login-brand i { background: #302d55; color: #c4b5fd; }
+.dark .filament-auth-login-card footer { color: #aab6c8; }
+.dark .filament-auth-login-theme-switcher button { color: #aab6c8; }
+.dark .filament-auth-login-theme-switcher button:hover,
+.dark .filament-auth-login-theme-switcher button.is-active { background: #302d55; color: #c4b5fd; }
+
 @media (max-width: 767.98px) {
     .fi-ta-header-ctn > .fi-ta-header-toolbar {
         justify-content: flex-start;

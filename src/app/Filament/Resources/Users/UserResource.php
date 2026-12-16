@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Users;
 
 use App\Filament\Resources\Users\Pages\CreateUser;
 use App\Filament\Resources\Users\Pages\ManageUsers;
+use App\Filament\Resources\Users\Pages\ResetPasswordUsers;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Services\ActivityLogger;
@@ -15,14 +16,12 @@ use Filament\Actions\EditAction;
 use Filament\Actions\ForceDeleteAction;
 use Filament\Actions\RestoreAction;
 use Filament\Actions\ViewAction;
-use Filament\Schemas\Components\Grid;
-use Filament\Schemas\Components\Section;
-use Filament\Schemas\Components\Text;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
-use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
@@ -31,11 +30,11 @@ use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Enums\FiltersLayout;
 use Filament\Tables\Filters\SelectFilter;
-use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Password as PasswordRule;
 
 class UserResource extends Resource
 {
@@ -56,23 +55,43 @@ class UserResource extends Resource
                 TextInput::make('name')
                     ->label('Nama')
                     ->required()
-                    ->maxLength(255),
+                    ->maxLength(255)
+                    ->validationMessages([
+                        'required' => 'Nama wajib diisi.',
+                        'max' => 'Nama maksimal 255 karakter.',
+                    ]),
                 TextInput::make('username')
                     ->label('Username')
                     ->required()
                     ->regex('/^[a-z0-9_-]+$/')
                     ->maxLength(50)
-                    ->unique(ignoreRecord: true),
+                    ->unique(ignoreRecord: true)
+                    ->validationMessages([
+                        'required' => 'Username wajib diisi.',
+                        'regex' => 'Username hanya boleh berisi huruf kecil, angka, garis bawah, dan tanda hubung.',
+                        'max' => 'Username maksimal 50 karakter.',
+                        'unique' => 'Username sudah digunakan.',
+                    ]),
                 TextInput::make('email')
                     ->label('Email')
+                    ->nullable()
                     ->email()
                     ->maxLength(255)
-                    ->unique(ignoreRecord: true),
+                    ->unique(ignoreRecord: true)
+                    ->validationMessages([
+                        'email' => 'Masukkan alamat email yang valid.',
+                        'max' => 'Email maksimal 255 karakter.',
+                        'unique' => 'Email sudah digunakan.',
+                    ]),
                 Select::make('role')
                     ->label('Peran')
                     ->options(fn (): array => self::roleOptions())
                     ->rules([Rule::in(array_keys(self::roleOptions()))])
                     ->required()
+                    ->validationMessages([
+                        'required' => 'Peran wajib dipilih.',
+                        'in' => 'Peran yang dipilih tidak valid.',
+                    ])
                     ->live()
                     ->afterStateUpdated(function (Get $get, Set $set): void {
                         if (! in_array($get('role'), ['tenant', 'tenant_employee'], true)) {
@@ -113,25 +132,35 @@ class UserResource extends Resource
                         }
 
                         return $rules;
-                    }),
+                    })
+                    ->validationMessages([
+                        'required' => 'Tenant wajib dipilih untuk peran ini.',
+                        'uuid' => 'Tenant yang dipilih tidak valid.',
+                        'exists' => 'Tenant tidak ditemukan atau sudah tidak aktif.',
+                        'unique' => 'Tenant ini sudah memiliki akun kepala tenant.',
+                    ]),
                 TextInput::make('password')
                     ->label('Password')
                     ->password()
-                    ->minLength(8)
+                    ->revealable()
+                    ->rules([PasswordRule::min(8)->mixedCase()->numbers()->symbols()])
+                    ->helperText('Minimal 8 karakter, dengan huruf besar, huruf kecil, angka, dan simbol.')
                     ->confirmed()
                     ->required(fn (string $operation): bool => $operation === 'create')
+                    ->validationMessages([
+                        'required' => 'Password wajib diisi.',
+                        'confirmed' => 'Konfirmasi password tidak sama.',
+                    ])
                     ->dehydrated(fn (?string $state): bool => filled($state)),
                 TextInput::make('password_confirmation')
                     ->label('Konfirmasi password')
                     ->password()
+                    ->revealable()
                     ->required(fn (string $operation): bool => $operation === 'create')
+                    ->validationMessages([
+                        'required' => 'Konfirmasi password wajib diisi.',
+                    ])
                     ->dehydrated(false),
-                Toggle::make('is_active')
-                    ->label('Aktif')
-                    ->default(true)
-                    ->disabled(fn (?User $record): bool => $record?->is(auth()->user()) ?? false)
-                    ->dehydrated(fn (?User $record): bool => ! ($record?->is(auth()->user()) ?? false))
-                    ->visible(fn (string $operation): bool => $operation === 'create'),
             ]);
     }
 
@@ -156,6 +185,17 @@ class UserResource extends Resource
 
     public static function table(Table $table): Table
     {
+        $filters = [
+            SelectFilter::make('role')->label('Peran')->options(fn (): array => self::roleOptions()),
+        ];
+
+        $showingDeletedAccounts = $table->getLivewire() instanceof ManageUsers
+            && $table->getLivewire()->isShowingDeletedAccounts();
+
+        if (! $showingDeletedAccounts) {
+            $filters[] = SelectFilter::make('is_active')->label('Status')->options([1 => 'Aktif', 0 => 'Nonaktif']);
+        }
+
         return $table
             ->columns([
                 TextColumn::make('name')->label('Nama')->searchable()->sortable(),
@@ -177,11 +217,7 @@ class UserResource extends Resource
                 IconColumn::make('is_active')->label('Aktif')->boolean(),
                 TextColumn::make('deleted_at')->label('Dihapus')->dateTime('d M Y H:i')->toggleable(isToggledHiddenByDefault: true),
             ])
-            ->filters([
-                TrashedFilter::make(),
-                SelectFilter::make('role')->label('Peran')->options(fn (): array => self::roleOptions()),
-                SelectFilter::make('is_active')->label('Status')->options([1 => 'Aktif', 0 => 'Nonaktif']),
-            ])
+            ->filters($filters)
             ->filtersLayout(FiltersLayout::AboveContent)
             ->filtersFormColumns(3)
             ->filtersFormWidth('lg')
@@ -201,7 +237,7 @@ class UserResource extends Resource
                                     ->extraAttributes(['class' => 'users-detail-avatar']),
                                 Text::make(fn (User $record): string => $record->name)
                                     ->extraAttributes(['class' => 'users-detail-name']),
-                                Text::make(fn (User $record): string => '@' . $record->username)
+                                Text::make(fn (User $record): string => '@'.$record->username)
                                     ->extraAttributes(['class' => 'users-detail-username']),
                             ])
                             ->extraAttributes(['class' => 'users-detail-profile'])
@@ -246,7 +282,7 @@ class UserResource extends Resource
                     ->tooltip('Edit pengguna')
                     ->extraAttributes(['class' => 'btn btn-sm btn-warning users-action-button', 'title' => 'Edit pengguna', 'data-bs-toggle' => 'tooltip', 'data-bs-title' => 'Edit pengguna'], merge: true)
                     ->authorize('update')
-                    ->visible(fn (User $record): bool => ! $record->trashed() && ! $record->is_protected)
+                    ->visible(fn (User $record): bool => ! $record->trashed() && $record->is_active && ! $record->is_protected)
                     ->before(function (EditAction $action, User $record, array $data): void {
                         $nextRole = $data['role'] ?? $record->role;
                         $nextIsActive = $data['is_active'] ?? $record->is_active;
@@ -322,7 +358,7 @@ class UserResource extends Resource
                     ->iconButton()
                     ->tooltip(fn (User $record): string => $record->is_active ? 'Nonaktifkan akun' : 'Aktifkan akun')
                     ->extraAttributes(fn (User $record): array => [
-                        'class' => 'btn btn-sm ' . ($record->is_active ? 'btn-danger' : 'btn-success') . ' users-action-button',
+                        'class' => 'btn btn-sm '.($record->is_active ? 'btn-danger' : 'btn-success').' users-action-button',
                         'data-bs-toggle' => 'tooltip',
                         'data-bs-title' => $record->is_active ? 'Nonaktifkan akun' : 'Aktifkan akun',
                         'title' => $record->is_active ? 'Nonaktifkan akun' : 'Aktifkan akun',
@@ -441,8 +477,10 @@ class UserResource extends Resource
 
     public static function getEloquentQuery(): Builder
     {
-        return parent::getEloquentQuery()
+        $query = parent::getEloquentQuery()
             ->when(! auth()->user()?->isSuperAdmin(), fn (Builder $query): Builder => $query->where('role', '!=', 'super_admin'));
+
+        return $query;
     }
 
     public static function getPages(): array
@@ -450,6 +488,7 @@ class UserResource extends Resource
         return [
             'create' => CreateUser::route('/create'),
             'index' => ManageUsers::route('/'),
+            'reset-password' => ResetPasswordUsers::route('/reset-password'),
         ];
     }
 

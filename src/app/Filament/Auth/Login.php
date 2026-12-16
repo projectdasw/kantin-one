@@ -3,11 +3,16 @@
 namespace App\Filament\Auth;
 
 use App\Models\User;
+use Filament\Actions\Action;
 use Filament\Auth\Pages\Login as BaseLogin;
+use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Component;
-use Illuminate\Contracts\View\View;
+use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\HtmlString;
+use Illuminate\Validation\ValidationException;
 
 class Login extends BaseLogin
 {
@@ -18,38 +23,95 @@ class Login extends BaseLogin
         return TextInput::make('login')
             ->label('Email atau Username')
             ->required()
-            ->autocomplete()
-            ->autofocus();
+            ->string()
+            ->autocomplete('off')
+            ->autofocus()
+            ->validationMessages([
+                'required' => 'Masukkan Email atau Username Anda',
+            ]);
+    }
+
+    protected function getPasswordFormComponent(): Component
+    {
+        $forgotPasswordUrl = filament()->getRequestPasswordResetUrl();
+
+        return TextInput::make('password')
+            ->label('Password')
+            ->hint(filament()->hasPasswordReset() && $forgotPasswordUrl
+                ? new HtmlString('<a href="'.e($forgotPasswordUrl).'">Lupa Password?</a>')
+                : null)
+            ->password()
+            ->revealable()
+            ->autocomplete('off')
+            ->required()
+            ->string()
+            ->validationMessages([
+                'required' => 'Masukkan Password Anda',
+            ]);
+    }
+
+    protected function getRememberFormComponent(): Component
+    {
+        return Checkbox::make('remember')
+            ->label('Ingat saya')
+            ->extraInputAttributes(['autocomplete' => 'off']);
+    }
+
+    protected function getAuthenticateFormAction(): Action
+    {
+        return parent::getAuthenticateFormAction()->label('Masuk');
     }
 
     protected function getCredentialsFromFormData(#[\SensitiveParameter] array $data): array
     {
-        $user = User::query()
-            ->where('is_active', true)
-            ->where(function (Builder $query) use ($data): void {
-                $query->where('email', $data['login'])
-                    ->orWhere('username', $data['login']);
-            })
-            ->first();
+        $user = $this->findUserForLogin($data['login'] ?? '');
 
         return [
-            'id' => $user?->getAuthIdentifier() ?? 'invalid-user',
+            // User IDs are UUIDs; a non-existent login must not be used as an
+            // ID value because PostgreSQL rejects arbitrary strings as UUIDs.
+            'id' => $user?->getAuthIdentifier(),
             'password' => $data['password'],
         ];
     }
 
-    public function getLayout(): string
+    protected function isUserAllowedToAccessPanel(Authenticatable $user): bool
     {
-        return 'layouts.auth';
+        return $user instanceof User
+            && $user->is_active
+            && in_array($user->role, ['super_admin', 'administrator', 'canteen_manager', 'tenant', 'tenant_employee'], true);
     }
 
-    public function render(): View
+    protected function throwFailureValidationException(): never
     {
-        return view($this->getView(), $this->getViewData())
-            ->layout($this->getLayout(), [
-                'livewire' => $this,
-                'maxContentWidth' => $this->getMaxContentWidth(),
-                ...$this->getLayoutData(),
+        if (! $this->findUserForLogin($this->data['login'] ?? '')) {
+            throw ValidationException::withMessages([
+                'data.login' => 'Email atau username yang Anda masukkan tidak ditemukan.',
             ]);
+        }
+
+        throw ValidationException::withMessages([
+            'data.password' => 'Password Salah',
+        ]);
+    }
+
+    private function findUserForLogin(string $login): ?User
+    {
+        return User::query()
+            ->where('is_active', true)
+            ->where(function (Builder $query) use ($login): void {
+                $query->where('email', $login)
+                    ->orWhere('username', $login);
+            })
+            ->first();
+    }
+
+    public function getTitle(): string|Htmlable
+    {
+        return 'Masuk ke Kantin.ONE';
+    }
+
+    public function getHeading(): string|Htmlable|null
+    {
+        return 'Masuk ke Kantin.ONE';
     }
 }

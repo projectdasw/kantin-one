@@ -9,6 +9,8 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Enums\FiltersLayout;
+use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 
 class CanteenRelocationResource extends Resource
@@ -27,7 +29,7 @@ class CanteenRelocationResource extends Resource
     {
         return $schema
             ->components([
-                
+
             ]);
     }
 
@@ -43,7 +45,15 @@ class CanteenRelocationResource extends Resource
                 TextColumn::make('new_floor_name')->label('Lantai tujuan')->searchable(),
                 TextColumn::make('relocated_by_name')->label('Dipindahkan oleh')->searchable(),
             ])
-            ->filters([])
+            ->filters([
+                SelectFilter::make('canteen_id')
+                    ->label('Kantin')
+                    ->relationship('canteen', 'name'),
+            ])
+            ->filtersLayout(FiltersLayout::AboveContent)
+            ->filtersFormColumns(2)
+            ->filtersFormWidth('lg')
+            ->deferFilters(false)
             ->recordActions([])
             ->toolbarActions([]);
     }

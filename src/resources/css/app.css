@@ -15,8 +15,6 @@
 @import './base/typography.css';
 
 @import './layouts/dashboard.css';
-@import './layouts/auth.css';
-
 @import './components/datatables.css';
 @import './components/navbar.css';
 @import './components/sidebar.css';

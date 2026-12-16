@@ -10,13 +10,12 @@ use App\Http\Controllers\ProductController;
 use App\Http\Controllers\TableController;
 use App\Http\Controllers\TenantController;
 use App\Http\Controllers\TenantOrderController;
-use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
     if (! Auth::check()) {
-        return redirect()->route('login');
+        return redirect()->to(filament()->getLoginUrl());
     }
 
     return match (Auth::user()->role) {
@@ -131,87 +130,6 @@ Route::middleware(['auth', 'auth.session', 'prevent.back', 'role:administrator']
 
     Route::post('/activity-logs/search', [ActivityLogController::class, 'index'])
         ->name('activity-logs.search');
-    /* -------------------------------------------------------------------------- */
-
-    /* User Management */
-    /* -------------------------------------------------------------------------- */
-    Route::post('/users/search', [UserController::class, 'index'])
-        ->name('users.search');
-
-    /* Index & Create */
-    /* -------------------------------------------------------------------------- */
-    Route::get('/users', [UserController::class, 'index'])
-        ->name('users.index');
-
-    Route::get('/users/create', [UserController::class, 'create'])
-        ->name('users.create');
-
-    Route::post('/users', [UserController::class, 'store'])
-        ->name('users.store');
-    /* -------------------------------------------------------------------------- */
-
-    /* Detail & Edit: pilih pengguna melalui POST */
-    /* -------------------------------------------------------------------------- */
-    Route::post('/users/detail', [UserController::class, 'selectDetail'])
-        ->name('users.select-detail');
-
-    Route::get('/users/detail', [UserController::class, 'show'])
-        ->name('users.show');
-
-    Route::post('/users/edit', [UserController::class, 'selectEdit'])
-        ->name('users.select-edit');
-
-    Route::get('/users/edit', [UserController::class, 'edit'])
-        ->name('users.edit');
-
-    Route::put('/users/edit', [UserController::class, 'update'])
-        ->name('users.update');
-    /* -------------------------------------------------------------------------- */
-
-    /* Status & Delete */
-    /* -------------------------------------------------------------------------- */
-    Route::post('/users/status', [UserController::class, 'toggleStatus'])
-        ->name('users.toggle-status');
-
-    Route::post('/users/delete', [UserController::class, 'destroy'])
-        ->name('users.destroy');
-    /* -------------------------------------------------------------------------- */
-
-    /* Trash, Restore & Permanent Delete */
-    /* -------------------------------------------------------------------------- */
-    Route::get('/users/trash', [UserController::class, 'trash'])
-        ->name('users.trash');
-
-    Route::post('/users/restore', [UserController::class, 'restore'])
-        ->name('users.restore');
-
-    Route::post('/users/forcedelete', [UserController::class, 'forceDelete'])
-        ->name('users.force-delete');
-    /* -------------------------------------------------------------------------- */
-
-    /* Reset Password */
-    /* -------------------------------------------------------------------------- */
-    // Reset Password User (Halaman Utama)
-    Route::get('/users/reset-password-user', [UserController::class, 'resetPasswordUser'])
-        ->name('users.reset-password-user');
-
-    Route::post('/users/reset-password-user/select', [UserController::class, 'selectResetPasswordUser'])
-        ->name('users.reset-password-user.select');
-
-    Route::patch('/users/reset-password-user', [UserController::class, 'updateResetPasswordUser'])
-        ->name('users.reset-password-user.update');
-
-    // Reset Password (Tombol Aksi pada halaman utama Akun)
-    Route::post('/users/resetpassword/start', [UserController::class, 'startPasswordReset'])
-        ->name('users.resetpassword.start');
-
-    Route::get('/users/resetpassword', [UserController::class, 'editPassword'])
-        ->name('users.resetpassword.edit');
-
-    Route::patch('/users/resetpassword', [UserController::class, 'updatePassword'])
-        ->name('users.resetpassword.update');
-    /* -------------------------------------------------------------------------- */
-
     /* -------------------------------------------------------------------------- */
 
     /* Tenant Management */
@@ -611,5 +529,3 @@ Route::middleware(['auth', 'auth.session', 'prevent.back', 'role:tenant,tenant_e
         return view('dashboard.tenant.sales.index');
     })->name('tenant.sales');
 });
-
-require __DIR__.'/auth.php';

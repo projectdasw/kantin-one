@@ -63,7 +63,7 @@
                     </button>
 
                     <div class="dashboard-filament-profile-menu" x-cloak x-show="open">
-                        <form action="{{ route('logout') }}" method="POST">
+                        <form action="{{ filament()->getLogoutUrl() }}" method="POST">
                             @csrf
                             <button type="submit" class="dashboard-filament-logout">
                                 <i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i>

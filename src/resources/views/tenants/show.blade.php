@@ -142,14 +142,9 @@
                                 </span>
                             @endif
                         </div>
-                        <form action="{{ route('users.select-detail') }}" method="POST">
-                            @csrf
-
-                            <input type="hidden" name="user_id"value="{{ $tenant->head->id }}">
-                            <button type="submit" class="btn btn-outline-primary btn-sm w-100">
-                                <i class="fas fa-eye me-1"></i> Detail Pengguna
-                            </button>
-                        </form>
+                        <a href="{{ \App\Filament\Resources\Users\UserResource::getUrl('index', ['menu' => 'master', 'search' => $tenant->head->username ?: $tenant->head->name], panel: 'admin') }}" class="btn btn-outline-primary btn-sm w-100">
+                            <i class="fas fa-users me-1"></i> Buka di Master Akun
+                        </a>
                     @else
                         <div class="text-center py-3">
                             <i class="fas fa-user-slash fa-2x text-muted mb-2"></i>
@@ -217,14 +212,9 @@
                                     @endif
                                 </td>
                                 <td class="text-center">
-                                    <form action="{{ route('users.select-detail') }}" method="POST">
-                                        @csrf
-
-                                        <input type="hidden" name="user_id" value="{{ $employee->id }}">
-                                        <button type="submit" class="btn btn-sm btn-outline-primary">
-                                            <i class="fas fa-eye me-1"></i> Detail
-                                        </button>
-                                    </form>
+                                    <a href="{{ \App\Filament\Resources\Users\UserResource::getUrl('index', ['menu' => 'master', 'search' => $employee->username ?: $employee->name], panel: 'admin') }}" class="btn btn-sm btn-outline-primary">
+                                        <i class="fas fa-users me-1"></i> Buka di Master Akun
+                                    </a>
                                 </td>
                             </tr>
                         @empty

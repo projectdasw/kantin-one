@@ -1,15 +1,38 @@
-<div class="container p-0">
-    <div class="card border-0 shadow-lg w-75 float-end">
-        <div class="card-header border-0" style="background-color: var(--auth-primary);"></div>
-        <div class="card-body p-5">
-            <h1 class="h3 fw-bold mb-4">Masuk ke Kantin.ONE</h1>
-            <x-filament-panels::page.simple>
-                {{ $this->content }}
-            </x-filament-panels::page.simple>
-            <div class="text-center mt-4">
-                <small class="text-muted">&copy; {{ date('Y') }} Kantin.ONE</small>
-            </div>
+<div class="filament-auth-login-card">
+    @if (filament()->hasThemeSwitcher())
+        <div
+            class="filament-auth-login-theme-switcher"
+            x-data="{ theme: null }"
+            x-init="theme = localStorage.getItem('filament:theme:mode') || @js(filament()->getDefaultThemeMode()->value)"
+        >
+            <button
+                type="button"
+                aria-label="Mode terang"
+                title="Mode terang"
+                x-on:click="theme = 'light'; $dispatch('theme-changed', 'light')"
+                x-bind:aria-pressed="theme === 'light'"
+                x-bind:class="{ 'is-active': theme === 'light' }"
+            >
+                <i class="fa-solid fa-sun" aria-hidden="true"></i>
+            </button>
+            <button
+                type="button"
+                aria-label="Mode gelap"
+                title="Mode gelap"
+                x-on:click="theme = 'dark'; $dispatch('theme-changed', 'dark')"
+                x-bind:aria-pressed="theme === 'dark'"
+                x-bind:class="{ 'is-active': theme === 'dark' }"
+            >
+                <i class="fa-solid fa-moon" aria-hidden="true"></i>
+            </button>
         </div>
-        <div class="card-footer border-0" style="background-color: var(--auth-secondary);"></div>
+    @endif
+
+    <div class="filament-auth-login-brand">
+        <i class="fa-solid fa-utensils" aria-hidden="true"></i>
+        <span>Kantin<span>.ONE</span></span>
     </div>
+    <h1>Masuk ke Kantin.ONE</h1>
+    {{ $this->content }}
+    <footer>&copy; {{ date('Y') }} Kantin.ONE</footer>
 </div>

@@ -2,6 +2,9 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\Auth\Login as FilamentLogin;
+use App\Filament\Auth\RequestPasswordReset;
+use App\Filament\Auth\ResetPassword;
 use App\Filament\Livewire\Sidebar;
 use App\Filament\Pages\Dashboard;
 use App\Filament\Resources\ActivityLogs\ActivityLogResource;
@@ -39,7 +42,8 @@ class AdminPanelProvider extends PanelProvider
             ->default()
             ->id('admin')
             ->path('admin')
-            ->login(null)
+            ->login(FilamentLogin::class)
+            ->passwordReset(RequestPasswordReset::class, ResetPassword::class)
             ->brandName('Kantin.ONE')
             ->darkMode()
             ->themeSwitcher()
@@ -50,7 +54,13 @@ class AdminPanelProvider extends PanelProvider
             ->renderHook('panels::head.end', fn (): HtmlString => new HtmlString(
                 '<link rel="stylesheet" href="'.Vite::asset('resources/css/filament-dashboard.css').'">'
             ))
-            ->renderHook('panels::body.end', fn (): HtmlString => request()->routeIs('filament.admin.resources.users.index')
+            ->renderHook('panels::body.end', fn (): HtmlString => request()->routeIs(
+                'filament.admin.resources.users.index',
+                'filament.admin.resources.buildings.index',
+                'filament.admin.resources.canteens.index',
+                'filament.admin.resources.canteen-relocations.index',
+                'filament.admin.resources.tables.index',
+            )
                 ? new HtmlString(<<<'HTML'
                     <script>
                         (() => {
@@ -71,6 +81,123 @@ class AdminPanelProvider extends PanelProvider
 
                             moveUserFilters();
                             new MutationObserver(moveUserFilters).observe(document.documentElement, {
+                                childList: true,
+                                subtree: true,
+                            });
+                        })();
+                    </script>
+                    HTML)
+                : new HtmlString(''))
+            ->renderHook('panels::body.end', fn (): HtmlString => request()->routeIs('filament.admin.*')
+                ? new HtmlString(<<<'HTML'
+                    <script>
+                        (() => {
+                            const prepareUserCreateForm = () => {
+                                document.querySelectorAll('form').forEach((form) => {
+                                    const isFilamentSubmitForm = Array.from(form.attributes)
+                                        .some((attribute) => attribute.name === 'wire:submit');
+
+                                    if (!isFilamentSubmitForm) {
+                                        return;
+                                    }
+
+                                    form.dataset.bootstrapValidation = 'true';
+
+                                    if (!form.hasAttribute('novalidate')) {
+                                        form.setAttribute('novalidate', 'novalidate');
+                                    }
+                                });
+                            };
+
+                            prepareUserCreateForm();
+                            new MutationObserver(prepareUserCreateForm).observe(document.documentElement, {
+                                childList: true,
+                                subtree: true,
+                                attributes: true,
+                                attributeFilter: ['wire:submit', 'novalidate'],
+                            });
+
+                            document.addEventListener('submit', (event) => {
+                                const form = event.target.closest('form[data-bootstrap-validation="true"]');
+
+                                if (!form) {
+                                    return;
+                                }
+
+                                form.classList.add('was-validated');
+
+                                form.querySelectorAll('input, select, textarea').forEach((input) => {
+                                    if (input.type === 'hidden' || input.disabled) {
+                                        return;
+                                    }
+
+                                    input.classList.toggle('is-invalid', !input.checkValidity());
+                                });
+                            }, true);
+
+                            ['input', 'change'].forEach((eventName) => {
+                                document.addEventListener(eventName, (event) => {
+                                    const input = event.target;
+                                    const form = input.form;
+
+                                    if (!form?.classList.contains('was-validated') || input.type === 'hidden') {
+                                        return;
+                                    }
+
+                                    input.classList.toggle('is-invalid', !input.checkValidity());
+                                }, true);
+                            });
+                        })();
+                    </script>
+                    HTML)
+                : new HtmlString(''))
+            ->renderHook('panels::body.end', fn (): HtmlString => request()->routeIs('filament.admin.resources.users.create', 'filament.admin.resources.users.reset-password', 'filament.admin.auth.*')
+                ? new HtmlString(<<<'HTML'
+                    <script>
+                        (() => {
+                            const attachPasswordStrength = () => {
+                                const input = document.querySelector('input[id$=".password"], input[id="password"], input[name="data[password]"]');
+                                const inputWrapper = input?.closest('.fi-input-wrp');
+
+                                if (!input || !inputWrapper || inputWrapper.nextElementSibling?.classList.contains('users-password-strength')) {
+                                    return;
+                                }
+
+                                const indicator = document.createElement('div');
+                                indicator.className = 'users-password-strength';
+                                indicator.setAttribute('aria-live', 'polite');
+                                indicator.innerHTML = '<div class="users-password-strength__bars" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div><span class="users-password-strength__label">Masukkan password untuk melihat kekuatannya</span>';
+                                inputWrapper.insertAdjacentElement('afterend', indicator);
+
+                                const bars = [...indicator.querySelectorAll('.users-password-strength__bars span')];
+                                const label = indicator.querySelector('.users-password-strength__label');
+
+                                input.addEventListener('input', () => {
+                                    const value = input.value;
+                                    const score = [
+                                        value.length >= 8,
+                                        /\p{Ll}/u.test(value),
+                                        /\p{Lu}/u.test(value),
+                                        /\p{N}/u.test(value),
+                                        /[\p{P}\p{S}]/u.test(value),
+                                    ].filter(Boolean).length;
+
+                                    const strength = !value ? 0 : score <= 2 ? 1 : score <= 4 ? 2 : 3;
+                                    const labels = ['', 'Lemah', 'Sedang', 'Kuat'];
+                                    const levels = ['', 'weak', 'medium', 'strong'];
+
+                                    indicator.dataset.strength = levels[strength];
+                                    bars.forEach((bar, index) => {
+                                        bar.classList.toggle('is-active', index < score);
+                                    });
+                                    label.textContent = value
+                                        ? `Kekuatan password: ${labels[strength]} (${score}/5 syarat)`
+                                        : 'Masukkan password untuk melihat kekuatannya';
+                                });
+                            };
+
+                            attachPasswordStrength();
+                            new MutationObserver(attachPasswordStrength).observe(document.documentElement, {
                                 childList: true,
                                 subtree: true,
                             });
@@ -129,7 +256,6 @@ class AdminPanelProvider extends PanelProvider
             $resourceClass = match (true) {
                 $routeName === 'canteens.relocation-history' => CanteenRelocationResource::class,
                 str_starts_with($routeName, 'activity-logs.') => ActivityLogResource::class,
-                str_starts_with($routeName, 'users.') => UserResource::class,
                 str_starts_with($routeName, 'buildings.') => BuildingResource::class,
                 str_starts_with($routeName, 'canteens.') => CanteenResource::class,
                 str_starts_with($routeName, 'tables.') => TableResource::class,
@@ -143,7 +269,6 @@ class AdminPanelProvider extends PanelProvider
             $menuKey = match (true) {
                 $routeName === 'canteens.relocation-history' => 'history',
                 $routeName === 'canteens.relocation.index' => 'relocation',
-                $routeName === 'users.reset-password-user' => 'reset-password',
                 str_ends_with($routeName, '.create') => 'create',
                 str_ends_with($routeName, '.inactive') => 'inactive',
                 str_ends_with($routeName, '.trash'), str_ends_with($routeName, '.restore') => 'deleted',
@@ -153,8 +278,6 @@ class AdminPanelProvider extends PanelProvider
 
             if ($menuKey === 'inactive') {
                 $parameters['tableFilters'] = ['is_active' => ['value' => false]];
-            } elseif ($menuKey === 'deleted') {
-                $parameters['tableFilters'] = ['trashed' => ['value' => false]];
             }
 
             return NavigationItem::make($label)
@@ -163,6 +286,16 @@ class AdminPanelProvider extends PanelProvider
                 ->url(fn (): string => $resourceClass::getUrl($page, $parameters, panel: 'admin'))
                 ->activeWhen(fn (): bool => (request()->routeIs("filament.admin.resources.{$resourceSlug}.*") && request()->query('menu') === $menuKey)
                     || request()->routeIs($activeRoutes))
+                ->visible($administratorOnly);
+        };
+
+        $userLink = function (string $label, string $page, string $menuKey, string $icon) use ($administratorOnly): NavigationItem {
+            return NavigationItem::make($label)
+                ->icon($icon)
+                ->group('Manajemen Pengguna')
+                ->url(fn (): string => UserResource::getUrl($page, ['menu' => $menuKey], panel: 'admin'))
+                ->activeWhen(fn (): bool => request()->routeIs("filament.admin.resources.users.{$page}")
+                    && request()->query('menu') === $menuKey)
                 ->visible($administratorOnly);
         };
 
@@ -189,10 +322,10 @@ class AdminPanelProvider extends PanelProvider
         };
 
         return [
-            $link('Master Akun', 'users.index', 'heroicon-o-users', 'Manajemen Pengguna', ['users.index', 'users.show', 'users.edit']),
-            $link('Tambah Akun', 'users.create', 'heroicon-o-user-plus', 'Manajemen Pengguna', ['users.create']),
-            $link('Akun Kadaluarsa', 'users.trash', 'heroicon-o-archive-box', 'Manajemen Pengguna', ['users.trash']),
-            $link('Reset Password', 'users.reset-password-user', 'heroicon-o-key', 'Manajemen Pengguna', ['users.reset-password-user*']),
+            $userLink('Master Akun', 'index', 'master', 'heroicon-o-users'),
+            $userLink('Tambah Akun', 'create', 'create', 'heroicon-o-user-plus'),
+            $userLink('Akun Kadaluarsa', 'index', 'deleted', 'heroicon-o-archive-box'),
+            $userLink('Reset Password', 'reset-password', 'reset-password', 'heroicon-o-key'),
 
             $parent('Gedung/Lahan', 'heroicon-o-building-office-2', 'Manajemen Kantin Utama', $buildingItems),
             $link('Pemulihan Gedung/Lahan', 'buildings.restore', 'heroicon-o-arrow-uturn-left', 'Manajemen Kantin Utama', ['buildings.restore'])

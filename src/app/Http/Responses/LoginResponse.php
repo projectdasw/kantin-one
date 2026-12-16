@@ -3,12 +3,12 @@
 namespace App\Http\Responses;
 
 use App\Services\ActivityLogger;
-use Illuminate\Http\JsonResponse;
-use Laravel\Fortify\Contracts\LoginResponse as LoginResponseContract;
+use Filament\Auth\Http\Responses\Contracts\LoginResponse as LoginResponseContract;
+use Illuminate\Http\RedirectResponse;
 
 class LoginResponse implements LoginResponseContract
 {
-    public function toResponse($request)
+    public function toResponse($request): RedirectResponse
     {
         $user = $request->user();
 
@@ -26,12 +26,6 @@ class LoginResponse implements LoginResponseContract
             subject: $user
         );
 
-        if ($request->wantsJson()) {
-            return new JsonResponse([
-                'redirect' => route($route),
-            ]);
-        }
-
-        return redirect()->route($route);
+        return redirect()->intended(route($route, absolute: false));
     }
 }
