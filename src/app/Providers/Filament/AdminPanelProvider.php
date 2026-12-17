@@ -57,6 +57,7 @@ class AdminPanelProvider extends PanelProvider
             ->renderHook('panels::body.end', fn (): HtmlString => request()->routeIs(
                 'filament.admin.resources.users.index',
                 'filament.admin.resources.buildings.index',
+                'filament.admin.resources.buildings.restore-floors',
                 'filament.admin.resources.canteens.index',
                 'filament.admin.resources.canteen-relocations.index',
                 'filament.admin.resources.tables.index',
@@ -65,14 +66,16 @@ class AdminPanelProvider extends PanelProvider
                     <script>
                         (() => {
                             const moveUserFilters = () => {
-                                const filterContainer = document.querySelector('.fi-ta-filters-above-content-ctn');
-                                const toolbar = document.querySelector('.fi-ta-header-toolbar');
+                                document.querySelectorAll('.fi-ta-filters-above-content-ctn').forEach((filterContainer) => {
+                                    const table = filterContainer.closest('.fi-ta');
+                                    const toolbar = table?.querySelector('.fi-ta-header-toolbar');
 
-                                if (filterContainer && toolbar && filterContainer.parentElement !== toolbar) {
-                                    toolbar.prepend(filterContainer);
-                                }
+                                    if (toolbar && filterContainer.parentElement !== toolbar) {
+                                        toolbar.prepend(filterContainer);
+                                    }
+                                });
 
-                                toolbar?.querySelectorAll('.fi-ta-actions.fi-align-start.fi-wrapped').forEach((actions) => {
+                                document.querySelectorAll('.fi-ta-header-toolbar .fi-ta-actions.fi-align-start.fi-wrapped').forEach((actions) => {
                                     if (actions.childElementCount === 0) {
                                         actions.remove();
                                     }
@@ -330,6 +333,13 @@ class AdminPanelProvider extends PanelProvider
             $parent('Gedung/Lahan', 'heroicon-o-building-office-2', 'Manajemen Kantin Utama', $buildingItems),
             $link('Pemulihan Gedung/Lahan', 'buildings.restore', 'heroicon-o-arrow-uturn-left', 'Manajemen Kantin Utama', ['buildings.restore'])
                 ->parentItem('Gedung/Lahan')
+                ->visible(fn (): bool => auth()->user()?->isSuperAdmin() ?? false),
+            NavigationItem::make('Pemulihan Lantai')
+                ->icon('heroicon-o-arrow-uturn-left')
+                ->group('Manajemen Kantin Utama')
+                ->parentItem('Gedung/Lahan')
+                ->url(fn (): string => BuildingResource::getUrl('restore-floors', panel: 'admin'))
+                ->activeWhen(fn (): bool => request()->routeIs('filament.admin.resources.buildings.restore-floors'))
                 ->visible(fn (): bool => auth()->user()?->isSuperAdmin() ?? false),
             $parent('Kantin', 'heroicon-o-building-storefront', 'Manajemen Kantin Utama', [
                 $link('Master Kantin', 'canteens.index', 'heroicon-o-list-bullet', 'Manajemen Kantin Utama', ['canteens.index', 'canteens.show', 'canteens.edit']),

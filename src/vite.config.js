@@ -29,11 +29,6 @@ export default defineConfig({
                 // Outlets
                 'resources/js/pages/outlets/outlets.js',
 
-                // Buildings
-                'resources/js/pages/buildings/buildings.js',
-                'resources/js/pages/buildings/floors.js',
-                'resources/js/pages/buildings/crud.js',
-
                 // Tables
                 'resources/js/pages/tables/tables.js',
                 'resources/js/pages/tables/inactive.js',

@@ -3,14 +3,9 @@
 namespace App\Filament\Resources\Buildings\RelationManagers;
 
 use App\Models\Floor;
-use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
-use Filament\Actions\DeleteAction;
-use Filament\Actions\EditAction;
-use Filament\Actions\ViewAction;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
-use Filament\Notifications\Notification;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
@@ -19,6 +14,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Enums\FiltersLayout;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 
 class FloorsRelationManager extends RelationManager
 {
@@ -60,6 +56,7 @@ class FloorsRelationManager extends RelationManager
     {
         return $table
             ->recordTitleAttribute('name')
+            ->modifyQueryUsing(fn (Builder $query): Builder => $query->withCount('tables'))
             ->columns([
                 TextColumn::make('code')
                     ->label('Kode lantai')
@@ -84,6 +81,33 @@ class FloorsRelationManager extends RelationManager
                     ->dateTime('d M Y')
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('status_indicator')
+                    ->label('Aksi')
+                    ->badge()
+                    ->state(function (Floor $record): array {
+                        if ($record->trashed()) {
+                            return ['Dihapus'];
+                        }
+
+                        if (! (bool) $this->getOwnerRecord()->is_active) {
+                            return ['Nonaktif', 'Gedung nonaktif'];
+                        }
+
+                        if (! $record->is_active) {
+                            return ['Nonaktif'];
+                        }
+
+                        return $record->tables_count > 0
+                            ? ['Aktif', 'Digunakan']
+                            : ['Aktif', 'Belum digunakan'];
+                    })
+                    ->color(fn (string $state): string => match ($state) {
+                        'Aktif' => 'success',
+                        'Digunakan' => 'info',
+                        'Belum digunakan', 'Gedung nonaktif' => 'warning',
+                        'Dihapus' => 'danger',
+                        default => 'gray',
+                    }),
             ])
             ->filters([
                 SelectFilter::make('is_active')
@@ -106,72 +130,6 @@ class FloorsRelationManager extends RelationManager
                         return $data;
                     }),
             ])
-            ->recordActions([
-                ViewAction::make()
-                    ->label('Detail')
-                    ->iconButton()
-                    ->icon(Heroicon::OutlinedEye)
-                    ->tooltip('Lihat detail lantai')
-                    ->extraAttributes([
-                        'class' => 'btn btn-sm btn-outline-primary users-action-button',
-                        'title' => 'Lihat detail lantai',
-                        'data-bs-toggle' => 'tooltip',
-                        'data-bs-title' => 'Lihat detail lantai',
-                    ], merge: true),
-                EditAction::make()
-                    ->label('Edit')
-                    ->iconButton()
-                    ->icon(Heroicon::OutlinedPencilSquare)
-                    ->tooltip('Edit lantai')
-                    ->extraAttributes([
-                        'class' => 'btn btn-sm btn-warning users-action-button',
-                        'title' => 'Edit lantai',
-                        'data-bs-toggle' => 'tooltip',
-                        'data-bs-title' => 'Edit lantai',
-                    ], merge: true)
-                    ->visible(fn (Floor $record): bool => ! $record->trashed() && (bool) $this->getOwnerRecord()->is_active),
-                Action::make('toggleStatus')
-                    ->label(fn (Floor $record): string => $record->is_active ? 'Nonaktifkan' : 'Aktifkan')
-                    ->iconButton()
-                    ->tooltip(fn (Floor $record): string => $record->is_active ? 'Nonaktifkan lantai' : 'Aktifkan lantai')
-                    ->extraAttributes(fn (Floor $record): array => [
-                        'class' => 'btn btn-sm '.($record->is_active ? 'btn-danger' : 'btn-success').' users-action-button',
-                        'data-bs-toggle' => 'tooltip',
-                        'data-bs-title' => $record->is_active ? 'Nonaktifkan lantai' : 'Aktifkan lantai',
-                        'title' => $record->is_active ? 'Nonaktifkan lantai' : 'Aktifkan lantai',
-                    ], merge: true)
-                    ->icon(fn (Floor $record): Heroicon => $record->is_active ? Heroicon::OutlinedNoSymbol : Heroicon::OutlinedCheckCircle)
-                    ->color(fn (Floor $record): string => $record->is_active ? 'danger' : 'success')
-                    ->requiresConfirmation()
-                    ->successNotificationTitle(fn (Floor $record): string => $record->is_active
-                        ? 'Lantai berhasil diaktifkan kembali.'
-                        : 'Lantai berhasil dinonaktifkan.')
-                    ->action(function (Floor $record): void {
-                        $record->update(['is_active' => ! $record->is_active]);
-                    })
-                    ->visible(fn (Floor $record): bool => ! $record->trashed() && (bool) $this->getOwnerRecord()->is_active),
-                DeleteAction::make()
-                    ->label('Hapus')
-                    ->iconButton()
-                    ->icon(Heroicon::OutlinedTrash)
-                    ->tooltip('Hapus lantai')
-                    ->extraAttributes([
-                        'class' => 'btn btn-sm btn-danger users-action-button',
-                        'title' => 'Hapus lantai',
-                        'data-bs-toggle' => 'tooltip',
-                        'data-bs-title' => 'Hapus lantai',
-                    ], merge: true)
-                    ->visible(fn (Floor $record): bool => ! $record->trashed() && (bool) $this->getOwnerRecord()->is_active)
-                    ->before(function (DeleteAction $action, Floor $record): void {
-                        if ($record->tables()->exists()) {
-                            Notification::make()
-                                ->danger()
-                                ->title('Lantai tidak dapat dihapus karena masih memiliki data meja.')
-                                ->send();
-
-                            $action->cancel();
-                        }
-                    }),
-            ]);
+            ->recordActions([]);
     }
 }

@@ -3,6 +3,9 @@
 namespace App\Filament\Resources\Buildings\Pages;
 
 use App\Filament\Resources\Buildings\BuildingResource;
+use App\Filament\Resources\Buildings\Widgets\DeletedBuildingFloorsTable;
+use App\Filament\Resources\Buildings\Widgets\InactiveBuildingFloorsTable;
+use App\Filament\Resources\Buildings\Widgets\MasterBuildingFloorsTable;
 use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\ManageRecords;
 use Illuminate\Database\Eloquent\Builder;
@@ -50,5 +53,29 @@ class ManageBuildings extends ManageRecords
         return [
             CreateAction::make(),
         ];
+    }
+
+    protected function getFooterWidgets(): array
+    {
+        if ($this->isShowingInactiveRecords()) {
+            return [
+                InactiveBuildingFloorsTable::class,
+            ];
+        }
+
+        if ($this->isShowingDeletedRecords()) {
+            return [
+                DeletedBuildingFloorsTable::class,
+            ];
+        }
+
+        return [
+            MasterBuildingFloorsTable::class,
+        ];
+    }
+
+    public function getFooterWidgetsColumns(): int|array
+    {
+        return 1;
     }
 }

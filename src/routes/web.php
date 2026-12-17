@@ -1,7 +1,6 @@
 <?php
 
 use App\Http\Controllers\ActivityLogController;
-use App\Http\Controllers\BuildingController;
 use App\Http\Controllers\CanteenController;
 use App\Http\Controllers\CustomerCartController;
 use App\Http\Controllers\CustomerOrderController;
@@ -298,30 +297,6 @@ Route::middleware(['auth', 'auth.session', 'prevent.back', 'role:administrator']
     Route::post('/canteens/delete', [CanteenController::class, 'destroy'])
         ->name('canteens.destroy');
 
-    // Master Gedung
-    Route::prefix('buildings')->name('buildings.')->controller(BuildingController::class)->group(function () {
-        Route::get('/', 'index')->name('index');
-        Route::post('/search', 'index')->name('search');
-        Route::get('/create', 'create')->name('create');
-        Route::post('/', 'store')->name('store');
-        Route::post('/detail', 'selectDetail')->name('detail.select');
-        Route::get('/detail', 'show')->name('show');
-        Route::post('/edit', 'selectEdit')->name('edit.select');
-        Route::get('/edit', 'edit')->name('edit');
-        Route::put('/edit', 'update')->name('update');
-        Route::post('/status', 'toggleStatus')->name('status');
-        Route::post('/delete', 'destroy')->name('destroy');
-
-        Route::post('/floors', [BuildingController::class, 'storeFloor'])->name('floors.store');
-        Route::put('/floors/update', [BuildingController::class, 'updateFloor'])->name('floors.update');
-        Route::post('/floors/status', [BuildingController::class, 'toggleFloorStatus'])->name('floors.status');
-        Route::delete('/floors/delete', [BuildingController::class, 'destroyFloor'])->name('floors.destroy');
-
-        Route::get('/inactive', 'inactive')->name('inactive');
-        Route::post('/inactive/search', 'inactive')->name('inactive.search');
-        Route::post('/inactive/floors/search', 'inactiveFloors')->name('inactive.floors.search');
-    });
-
     /* -------------------------------------------------------------------------- */
 
     /* Product Management */
@@ -449,20 +424,6 @@ Route::middleware(['auth', 'auth.session', 'prevent.back', 'role:administrator']
         ->name('tables.force-delete');
 });
 /* -------------------------------------------------------------------------- */
-
-Route::middleware(['auth', 'auth.session', 'prevent.back', 'role:super_admin'])
-    ->prefix('buildings')
-    ->name('buildings.')
-    ->controller(BuildingController::class)
-    ->group(function () {
-        Route::get('/restore', 'restorePage')->name('restore');
-        Route::post('/restore/search', 'restorePage')->name('restore.search');
-        Route::post('/restore/floors/search', 'restoreFloors')->name('restore.floors.search');
-        Route::post('/restore', 'restore')->name('restore.action');
-        Route::post('/restore/force-delete', 'forceDelete')->name('forceDelete');
-        Route::post('/restore/floors', 'restoreFloor')->name('floors.restore');
-        Route::post('/restore/floors/force-delete', 'forceDeleteFloor')->name('floors.forceDelete');
-    });
 
 Route::middleware(['auth', 'auth.session', 'prevent.back', 'role:super_admin'])
     ->group(function () {

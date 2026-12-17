@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Buildings;
 
 use App\Filament\Resources\Buildings\Pages\CreateBuilding;
 use App\Filament\Resources\Buildings\Pages\ManageBuildings;
+use App\Filament\Resources\Buildings\Pages\RestoreFloors;
 use App\Filament\Resources\Buildings\Pages\ViewBuilding;
 use App\Filament\Resources\Buildings\RelationManagers\FloorsRelationManager;
 use App\Models\Building;
@@ -127,7 +128,15 @@ class BuildingResource extends Resource
             ->columns([
                 TextColumn::make('code')->label('Kode')->searchable()->sortable(),
                 TextColumn::make('name')->label('Nama gedung/lahan')->searchable()->sortable(),
-                TextColumn::make('floors_count')->counts('floors')->label('Lantai')->badge()->color('info'),
+                TextColumn::make('floors_count')
+                    ->counts([
+                        'floors' => fn (Builder $query): Builder => $showingDeletedRecords
+                            ? $query->withTrashed()
+                            : $query,
+                    ])
+                    ->label('Lantai')
+                    ->badge()
+                    ->color('info'),
                 IconColumn::make('is_active')->label('Aktif')->boolean(),
                 TextColumn::make('created_at')->label('Dibuat')->dateTime('d M Y')->sortable(),
                 TextColumn::make('deleted_at')->label('Dihapus')->dateTime('d M Y H:i')->toggleable(isToggledHiddenByDefault: true),
@@ -144,14 +153,20 @@ class BuildingResource extends Resource
                     ->icon(Heroicon::OutlinedEye)
                     ->tooltip('Lihat detail gedung/lahan')
                     ->extraAttributes(['class' => 'btn btn-sm btn-outline-primary users-action-button', 'title' => 'Lihat detail gedung/lahan', 'data-bs-toggle' => 'tooltip', 'data-bs-title' => 'Lihat detail gedung/lahan'], merge: true)
-                    ->visible(fn (Building $record): bool => ! $isMasterMenu || $record->trashed() || $record->is_active),
+                    ->visible(fn (Building $record): bool => ! $record->trashed() && $record->is_active),
                 EditAction::make()
                     ->label('Edit')
                     ->iconButton()
                     ->icon(Heroicon::OutlinedPencilSquare)
                     ->tooltip('Edit gedung/lahan')
                     ->extraAttributes(['class' => 'btn btn-sm btn-warning users-action-button', 'title' => 'Edit gedung/lahan', 'data-bs-toggle' => 'tooltip', 'data-bs-title' => 'Edit gedung/lahan'], merge: true)
-                    ->visible(fn (Building $record): bool => ! $record->trashed() && $record->is_active),
+                    ->visible(fn (Building $record): bool => ! $record->trashed() && $record->is_active)
+                    ->after(function (Building $record, $livewire): void {
+                        if ($record->wasChanged('is_active')) {
+                            $record->floors()->update(['is_active' => $record->is_active]);
+                            $livewire->dispatch('inactive-buildings-updated');
+                        }
+                    }),
                 Action::make('toggleStatus')
                     ->label(fn (Building $record): string => $record->is_active ? 'Nonaktifkan' : 'Aktifkan')
                     ->iconButton()
@@ -168,8 +183,15 @@ class BuildingResource extends Resource
                     ->successNotificationTitle(fn (Building $record): string => $record->is_active
                         ? 'Gedung/lahan berhasil diaktifkan kembali.'
                         : 'Gedung/lahan berhasil dinonaktifkan.')
-                    ->action(function (Building $record): void {
-                        $record->update(['is_active' => ! $record->is_active]);
+                    ->action(function (Building $record, $livewire): void {
+                        $nextStatus = ! $record->is_active;
+
+                        DB::transaction(function () use ($record, $nextStatus): void {
+                            $record->update(['is_active' => $nextStatus]);
+                            $record->floors()->update(['is_active' => $nextStatus]);
+                        });
+
+                        $livewire->dispatch('inactive-buildings-updated');
                     })
                     ->visible(fn (Building $record): bool => ! $record->trashed() && ($record->is_active || ! $isMasterMenu)),
                 DeleteAction::make()
@@ -179,7 +201,7 @@ class BuildingResource extends Resource
                     ->tooltip('Hapus gedung/lahan')
                     ->extraAttributes(['class' => 'btn btn-sm btn-danger users-action-button', 'title' => 'Hapus gedung/lahan', 'data-bs-toggle' => 'tooltip', 'data-bs-title' => 'Hapus gedung/lahan'], merge: true)
                     ->visible(fn (Building $record): bool => ! $isMasterMenu && ! $record->trashed() && ! $record->is_active)
-                    ->action(function (Building $record): void {
+                    ->action(function (Building $record, $livewire): void {
                         DB::transaction(function () use ($record): void {
                             $record->floors()->update([
                                 'is_active' => false,
@@ -189,6 +211,9 @@ class BuildingResource extends Resource
 
                             $record->delete();
                         });
+
+                        $livewire->dispatch('inactive-buildings-updated');
+                        $livewire->dispatch('deleted-buildings-updated');
                     }),
                 Action::make('inactiveBadge')
                     ->label('Nonaktif')
@@ -204,7 +229,7 @@ class BuildingResource extends Resource
                     ->tooltip('Pulihkan gedung/lahan')
                     ->extraAttributes(['class' => 'btn btn-sm btn-success users-action-button', 'title' => 'Pulihkan gedung/lahan', 'data-bs-toggle' => 'tooltip', 'data-bs-title' => 'Pulihkan gedung/lahan'], merge: true)
                     ->visible(fn (Building $record): bool => $record->trashed() && (auth()->user()?->isSuperAdmin() ?? false))
-                    ->action(function (Building $record): void {
+                    ->action(function (Building $record, $livewire): void {
                         DB::transaction(function () use ($record): void {
                             $record->is_active = false;
                             $record->restore();
@@ -218,6 +243,8 @@ class BuildingResource extends Resource
                                     $floor->restore();
                                 });
                         });
+
+                        $livewire->dispatch('deleted-buildings-updated');
                     }),
                 ForceDeleteAction::make()
                     ->label('Hapus permanen')
@@ -226,11 +253,13 @@ class BuildingResource extends Resource
                     ->tooltip('Hapus permanen')
                     ->extraAttributes(['class' => 'btn btn-sm btn-danger users-action-button', 'title' => 'Hapus permanen', 'data-bs-toggle' => 'tooltip', 'data-bs-title' => 'Hapus permanen'], merge: true)
                     ->visible(fn (Building $record): bool => $record->trashed() && (auth()->user()?->isSuperAdmin() ?? false))
-                    ->action(function (Building $record): void {
+                    ->action(function (Building $record, $livewire): void {
                         DB::transaction(function () use ($record): void {
                             $record->floors()->withTrashed()->forceDelete();
                             $record->forceDelete();
                         });
+
+                        $livewire->dispatch('deleted-buildings-updated');
                     }),
             ]);
     }
@@ -247,6 +276,7 @@ class BuildingResource extends Resource
         return [
             'index' => ManageBuildings::route('/'),
             'create' => CreateBuilding::route('/create'),
+            'restore-floors' => RestoreFloors::route('/floors/restore'),
             'view' => ViewBuilding::route('/{record}'),
         ];
     }
