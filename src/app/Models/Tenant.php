@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
@@ -32,7 +33,7 @@ class Tenant extends Model
     }
 
     /**
-     * Kepala Tenant.
+     * Kepala Tenant / pemilik usaha.
      */
     public function head(): HasOne
     {
@@ -46,13 +47,18 @@ class Tenant extends Model
             ->where('role', 'tenant_employee');
     }
 
-    public function products(): HasMany
-    {
-        return $this->hasMany(Product::class);
-    }
-
     public function outlets(): HasMany
     {
         return $this->hasMany(Outlet::class);
+    }
+
+    public function products(): HasManyThrough
+    {
+        return $this->hasManyThrough(Product::class, Outlet::class);
+    }
+
+    public function tenantOrders(): HasManyThrough
+    {
+        return $this->hasManyThrough(TenantOrder::class, Outlet::class);
     }
 }

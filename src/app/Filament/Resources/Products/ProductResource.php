@@ -44,7 +44,7 @@ class ProductResource extends Resource
         return $schema
             ->components([
                 TextInput::make('code')->label('Kode menu')->required()->maxLength(30)->unique(ignoreRecord: true),
-                Select::make('tenant_id')->label('Tenant')->relationship('tenant', 'name')->searchable()->preload()->required(),
+                Select::make('outlet_id')->label('Outlet')->relationship('outlet', 'name')->searchable()->preload()->required(),
                 TextInput::make('name')->label('Nama menu')->required()->maxLength(255),
                 TextInput::make('price')->label('Harga')->numeric()->prefix('Rp')->minValue(0.01)->required(),
                 Textarea::make('description')->label('Deskripsi')->rows(3)->columnSpanFull(),
@@ -59,7 +59,7 @@ class ProductResource extends Resource
             ->columns([
                 TextColumn::make('code')->label('Kode')->searchable()->sortable(),
                 TextColumn::make('name')->label('Nama menu')->searchable()->sortable(),
-                TextColumn::make('tenant.name')->label('Tenant')->searchable()->sortable(),
+                TextColumn::make('outlet.name')->label('Outlet')->searchable()->sortable(),
                 TextColumn::make('price')->label('Harga')->money('IDR')->sortable(),
                 IconColumn::make('is_active')->label('Tersedia')->boolean(),
                 TextColumn::make('created_at')->label('Dibuat')->dateTime('d M Y')->sortable(),

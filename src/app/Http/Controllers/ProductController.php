@@ -5,8 +5,8 @@ namespace App\Http\Controllers;
 use App\DataTables\ProductDataTable;
 use App\DataTables\ProductsInactiveDataTable;
 use App\DataTables\ProductsRestoreDataTable;
+use App\Models\Outlet;
 use App\Models\Product;
-use App\Models\Tenant;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 
@@ -36,9 +36,9 @@ class ProductController extends Controller
 
         if (! $user->isAdministrator()) {
             abort_unless(
-                $user->tenant_id,
+                $user->outlet_id || $user->tenant_id,
                 403,
-                'Akun Anda belum terhubung dengan tenant.'
+                'Akun Anda belum terhubung dengan outlet atau tenant.'
             );
         }
     }
@@ -76,15 +76,33 @@ class ProductController extends Controller
         return $code;
     }
 
+    private function accessibleOutletIds(): array
+    {
+        $user = $this->currentUser();
+
+        if ($user->outlet_id) {
+            return [$user->outlet_id];
+        }
+
+        if (! $user->tenant_id) {
+            return [];
+        }
+
+        return Outlet::query()
+            ->where('tenant_id', $user->tenant_id)
+            ->pluck('id')
+            ->all();
+    }
+
     private function productQuery()
     {
         $user = $this->currentUser();
 
-        $query = Product::query()->with('tenant');
+        $query = Product::query()->with(['outlet.tenant']);
 
-        // Tenant hanya dapat mengakses produk miliknya sendiri.
+        // Tenant/pegawai hanya dapat mengakses produk pada outlet miliknya.
         if (! $user->isAdministrator()) {
-            $query->where('tenant_id', $user->tenant_id);
+            $query->whereIn('outlet_id', $this->accessibleOutletIds());
         }
 
         return $query;
@@ -115,9 +133,13 @@ class ProductController extends Controller
 
     private function tenantOptions()
     {
-        return Tenant::query()
-            ->orderBy('name')
-            ->get(['id', 'code', 'name']);
+        $query = Outlet::query()->orderBy('name');
+
+        if (! $this->currentUser()->isAdministrator()) {
+            $query->whereIn('id', $this->accessibleOutletIds());
+        }
+
+        return $query->get(['id', 'code', 'name']);
     }
 
     /* -------------------------------------------------------------------------- */
@@ -173,21 +195,24 @@ class ProductController extends Controller
         ];
 
         if (auth()->user()->isAdministrator()) {
-            $rules['tenant_id'] = ['required', 'uuid', 'exists:tenants,id'];
+            $rules['outlet_id'] = ['nullable', 'uuid', 'exists:outlets,id'];
+            $rules['tenant_id'] = ['nullable', 'uuid', 'exists:outlets,id'];
         }
 
         $validated = $request->validate($rules);
 
-        $tenantId = auth()->user()->isAdministrator()
-            ? $validated['tenant_id']
-            : auth()->user()->tenant_id;
+        $outletId = auth()->user()->isAdministrator()
+            ? ($validated['outlet_id'] ?? $validated['tenant_id'] ?? null)
+            : (auth()->user()->outlet_id ?? ($this->accessibleOutletIds()[0] ?? null));
+
+        abort_unless($outletId, 422, 'Outlet wajib dipilih.');
 
         $imagePath = $request->hasFile('image')
             ? $request->file('image')->store('products', 'public')
             : null;
 
         Product::create([
-            'tenant_id' => $tenantId,
+            'outlet_id' => $outletId,
             'code' => $this->generateProductCode(),
             'name' => $validated['name'],
             'description' => $validated['description'] ?? null,
@@ -223,7 +248,7 @@ class ProductController extends Controller
 
         $product = $this->selectedProduct();
 
-        $product->load('tenant');
+        $product->load(['outlet.tenant']);
 
         return view('products.show', compact('product'));
     }
@@ -271,7 +296,8 @@ class ProductController extends Controller
         ];
 
         if (auth()->user()->isAdministrator()) {
-            $rules['tenant_id'] = ['required', 'uuid', 'exists:tenants,id'];
+            $rules['outlet_id'] = ['nullable', 'uuid', 'exists:outlets,id'];
+            $rules['tenant_id'] = ['nullable', 'uuid', 'exists:outlets,id'];
         }
 
         $validated = $request->validate($rules);
@@ -283,11 +309,13 @@ class ProductController extends Controller
             $newImage = $request->file('image')->store('products', 'public');
         }
 
+        $outletId = auth()->user()->isAdministrator()
+            ? ($validated['outlet_id'] ?? $validated['tenant_id'] ?? $product->outlet_id)
+            : $product->outlet_id;
+
         try {
             $product->update([
-                'tenant_id' => auth()->user()->isAdministrator()
-                    ? $validated['tenant_id']
-                    : $product->tenant_id,
+                'outlet_id' => $outletId,
                 'name' => $validated['name'],
                 'description' => $validated['description'] ?? null,
                 'price' => $validated['price'],
@@ -391,7 +419,7 @@ class ProductController extends Controller
         $query = Product::onlyTrashed();
 
         if (! auth()->user()->isAdministrator()) {
-            $query->where('tenant_id', auth()->user()->tenant_id);
+            $query->whereIn('outlet_id', $this->accessibleOutletIds());
         }
 
         $product = $query
@@ -417,7 +445,7 @@ class ProductController extends Controller
         $query = Product::onlyTrashed();
 
         if (! auth()->user()->isAdministrator()) {
-            $query->where('tenant_id', auth()->user()->tenant_id);
+            $query->whereIn('outlet_id', $this->accessibleOutletIds());
         }
 
         $product = $query

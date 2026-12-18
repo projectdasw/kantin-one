@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Users;
 use App\Filament\Resources\Users\Pages\CreateUser;
 use App\Filament\Resources\Users\Pages\ManageUsers;
 use App\Filament\Resources\Users\Pages\ResetPasswordUsers;
+use App\Models\Outlet;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Services\ActivityLogger;
@@ -96,6 +97,9 @@ class UserResource extends Resource
                     ->afterStateUpdated(function (Get $get, Set $set): void {
                         if (! in_array($get('role'), ['tenant', 'tenant_employee'], true)) {
                             $set('tenant_id', null);
+                            $set('outlet_id', null);
+                        } elseif ($get('role') === 'tenant') {
+                            $set('outlet_id', null);
                         }
                     }),
                 Select::make('tenant_id')
@@ -106,6 +110,8 @@ class UserResource extends Resource
                         ->pluck('name', 'id')
                         ->all())
                     ->searchable()
+                    ->live()
+                    ->afterStateUpdated(fn (Set $set) => $set('outlet_id', null))
                     ->visible(fn (Get $get): bool => in_array($get('role'), ['tenant', 'tenant_employee'], true))
                     ->required(fn (Get $get): bool => in_array($get('role'), ['tenant', 'tenant_employee'], true))
                     ->rules(function (Get $get, ?User $record): array {
@@ -138,6 +144,32 @@ class UserResource extends Resource
                         'uuid' => 'Tenant yang dipilih tidak valid.',
                         'exists' => 'Tenant tidak ditemukan atau sudah tidak aktif.',
                         'unique' => 'Tenant ini sudah memiliki akun kepala tenant.',
+                    ]),
+                Select::make('outlet_id')
+                    ->label('Outlet / Stand')
+                    ->options(fn (Get $get): array => $get('tenant_id')
+                        ? Outlet::query()
+                            ->where('tenant_id', $get('tenant_id'))
+                            ->where('is_active', true)
+                            ->orderBy('name')
+                            ->pluck('name', 'id')
+                            ->all()
+                        : [])
+                    ->searchable()
+                    ->nullable()
+                    ->visible(fn (Get $get): bool => $get('role') === 'tenant_employee')
+                    ->rules(fn (Get $get): array => [
+                        'exclude_unless:role,tenant_employee',
+                        'nullable',
+                        'uuid',
+                        Rule::exists('outlets', 'id')
+                            ->where('tenant_id', $get('tenant_id'))
+                            ->where('is_active', true)
+                            ->whereNull('deleted_at'),
+                    ])
+                    ->validationMessages([
+                        'uuid' => 'Outlet yang dipilih tidak valid.',
+                        'exists' => 'Outlet tidak ditemukan, tidak aktif, atau bukan milik tenant ini.',
                     ]),
                 TextInput::make('password')
                     ->label('Password')
@@ -214,6 +246,7 @@ class UserResource extends Resource
                     })
                     ->extraAttributes(['class' => 'users-role-badge']),
                 TextColumn::make('tenant.name')->label('Tenant')->toggleable(),
+                TextColumn::make('outlet.name')->label('Outlet')->toggleable(),
                 IconColumn::make('is_active')->label('Aktif')->boolean(),
                 TextColumn::make('deleted_at')->label('Dihapus')->dateTime('d M Y H:i')->toggleable(isToggledHiddenByDefault: true),
             ])
@@ -252,6 +285,7 @@ class UserResource extends Resource
                                     ->formatStateUsing(fn (?string $state): string => $state ? ucwords(str_replace('_', ' ', $state)) : '—')
                                     ->readOnly(),
                                 TextInput::make('tenant_name')->label('Tenant')->readOnly(),
+                                TextInput::make('outlet_name')->label('Outlet')->readOnly(),
                                 TextInput::make('is_active')
                                     ->label('Status akun')
                                     ->formatStateUsing(fn (?bool $state): string => $state ? 'Aktif' : 'Nonaktif')
@@ -272,6 +306,7 @@ class UserResource extends Resource
                     ])
                     ->mutateRecordDataUsing(function (array $data, User $record): array {
                         $data['tenant_name'] = $record->tenant?->name ?? '—';
+                        $data['outlet_name'] = $record->outlet?->name ?? '—';
 
                         return $data;
                     }),
@@ -308,7 +343,7 @@ class UserResource extends Resource
                         }
                     })
                     ->after(function (User $record, array $data): void {
-                        $trackedAttributes = ['name', 'username', 'email', 'role', 'tenant_id', 'is_active'];
+                        $trackedAttributes = ['name', 'username', 'email', 'role', 'tenant_id', 'outlet_id', 'is_active'];
                         $changedAttributes = array_intersect_key(
                             $record->getChanges(),
                             array_flip($trackedAttributes),

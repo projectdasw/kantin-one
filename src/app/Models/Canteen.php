@@ -43,4 +43,9 @@ class Canteen extends Model
         return $this->hasMany(CanteenRelocation::class)
             ->latest();
     }
+
+    public function outlets(): HasMany
+    {
+        return $this->hasMany(Outlet::class);
+    }
 }

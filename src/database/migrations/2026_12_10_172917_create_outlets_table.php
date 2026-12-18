@@ -16,6 +16,10 @@ return new class extends Migration
             $table->foreignUuid('tenant_id')
                 ->constrained('tenants')
                 ->restrictOnDelete();
+            $table->foreignUuid('canteen_id')
+                ->nullable()
+                ->constrained('canteens')
+                ->restrictOnDelete();
             $table->string('code', 30)->unique();
             $table->string('name', 255);
             $table->string('location')->nullable();
@@ -26,6 +30,7 @@ return new class extends Migration
             $table->timestamps();
             $table->softDeletes();
             $table->index(['tenant_id', 'is_active']);
+            $table->index(['canteen_id', 'is_active']);
         });
     }
 

@@ -15,8 +15,8 @@ return new class extends Migration
                 ->constrained('orders')
                 ->restrictOnDelete();
 
-            $table->foreignUuid('tenant_id')
-                ->constrained('tenants')
+            $table->foreignUuid('outlet_id')
+                ->constrained('outlets')
                 ->restrictOnDelete();
 
             $table->string('order_number', 50)->unique();
@@ -32,9 +32,9 @@ return new class extends Migration
 
             $table->timestamps();
 
-            $table->unique(['order_id', 'tenant_id']);
+            $table->unique(['order_id', 'outlet_id']);
 
-            $table->index(['tenant_id', 'status']);
+            $table->index(['outlet_id', 'status']);
             $table->index(['status', 'created_at']);
         });
     }

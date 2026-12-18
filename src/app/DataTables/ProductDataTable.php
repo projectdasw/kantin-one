@@ -2,6 +2,7 @@
 
 namespace App\DataTables;
 
+use App\Models\Outlet;
 use App\Models\Product;
 use Illuminate\Database\Eloquent\Builder as QueryBuilder;
 use Yajra\DataTables\EloquentDataTable;
@@ -22,7 +23,7 @@ class ProductDataTable extends DataTable
 
                 return '<div class="d-flex align-items-center gap-2">'.$image.'<div class="d-flex flex-column"><span class="fw-semibold">'.e($product->name).'</span><small class="text-muted">'.e($product->code).'</small></div></div>';
             })
-            ->editColumn('tenant.name', fn (Product $product) => e($product->tenant?->name ?? '-'))
+            ->editColumn('outlet.name', fn (Product $product) => e($product->outlet?->name ?? '-'))
             ->editColumn('price', fn (Product $product) => 'Rp '.number_format((float) $product->price, 0, ',', '.'))
             ->addColumn('status_label', fn (Product $product) => $product->is_active
                 ? '<span class="badge bg-success-subtle text-success">Tersedia</span>'
@@ -40,8 +41,10 @@ class ProductDataTable extends DataTable
                     $query->where('products.is_active', request('status'));
                 }
 
-                if (request()->filled('tenant_id')) {
-                    $query->where('products.tenant_id', request('tenant_id'));
+                if (request()->filled('outlet_id')) {
+                    $query->where('products.outlet_id', request('outlet_id'));
+                } elseif (request()->filled('tenant_id')) {
+                    $query->where('products.outlet_id', request('tenant_id'));
                 }
             })
             ->rawColumns(['product', 'status_label', 'action'])
@@ -51,11 +54,21 @@ class ProductDataTable extends DataTable
     public function query(Product $model): QueryBuilder
     {
         $query = $model->newQuery()
-            ->with(['tenant' => fn ($query) => $query->withTrashed()])
+            ->with(['outlet' => fn ($query) => $query->withTrashed()])
             ->latest();
 
-        if (! auth()->user()?->isAdministrator()) {
-            $query->where('products.tenant_id', auth()->user()?->tenant_id);
+        $user = auth()->user();
+
+        if (! $user?->isAdministrator()) {
+            if ($user?->outlet_id) {
+                $query->where('products.outlet_id', $user->outlet_id);
+            } else {
+                $outletIds = Outlet::query()
+                    ->where('tenant_id', $user?->tenant_id)
+                    ->pluck('id');
+
+                $query->whereIn('products.outlet_id', $outletIds);
+            }
         }
 
         return $query;
@@ -71,7 +84,7 @@ class ProductDataTable extends DataTable
                 'headers' => ['X-CSRF-TOKEN' => csrf_token()],
                 'data' => 'function(data) {
                     data.status = document.querySelector("#productStatus")?.value ?? "";
-                    data.tenant_id = document.querySelector("#productTenant")?.value ?? "";
+                    data.outlet_id = document.querySelector("#productOutlet")?.value ?? document.querySelector("#productTenant")?.value ?? "";
                 }',
             ])
             ->orderBy(1)
@@ -83,7 +96,7 @@ class ProductDataTable extends DataTable
                 'autoWidth' => false,
                 'language' => [
                     'search' => 'Cari:',
-                    'searchPlaceholder' => 'Nama, kode, deskripsi, atau tenant...',
+                    'searchPlaceholder' => 'Nama, kode, deskripsi, atau outlet...',
                     'lengthMenu' => 'Tampilkan _MENU_ data',
                     'info' => 'Menampilkan _START_–_END_ dari _TOTAL_ produk',
                     'infoEmpty' => 'Tidak ada data',
@@ -110,7 +123,7 @@ class ProductDataTable extends DataTable
         ];
 
         if (auth()->user()?->isAdministrator()) {
-            $columns[] = Column::make('tenant.name')->title('Tenant');
+            $columns[] = Column::make('outlet.name')->title('Outlet');
         }
 
         $columns[] = Column::make('price')->title('Harga')->searchable(false);

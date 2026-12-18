@@ -12,7 +12,7 @@ class Product extends Model
 {
     use HasUuids, SoftDeletes;
 
-    protected $fillable = ['tenant_id', 'code', 'name', 'description', 'price', 'image', 'is_active'];
+    protected $fillable = ['outlet_id', 'code', 'name', 'description', 'price', 'image', 'is_active'];
 
     protected function casts(): array
     {
@@ -22,9 +22,9 @@ class Product extends Model
         ];
     }
 
-    public function tenant(): BelongsTo
+    public function outlet(): BelongsTo
     {
-        return $this->belongsTo(Tenant::class);
+        return $this->belongsTo(Outlet::class);
     }
 
     public function orderItems(): HasMany

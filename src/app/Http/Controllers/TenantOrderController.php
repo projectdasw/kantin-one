@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Outlet;
 use App\Models\TenantOrder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -10,22 +11,48 @@ use Illuminate\Support\Facades\DB;
 class TenantOrderController extends Controller
 {
     /**
-     * Menampilkan data pesanan milik tenant yang sedang login.
+     * Mengambil daftar outlet yang boleh diakses oleh pengguna saat ini.
+     */
+    private function accessibleOutletIds(): array
+    {
+        $user = auth()->user();
+
+        if (! $user) {
+            return [];
+        }
+
+        if ($user->outlet_id) {
+            return [$user->outlet_id];
+        }
+
+        if (! $user->tenant_id) {
+            return [];
+        }
+
+        return Outlet::query()
+            ->where('tenant_id', $user->tenant_id)
+            ->pluck('id')
+            ->all();
+    }
+
+    /**
+     * Menampilkan data pesanan milik outlet/tenant yang sedang login.
      */
     public function index(Request $request)
     {
-        $tenantId = auth()->user()->tenant_id;
+        $outletIds = $this->accessibleOutletIds();
 
-        if (! $tenantId) {
-            abort(403, 'Akun tidak terhubung dengan tenant.');
+        if (empty($outletIds)) {
+            abort(403, 'Akun tidak terhubung dengan outlet atau tenant.');
         }
 
         $query = TenantOrder::query()
             ->with([
                 'order.payment',
+                'outlet',
                 'items',
             ])
-            ->where('tenant_id', $tenantId)
+            ->whereIn('outlet_id', $outletIds)
             ->whereHas('order.payment', function ($paymentQuery) {
                 $paymentQuery->where('status', 'paid');
             })
@@ -50,7 +77,7 @@ class TenantOrderController extends Controller
         return response()->json([
             'orders' => $query->get(),
             'counts' => TenantOrder::query()
-                ->where('tenant_id', $tenantId)
+                ->whereIn('outlet_id', $outletIds)
                 ->whereHas('order.payment', function ($paymentQuery) {
                     $paymentQuery->where('status', 'paid');
                 })
@@ -71,16 +98,16 @@ class TenantOrderController extends Controller
             'status' => ['required', 'in:preparing,ready,completed'],
         ]);
 
-        $tenantId = auth()->user()->tenant_id;
+        $outletIds = $this->accessibleOutletIds();
 
-        if (! $tenantId) {
-            abort(403, 'Akun tidak terhubung dengan tenant.');
+        if (empty($outletIds)) {
+            abort(403, 'Akun tidak terhubung dengan outlet atau tenant.');
         }
 
-        $result = DB::transaction(function () use ($validated, $tenantId) {
+        $result = DB::transaction(function () use ($validated, $outletIds) {
             $tenantOrder = TenantOrder::query()
                 ->with('order.payment')
-                ->where('tenant_id', $tenantId)
+                ->whereIn('outlet_id', $outletIds)
                 ->whereKey($validated['tenant_order_id'])
                 ->lockForUpdate()
                 ->first();

@@ -5,9 +5,9 @@ namespace App\Http\Controllers;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Payment;
+use App\Models\Outlet;
 use App\Models\Product;
 use App\Models\Table;
-use App\Models\Tenant;
 use App\Models\TenantOrder;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -309,19 +309,19 @@ class CustomerOrderController extends Controller
                     }
                 }
 
-                $tenantIds = array_keys($cart);
+                $outletIds = array_keys($cart);
 
-                // Ambil ulang tenant aktif dari database.
-                $tenants = Tenant::query()
-                    ->whereIn('id', $tenantIds)
+                // Ambil ulang outlet aktif dari database.
+                $outlets = Outlet::query()
+                    ->whereIn('id', $outletIds)
                     ->where('is_active', true)
                     ->lockForUpdate()
                     ->get()
                     ->keyBy('id');
 
-                if ($tenants->count() !== count($tenantIds)) {
+                if ($outlets->count() !== count($outletIds)) {
                     throw new \RuntimeException(
-                        'Salah satu kantin sudah tidak tersedia.'
+                        'Salah satu outlet sudah tidak tersedia.'
                     );
                 }
 
@@ -329,7 +329,7 @@ class CustomerOrderController extends Controller
 
                 $tenantNotes = array_intersect_key(
                     $tenantNotes,
-                    array_flip($tenantIds)
+                    array_flip($outletIds)
                 );
 
                 $orderSubtotal = 0;
@@ -337,17 +337,17 @@ class CustomerOrderController extends Controller
                 // Validasi produk dan hitung ulang subtotal.
                 $preparedOrders = [];
 
-                foreach ($cart as $tenantId => $tenantCart) {
-                    $items = $tenantCart['items'] ?? [];
+                foreach ($cart as $outletId => $outletCart) {
+                    $items = $outletCart['items'] ?? [];
 
                     if (empty($items)) {
                         throw new \RuntimeException(
-                            'Terdapat kantin dengan keranjang kosong.'
+                            'Terdapat outlet dengan keranjang kosong.'
                         );
                     }
 
                     $products = Product::query()
-                        ->where('tenant_id', $tenantId)
+                        ->where('outlet_id', $outletId)
                         ->whereIn('id', array_keys($items))
                         ->where('is_active', true)
                         ->lockForUpdate()
@@ -398,10 +398,10 @@ class CustomerOrderController extends Controller
                     $orderSubtotal += $tenantSubtotal;
 
                     $preparedOrders[] = [
-                        'tenant' => $tenants->get($tenantId),
+                        'outlet' => $outlets->get($outletId),
                         'subtotal' => $tenantSubtotal / 100,
                         'items' => $preparedItems,
-                        'notes' => $tenantNotes[$tenantId] ?? null,
+                        'notes' => $tenantNotes[$outletId] ?? null,
                     ];
                 }
 
@@ -439,11 +439,11 @@ class CustomerOrderController extends Controller
                     ],
                 ]);
 
-                // Buat pesanan untuk setiap tenant.
+                // Buat pesanan untuk setiap outlet.
                 foreach ($preparedOrders as $index => $tenantData) {
                     $tenantOrder = TenantOrder::create([
                         'order_id' => $order->id,
-                        'tenant_id' => $tenantData['tenant']->id,
+                        'outlet_id' => $tenantData['outlet']->id,
                         'order_number' => 'TO-'.Str::upper(Str::random(12)),
                         'pickup_code' => (string) random_int(100000, 999999),
                         'status' => 'pending',
@@ -859,7 +859,7 @@ class CustomerOrderController extends Controller
         $order = Order::query()
             ->with([
                 'payment',
-                'tenantOrders.tenant',
+                'tenantOrders.outlet',
                 'tenantOrders.items',
             ])
             ->find($orderId);
@@ -886,7 +886,7 @@ class CustomerOrderController extends Controller
         $order = Order::query()
             ->with([
                 'payment',
-                'tenantOrders.tenant',
+                'tenantOrders.outlet',
                 'tenantOrders.items',
             ])
             ->find($orderId);
@@ -914,11 +914,11 @@ class CustomerOrderController extends Controller
     }
 
     /**
-     * Menampilkan daftar tenant aktif.
+     * Menampilkan daftar outlet aktif.
      */
     public function tenants(): View
     {
-        $tenants = Tenant::query()
+        $tenants = Outlet::query()
             ->where('is_active', true)
             ->withCount([
                 'products' => fn ($query) => $query
@@ -942,11 +942,11 @@ class CustomerOrderController extends Controller
                 'required',
                 'uuid',
                 'distinct',
-                'exists:tenants,id',
+                'exists:outlets,id',
             ],
         ]);
 
-        $tenantIds = Tenant::query()
+        $tenantIds = Outlet::query()
             ->whereIn('id', $validated['tenant_ids'])
             ->where('is_active', true)
             ->pluck('id')
@@ -956,14 +956,14 @@ class CustomerOrderController extends Controller
             return redirect()
                 ->back()
                 ->withErrors([
-                    'tenant_ids' => 'Salah satu kantin sudah tidak tersedia. Silakan pilih kembali.',
+                    'tenant_ids' => 'Salah satu outlet sudah tidak tersedia. Silakan pilih kembali.',
                 ]);
         }
 
-        // Simpan pilihan kantin
+        // Simpan pilihan outlet
         session()->put('customer_selected_tenants', $tenantIds);
 
-        // Sinkronisasi keranjang dengan pilihan kantin
+        // Sinkronisasi keranjang dengan pilihan outlet
         $cart = session()->get('customer_cart', []);
 
         $cart = array_intersect_key(
@@ -977,7 +977,7 @@ class CustomerOrderController extends Controller
     }
 
     /**
-     * Menampilkan produk dari tenant tertentu.
+     * Menampilkan produk dari outlet tertentu.
      */
     public function products(): View|RedirectResponse
     {
@@ -989,7 +989,7 @@ class CustomerOrderController extends Controller
                 ->with('warning', 'Silakan pilih minimal satu kantin.');
         }
 
-        $tenants = Tenant::query()
+        $tenants = Outlet::query()
             ->whereIn('id', $tenantIds)
             ->where('is_active', true)
             ->with([
@@ -1019,7 +1019,7 @@ class CustomerOrderController extends Controller
 
         $tenantIds = array_keys($cart);
 
-        $tenants = Tenant::query()
+        $tenants = Outlet::query()
             ->whereIn('id', $tenantIds)
             ->with('products')
             ->get()

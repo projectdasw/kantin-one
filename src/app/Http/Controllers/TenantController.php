@@ -6,9 +6,7 @@ use App\DataTables\TenantDataTable;
 use App\DataTables\TenantsInactiveDataTable;
 use App\DataTables\TenantsRestoreDataTable;
 use App\Models\Outlet;
-use App\Models\Product;
 use App\Models\Tenant;
-use App\Models\TenantOrder;
 use App\Models\User;
 use Illuminate\Http\Request;
 
@@ -264,14 +262,12 @@ class TenantController extends Controller
         $tenant = Tenant::onlyTrashed()->findOrFail($validated['tenant_id']);
 
         $hasRelatedData = User::withTrashed()->where('tenant_id', $tenant->id)->exists()
-            || Outlet::withTrashed()->where('tenant_id', $tenant->id)->exists()
-            || Product::withTrashed()->where('tenant_id', $tenant->id)->exists()
-            || TenantOrder::where('tenant_id', $tenant->id)->exists();
+            || Outlet::withTrashed()->where('tenant_id', $tenant->id)->exists();
 
         if ($hasRelatedData) {
             return redirect()
                 ->route('tenants.trash')
-                ->with('error', 'Tenant tidak dapat dihapus permanen karena masih memiliki pengguna, produk, atau riwayat pesanan.');
+                ->with('error', 'Tenant tidak dapat dihapus permanen karena masih memiliki pengguna atau outlet terkait.');
         }
 
         $tenant->forceDelete();

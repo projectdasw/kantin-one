@@ -20,6 +20,7 @@ class OutletFactory extends Factory
     {
         return [
             'tenant_id' => Tenant::factory(),
+            'canteen_id' => null,
             'code' => fake()->unique()->bothify('OT-######'),
             'name' => fake()->company(),
             'location' => fake()->address(),

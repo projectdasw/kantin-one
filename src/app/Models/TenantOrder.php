@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable([
     'order_id',
-    'tenant_id',
+    'outlet_id',
     'order_number',
     'pickup_code',
     'status',
@@ -40,9 +40,9 @@ class TenantOrder extends Model
         return $this->belongsTo(Order::class);
     }
 
-    public function tenant(): BelongsTo
+    public function outlet(): BelongsTo
     {
-        return $this->belongsTo(Tenant::class);
+        return $this->belongsTo(Outlet::class);
     }
 
     public function items(): HasMany

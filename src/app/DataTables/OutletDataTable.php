@@ -41,7 +41,10 @@ class OutletDataTable extends DataTable
     public function query(Outlet $model): QueryBuilder
     {
         return $model->newQuery()
-            ->with(['tenant' => fn ($query) => $query->withTrashed()])
+            ->with([
+                'tenant' => fn ($query) => $query->withTrashed(),
+                'canteen' => fn ($query) => $query->withTrashed(),
+            ])
             ->latest();
     }
 

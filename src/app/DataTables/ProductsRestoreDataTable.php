@@ -2,6 +2,7 @@
 
 namespace App\DataTables;
 
+use App\Models\Outlet;
 use App\Models\Product;
 use Illuminate\Database\Eloquent\Builder as QueryBuilder;
 use Yajra\DataTables\Html\Column;
@@ -12,11 +13,21 @@ class ProductsRestoreDataTable extends ProductDataTable
     {
         $query = $model->newQuery()
             ->onlyTrashed()
-            ->with(['tenant' => fn ($query) => $query->withTrashed()])
+            ->with(['outlet' => fn ($query) => $query->withTrashed()])
             ->latest('products.deleted_at');
 
-        if (! auth()->user()?->isAdministrator()) {
-            $query->where('products.tenant_id', auth()->user()?->tenant_id);
+        $user = auth()->user();
+
+        if (! $user?->isAdministrator()) {
+            if ($user?->outlet_id) {
+                $query->where('products.outlet_id', $user->outlet_id);
+            } else {
+                $outletIds = Outlet::query()
+                    ->where('tenant_id', $user?->tenant_id)
+                    ->pluck('id');
+
+                $query->whereIn('products.outlet_id', $outletIds);
+            }
         }
 
         return $query;
@@ -30,7 +41,7 @@ class ProductsRestoreDataTable extends ProductDataTable
         ];
 
         if (auth()->user()?->isAdministrator()) {
-            $columns[] = Column::make('tenant.name')->title('Tenant');
+            $columns[] = Column::make('outlet.name')->title('Outlet');
         }
 
         $columns[] = Column::make('price')->title('Harga')->searchable(false);

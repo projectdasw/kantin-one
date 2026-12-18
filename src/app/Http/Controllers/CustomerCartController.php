@@ -9,33 +9,37 @@ class CustomerCartController extends Controller
 {
     public function increase(Product $product): JsonResponse
     {
+        $product->loadMissing('outlet');
+
         abort_unless(
-            $product->is_active && $product->tenant->is_active,
+            $product->is_active && $product->outlet?->is_active,
             404
         );
 
-        $selectedTenants = session()->get('customer_selected_tenants', []);
+        $selectedOutlets = session()->get('customer_selected_tenants', []);
 
         abort_unless(
-            in_array($product->tenant_id, $selectedTenants, true),
+            in_array($product->outlet_id, $selectedOutlets, true),
             403
         );
 
         $cart = session()->get('customer_cart', []);
 
-        $tenantId = $product->tenant_id;
+        $outletId = $product->outlet_id;
         $productId = $product->id;
 
-        if (! isset($cart[$tenantId])) {
-            $cart[$tenantId] = [
-                'tenant_id' => $tenantId,
-                'tenant_name' => $product->tenant->name,
+        if (! isset($cart[$outletId])) {
+            $cart[$outletId] = [
+                'outlet_id' => $outletId,
+                'outlet_name' => $product->outlet->name,
+                'tenant_id' => $product->outlet->tenant_id,
+                'tenant_name' => $product->outlet->name,
                 'items' => [],
             ];
         }
 
-        if (! isset($cart[$tenantId]['items'][$productId])) {
-            $cart[$tenantId]['items'][$productId] = [
+        if (! isset($cart[$outletId]['items'][$productId])) {
+            $cart[$outletId]['items'][$productId] = [
                 'product_id' => $productId,
                 'product_name' => $product->name,
                 'product_code' => $product->code,
@@ -45,13 +49,13 @@ class CustomerCartController extends Controller
             ];
         }
 
-        $cart[$tenantId]['items'][$productId]['quantity']++;
+        $cart[$outletId]['items'][$productId]['quantity']++;
 
         session()->put('customer_cart', $cart);
 
         return response()->json([
             'success' => true,
-            'quantity' => $cart[$tenantId]['items'][$productId]['quantity'],
+            'quantity' => $cart[$outletId]['items'][$productId]['quantity'],
         ]);
     }
 
@@ -59,18 +63,18 @@ class CustomerCartController extends Controller
     {
         $cart = session()->get('customer_cart', []);
 
-        $tenantId = $product->tenant_id;
+        $outletId = $product->outlet_id;
         $productId = $product->id;
 
-        if (isset($cart[$tenantId]['items'][$productId])) {
-            $cart[$tenantId]['items'][$productId]['quantity']--;
+        if (isset($cart[$outletId]['items'][$productId])) {
+            $cart[$outletId]['items'][$productId]['quantity']--;
 
-            if ($cart[$tenantId]['items'][$productId]['quantity'] <= 0) {
-                unset($cart[$tenantId]['items'][$productId]);
+            if ($cart[$outletId]['items'][$productId]['quantity'] <= 0) {
+                unset($cart[$outletId]['items'][$productId]);
             }
 
-            if (empty($cart[$tenantId]['items'])) {
-                unset($cart[$tenantId]);
+            if (empty($cart[$outletId]['items'])) {
+                unset($cart[$outletId]);
             }
         }
 
@@ -78,7 +82,7 @@ class CustomerCartController extends Controller
 
         return response()->json([
             'success' => true,
-            'quantity' => $cart[$tenantId]['items'][$productId]['quantity'] ?? 0,
+            'quantity' => $cart[$outletId]['items'][$productId]['quantity'] ?? 0,
         ]);
     }
 
@@ -86,19 +90,19 @@ class CustomerCartController extends Controller
     {
         $cart = session()->get('customer_cart', []);
 
-        foreach ($cart as $tenantId => &$tenantCart) {
-            if (isset($tenantCart['items'][$productId])) {
-                unset($tenantCart['items'][$productId]);
+        foreach ($cart as $outletId => &$outletCart) {
+            if (isset($outletCart['items'][$productId])) {
+                unset($outletCart['items'][$productId]);
 
-                if (empty($tenantCart['items'])) {
-                    unset($cart[$tenantId]);
+                if (empty($outletCart['items'])) {
+                    unset($cart[$outletId]);
                 }
 
                 break;
             }
         }
 
-        unset($tenantCart);
+        unset($outletCart);
 
         session()->put('customer_cart', $cart);
 

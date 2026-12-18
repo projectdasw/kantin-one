@@ -5,8 +5,12 @@ namespace App\Http\Controllers;
 use App\DataTables\OutletDataTable;
 use App\DataTables\OutletsInactiveDataTable;
 use App\DataTables\OutletsRestoreDataTable;
+use App\Models\Canteen;
 use App\Models\Outlet;
+use App\Models\Product;
 use App\Models\Tenant;
+use App\Models\TenantOrder;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
@@ -73,6 +77,24 @@ class OutletController extends Controller
         return $tenants;
     }
 
+    private function activeCanteens(?Outlet $outlet = null): Collection
+    {
+        $canteens = Canteen::query()
+            ->where('is_active', true)
+            ->orderBy('name')
+            ->get();
+
+        if ($outlet && $outlet->canteen_id) {
+            $currentCanteen = Canteen::withTrashed()->find($outlet->canteen_id);
+
+            if ($currentCanteen && ! $canteens->contains('id', $currentCanteen->id)) {
+                $canteens->prepend($currentCanteen);
+            }
+        }
+
+        return $canteens;
+    }
+
     private function canUseTenant(string $tenantId, ?Outlet $outlet = null): bool
     {
         $tenant = Tenant::withTrashed()->find($tenantId);
@@ -86,6 +108,25 @@ class OutletController extends Controller
         }
 
         return ! $tenant->trashed() && $tenant->is_active;
+    }
+
+    private function canUseCanteen(?string $canteenId, ?Outlet $outlet = null): bool
+    {
+        if (! $canteenId) {
+            return true;
+        }
+
+        $canteen = Canteen::withTrashed()->find($canteenId);
+
+        if (! $canteen) {
+            return false;
+        }
+
+        if ($outlet && $outlet->canteen_id === $canteen->id) {
+            return true;
+        }
+
+        return ! $canteen->trashed() && $canteen->is_active;
     }
 
     public function index(OutletDataTable $dataTable): mixed
@@ -113,8 +154,9 @@ class OutletController extends Controller
     {
         $this->ensureAdministrator();
         $tenants = $this->activeTenants();
+        $canteens = $this->activeCanteens();
 
-        return view('outlets.create', compact('tenants'));
+        return view('outlets.create', compact('tenants', 'canteens'));
     }
 
     public function store(Request $request): RedirectResponse
@@ -123,6 +165,7 @@ class OutletController extends Controller
 
         $validated = $request->validate([
             'tenant_id' => ['required', 'uuid', 'exists:tenants,id'],
+            'canteen_id' => ['nullable', 'uuid', 'exists:canteens,id'],
             'name' => ['required', 'string', 'max:255'],
             'location' => ['nullable', 'string', 'max:255'],
             'phone' => ['nullable', 'string', 'max:30'],
@@ -133,6 +176,12 @@ class OutletController extends Controller
         if (! $this->canUseTenant($validated['tenant_id'])) {
             return back()->withInput()->withErrors([
                 'tenant_id' => 'Pilih tenant yang masih aktif.',
+            ]);
+        }
+
+        if (! $this->canUseCanteen($validated['canteen_id'] ?? null)) {
+            return back()->withInput()->withErrors([
+                'canteen_id' => 'Pilih kantin yang masih aktif.',
             ]);
         }
 
@@ -160,7 +209,9 @@ class OutletController extends Controller
         $this->ensureAdministrator();
         $outlet = $this->selectedOutlet()->load([
             'tenant' => fn (Builder $query) => $query->withTrashed(),
+            'canteen' => fn (Builder $query) => $query->withTrashed(),
         ]);
+        $outlet->loadCount(['users', 'products']);
 
         return view('outlets.show', compact('outlet'));
     }
@@ -179,8 +230,9 @@ class OutletController extends Controller
         $this->ensureAdministrator();
         $outlet = $this->selectedOutlet();
         $tenants = $this->activeTenants($outlet);
+        $canteens = $this->activeCanteens($outlet);
 
-        return view('outlets.edit', compact('outlet', 'tenants'));
+        return view('outlets.edit', compact('outlet', 'tenants', 'canteens'));
     }
 
     public function update(Request $request): RedirectResponse
@@ -190,6 +242,7 @@ class OutletController extends Controller
 
         $validated = $request->validate([
             'tenant_id' => ['required', 'uuid', 'exists:tenants,id'],
+            'canteen_id' => ['nullable', 'uuid', 'exists:canteens,id'],
             'name' => ['required', 'string', 'max:255'],
             'location' => ['nullable', 'string', 'max:255'],
             'phone' => ['nullable', 'string', 'max:30'],
@@ -200,6 +253,12 @@ class OutletController extends Controller
         if (! $this->canUseTenant($validated['tenant_id'], $outlet)) {
             return back()->withInput()->withErrors([
                 'tenant_id' => 'Pilih tenant yang masih aktif.',
+            ]);
+        }
+
+        if (! $this->canUseCanteen($validated['canteen_id'] ?? null, $outlet)) {
+            return back()->withInput()->withErrors([
+                'canteen_id' => 'Pilih kantin yang masih aktif.',
             ]);
         }
 
@@ -227,6 +286,18 @@ class OutletController extends Controller
     {
         $this->ensureAdministrator();
         $outlet = $this->selectOutlet($request);
+
+        if (
+            User::withTrashed()->where('outlet_id', $outlet->id)->exists()
+            || Product::withTrashed()->where('outlet_id', $outlet->id)->exists()
+            || TenantOrder::where('outlet_id', $outlet->id)->exists()
+        ) {
+            return back()->with(
+                'error',
+                'Outlet tidak dapat dihapus karena masih memiliki pegawai, produk, atau riwayat pesanan terkait.'
+            );
+        }
+
         $outlet->delete();
 
         if (session('outlets.selected_outlet_id') === $outlet->id) {
@@ -264,6 +335,17 @@ class OutletController extends Controller
         ]);
 
         $outlet = Outlet::onlyTrashed()->findOrFail($validated['outlet_id']);
+
+        $hasRelatedData = User::withTrashed()->where('outlet_id', $outlet->id)->exists()
+            || Product::withTrashed()->where('outlet_id', $outlet->id)->exists()
+            || TenantOrder::where('outlet_id', $outlet->id)->exists();
+
+        if ($hasRelatedData) {
+            return redirect()
+                ->route('outlets.trash')
+                ->with('error', 'Outlet tidak dapat dihapus permanen karena masih memiliki pegawai, produk, atau riwayat pesanan.');
+        }
+
         $outlet->forceDelete();
 
         if (session('outlets.selected_outlet_id') === $outlet->id) {

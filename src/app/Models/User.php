@@ -16,7 +16,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-#[Fillable(['name', 'email', 'username', 'password', 'role', 'tenant_id'])]
+#[Fillable(['name', 'email', 'username', 'password', 'role', 'tenant_id', 'outlet_id'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable implements FilamentUser
 {
@@ -73,11 +73,19 @@ class User extends Authenticatable implements FilamentUser
     }
 
     /**
-     * Tenant tempat pengguna bertugas.
+     * Tenant pemilik usaha tempat pengguna terdaftar.
      */
     public function tenant(): BelongsTo
     {
         return $this->belongsTo(Tenant::class);
+    }
+
+    /**
+     * Outlet/stand jualan tempat pegawai bertugas.
+     */
+    public function outlet(): BelongsTo
+    {
+        return $this->belongsTo(Outlet::class);
     }
 
     public function orders(): HasMany

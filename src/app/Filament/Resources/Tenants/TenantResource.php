@@ -5,9 +5,7 @@ namespace App\Filament\Resources\Tenants;
 use App\Filament\Resources\Tenants\Pages\CreateTenant;
 use App\Filament\Resources\Tenants\Pages\ManageTenants;
 use App\Models\Outlet;
-use App\Models\Product;
 use App\Models\Tenant;
-use App\Models\TenantOrder;
 use App\Models\User;
 use BackedEnum;
 use Filament\Actions\DeleteAction;
@@ -48,7 +46,7 @@ class TenantResource extends Resource
                 TextInput::make('name')->label('Nama tenant')->required()->maxLength(255),
                 TextInput::make('phone')->label('Telepon')->tel()->maxLength(30),
                 TextInput::make('email')->label('Email')->email()->maxLength(255),
-                TextInput::make('location')->label('Lokasi')->maxLength(255),
+                TextInput::make('location')->label('Alamat pemilik')->maxLength(255),
                 Textarea::make('description')->label('Deskripsi')->rows(3)->columnSpanFull(),
                 Toggle::make('is_active')->label('Aktif')->default(true),
             ]);
@@ -77,9 +75,7 @@ class TenantResource extends Resource
                 ForceDeleteAction::make()->visible(fn (Tenant $record): bool => auth()->user()?->isAdministrator()
                     && $record->trashed()
                     && ! User::withTrashed()->where('tenant_id', $record->id)->exists()
-                    && ! Outlet::withTrashed()->where('tenant_id', $record->id)->exists()
-                    && ! Product::withTrashed()->where('tenant_id', $record->id)->exists()
-                    && ! TenantOrder::where('tenant_id', $record->id)->exists()),
+                    && ! Outlet::withTrashed()->where('tenant_id', $record->id)->exists()),
                 RestoreAction::make(),
             ]);
     }
