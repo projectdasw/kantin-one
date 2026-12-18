@@ -31,11 +31,11 @@ class Table extends Model
 
     public function canteen(): BelongsTo
     {
-        return $this->belongsTo(Canteen::class);
+        return $this->belongsTo(Canteen::class)->withTrashed();
     }
 
     public function floor(): BelongsTo
     {
-        return $this->belongsTo(Floor::class);
+        return $this->belongsTo(Floor::class)->withTrashed();
     }
 }

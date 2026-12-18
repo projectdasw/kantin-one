@@ -1,7 +1,6 @@
 <?php
 
 use App\Http\Controllers\ActivityLogController;
-use App\Http\Controllers\CanteenController;
 use App\Http\Controllers\CustomerCartController;
 use App\Http\Controllers\CustomerOrderController;
 use App\Http\Controllers\OutletController;
@@ -222,83 +221,6 @@ Route::middleware(['auth', 'auth.session', 'prevent.back', 'role:administrator']
 
     /* -------------------------------------------------------------------------- */
 
-    /* Canteen Management */
-    /* -------------------------------------------------------------------------- */
-
-    /* Index & Search */
-    Route::post('/canteens/search', [CanteenController::class, 'index'])
-        ->name('canteens.search');
-
-    Route::get('/canteens', [CanteenController::class, 'index'])
-        ->name('canteens.index');
-
-    /* Create */
-    Route::get('/canteens/create', [CanteenController::class, 'create'])
-        ->name('canteens.create');
-
-    Route::post('/canteens', [CanteenController::class, 'store'])
-        ->name('canteens.store');
-
-    /* Detail */
-    Route::post('/canteens/detail', [CanteenController::class, 'selectDetail'])
-        ->name('canteens.select-detail');
-
-    Route::get('/canteens/detail', [CanteenController::class, 'show'])
-        ->name('canteens.show');
-
-    /* Edit */
-    Route::post('/canteens/edit', [CanteenController::class, 'selectEdit'])
-        ->name('canteens.select-edit');
-
-    Route::get('/canteens/edit', [CanteenController::class, 'edit'])
-        ->name('canteens.edit');
-
-    Route::put('/canteens/edit', [CanteenController::class, 'update'])
-        ->name('canteens.update');
-
-    /* Relokasi */
-    /* Halaman Pemilihan Kantin */
-    Route::get('/canteens/relocation', [CanteenController::class, 'relocationIndex'])
-        ->name('canteens.relocation.index');
-
-    /* Memilih Kantin */
-    Route::post('/canteens/relocation', [CanteenController::class, 'selectRelocation'])
-        ->name('canteens.select-relocation');
-
-    Route::post('/canteens/relocation/search', [CanteenController::class, 'relocationSelectionSearch'])
-        ->name('canteens.relocation.search');
-
-    /* Formulir Relokasi */
-    Route::get('/canteens/relocation/form', [CanteenController::class, 'relocation'])
-        ->name('canteens.relocation');
-
-    /* Simpan Relokasi */
-    Route::put('/canteens/relocation', [CanteenController::class, 'updateRelocation'])
-        ->name('canteens.update-relocation');
-
-    /* Riwayat Relokasi */
-    Route::get('/canteens/relocation-history', [CanteenController::class, 'relocationHistory'])
-        ->name('canteens.relocation-history');
-
-    Route::post('/canteens/relocation-history/search', [CanteenController::class, 'relocationHistorySearch'])
-        ->name('canteens.relocation-history.search');
-
-    /* Kantin Nonaktif */
-    Route::post('/canteens/inactive/search', [CanteenController::class, 'inactive'])
-        ->name('canteens.inactive.search');
-
-    Route::get('/canteens/inactive', [CanteenController::class, 'inactive'])
-        ->name('canteens.inactive');
-
-    /* Status & Delete */
-    Route::post('/canteens/status', [CanteenController::class, 'toggleStatus'])
-        ->name('canteens.toggle-status');
-
-    Route::post('/canteens/delete', [CanteenController::class, 'destroy'])
-        ->name('canteens.destroy');
-
-    /* -------------------------------------------------------------------------- */
-
     /* Product Management */
     /* -------------------------------------------------------------------------- */
 
@@ -357,81 +279,8 @@ Route::middleware(['auth', 'auth.session', 'prevent.back', 'role:administrator']
 
     Route::post('/products/force-delete', [ProductController::class, 'forceDelete'])
         ->name('products.force-delete');
-
-    /* -------------------------------------------------------------------------- */
-    /* Table Management */
-    /* -------------------------------------------------------------------------- */
-
-    /* Index & Search */
-    Route::post('/tables/search', [TableController::class, 'index'])
-        ->name('tables.search');
-
-    Route::get('/tables', [TableController::class, 'index'])
-        ->name('tables.index');
-
-    /* Create */
-    Route::get('/tables/create', [TableController::class, 'create'])
-        ->name('tables.create');
-
-    Route::get('/tables/floors', [TableController::class, 'getFloors'])
-        ->name('tables.floors');
-
-    Route::post('/tables', [TableController::class, 'store'])
-        ->name('tables.store');
-
-    /* Detail */
-    Route::post('/tables/detail', [TableController::class, 'selectDetail'])
-        ->name('tables.select-detail');
-
-    Route::get('/tables/detail', [TableController::class, 'show'])
-        ->name('tables.show');
-
-    /* Inactive Tables */
-    Route::post('/tables/inactive/search', [TableController::class, 'inactive'])
-        ->name('tables.inactive.search');
-
-    Route::get('/tables/inactive', [TableController::class, 'inactive'])
-        ->name('tables.inactive');
-
-    /* Edit */
-    Route::post('/tables/edit', [TableController::class, 'selectEdit'])
-        ->name('tables.select-edit');
-
-    Route::get('/tables/edit', [TableController::class, 'edit'])
-        ->name('tables.edit');
-
-    Route::put('/tables/edit', [TableController::class, 'update'])
-        ->name('tables.update');
-
-    /* Status & Delete */
-    Route::post('/tables/status', [TableController::class, 'toggleStatus'])
-        ->name('tables.toggle-status');
-
-    Route::post('/tables/delete', [TableController::class, 'destroy'])
-        ->name('tables.destroy');
-
-    /* Trash, Restore & Permanent Delete */
-    Route::get('/tables/trash', [TableController::class, 'trash'])
-        ->name('tables.trash');
-
-    Route::post('/tables/trash/search', [TableController::class, 'trash'])
-        ->name('tables.trash.search');
-
-    Route::post('/tables/restore', [TableController::class, 'restore'])
-        ->name('tables.restore');
-
-    Route::post('/tables/force-delete', [TableController::class, 'forceDelete'])
-        ->name('tables.force-delete');
 });
 /* -------------------------------------------------------------------------- */
-
-Route::middleware(['auth', 'auth.session', 'prevent.back', 'role:super_admin'])
-    ->group(function () {
-        Route::post('/canteens/restore/search', [CanteenController::class, 'restoreIndex'])->name('canteens.restore.search');
-        Route::get('/canteens/restore', [CanteenController::class, 'restoreIndex'])->name('canteens.restore');
-        Route::post('/canteens/restore', [CanteenController::class, 'restore'])->name('canteens.restore.action');
-        Route::post('/canteens/force-delete', [CanteenController::class, 'forceDelete'])->name('canteens.forceDelete');
-    });
 
 /* Dashboard - Kepala Pengelola Tenant */
 /* -------------------------------------------------------------------------- */

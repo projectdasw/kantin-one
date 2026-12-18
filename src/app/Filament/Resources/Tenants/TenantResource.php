@@ -2,17 +2,20 @@
 
 namespace App\Filament\Resources\Tenants;
 
-use App\Filament\Resources\Tenants\Pages\ManageTenants;
 use App\Filament\Resources\Tenants\Pages\CreateTenant;
+use App\Filament\Resources\Tenants\Pages\ManageTenants;
+use App\Models\Outlet;
+use App\Models\Product;
 use App\Models\Tenant;
+use App\Models\TenantOrder;
+use App\Models\User;
 use BackedEnum;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\ForceDeleteAction;
 use Filament\Actions\RestoreAction;
-use Filament\Forms\Components\Select;
-use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
@@ -22,10 +25,6 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
-use App\Models\Outlet;
-use App\Models\Product;
-use App\Models\TenantOrder;
-use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
 

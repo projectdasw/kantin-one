@@ -2,8 +2,8 @@
 
 namespace App\Filament\Resources\Outlets;
 
-use App\Filament\Resources\Outlets\Pages\ManageOutlets;
 use App\Filament\Resources\Outlets\Pages\CreateOutlet;
+use App\Filament\Resources\Outlets\Pages\ManageOutlets;
 use App\Models\Outlet;
 use BackedEnum;
 use Filament\Actions\DeleteAction;
@@ -11,8 +11,8 @@ use Filament\Actions\EditAction;
 use Filament\Actions\ForceDeleteAction;
 use Filament\Actions\RestoreAction;
 use Filament\Forms\Components\Select;
-use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;

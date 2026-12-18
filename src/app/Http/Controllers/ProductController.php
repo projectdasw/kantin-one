@@ -376,6 +376,7 @@ class ProductController extends Controller
     public function trash(ProductsRestoreDataTable $dataTable): mixed
     {
         $this->ensureTenantManager();
+
         return $dataTable->render('products.trash');
     }
 

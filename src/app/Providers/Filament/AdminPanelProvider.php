@@ -343,13 +343,25 @@ class AdminPanelProvider extends PanelProvider
                 ->visible(fn (): bool => auth()->user()?->isSuperAdmin() ?? false),
             $parent('Kantin', 'heroicon-o-building-storefront', 'Manajemen Kantin Utama', [
                 $link('Master Kantin', 'canteens.index', 'heroicon-o-list-bullet', 'Manajemen Kantin Utama', ['canteens.index', 'canteens.show', 'canteens.edit']),
-                $link('Relokasi Kantin', 'canteens.relocation.index', 'heroicon-o-map-pin', 'Manajemen Kantin Utama', ['canteens.relocation.*']),
+                NavigationItem::make('Relokasi Kantin')
+                    ->icon('heroicon-o-map-pin')
+                    ->group('Manajemen Kantin Utama')
+                    ->url(fn (): string => CanteenResource::getUrl('relocation', panel: 'admin'))
+                    ->activeWhen(fn (): bool => request()->routeIs('filament.admin.resources.canteens.relocation'))
+                    ->visible($administratorOnly),
                 $link('Tambah Kantin', 'canteens.create', 'heroicon-o-plus', 'Manajemen Kantin Utama', ['canteens.create']),
                 $link('Kantin Nonaktif', 'canteens.inactive', 'heroicon-o-no-symbol', 'Manajemen Kantin Utama', ['canteens.inactive']),
-                $link('Pemulihan Kantin', 'canteens.restore', 'heroicon-o-arrow-uturn-left', 'Manajemen Kantin Utama', ['canteens.restore']),
+                $link('Pemulihan Kantin', 'canteens.restore', 'heroicon-o-arrow-uturn-left', 'Manajemen Kantin Utama', ['canteens.restore'])
+                    ->visible(fn (): bool => auth()->user()?->isSuperAdmin() ?? false),
             ]),
             $parent('Meja', 'heroicon-o-table-cells', 'Manajemen Kantin Utama', [
                 $link('Master Meja', 'tables.index', 'heroicon-o-list-bullet', 'Manajemen Kantin Utama', ['tables.index', 'tables.show', 'tables.edit']),
+                NavigationItem::make('Relokasi Meja')
+                    ->icon('heroicon-o-map-pin')
+                    ->group('Manajemen Kantin Utama')
+                    ->url(fn (): string => TableResource::getUrl('relocation', panel: 'admin'))
+                    ->activeWhen(fn (): bool => request()->routeIs('filament.admin.resources.tables.relocation'))
+                    ->visible($administratorOnly),
                 $link('Tambah Meja', 'tables.create', 'heroicon-o-plus', 'Manajemen Kantin Utama', ['tables.create']),
                 $link('Meja Nonaktif', 'tables.inactive', 'heroicon-o-no-symbol', 'Manajemen Kantin Utama', ['tables.inactive']),
                 $link('Pemulihan Meja', 'tables.trash', 'heroicon-o-arrow-uturn-left', 'Manajemen Kantin Utama', ['tables.trash']),

@@ -36,8 +36,10 @@ class CanteenRelocationResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
+            ->defaultSort('created_at', 'desc')
             ->columns([
                 TextColumn::make('created_at')->label('Waktu')->dateTime('d M Y H:i')->sortable(),
+                TextColumn::make('canteen_code')->label('Kode kantin')->searchable()->sortable(),
                 TextColumn::make('canteen_name')->label('Kantin')->searchable()->sortable(),
                 TextColumn::make('old_building_name')->label('Gedung asal')->placeholder('—'),
                 TextColumn::make('old_floor_name')->label('Lantai asal')->placeholder('—'),
@@ -48,7 +50,8 @@ class CanteenRelocationResource extends Resource
             ->filters([
                 SelectFilter::make('canteen_id')
                     ->label('Kantin')
-                    ->relationship('canteen', 'name'),
+                    ->relationship('canteen', 'name')
+                    ->searchable(),
             ])
             ->filtersLayout(FiltersLayout::AboveContent)
             ->filtersFormColumns(2)

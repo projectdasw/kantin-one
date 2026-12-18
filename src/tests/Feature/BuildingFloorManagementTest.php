@@ -2,10 +2,18 @@
 
 namespace Tests\Feature;
 
+use App\Filament\Resources\Buildings\Pages\ManageBuildings;
+use App\Filament\Resources\Buildings\Pages\RestoreFloors;
+use App\Filament\Resources\Buildings\Widgets\MasterBuildingFloorsTable;
 use App\Models\Building;
 use App\Models\Floor;
 use App\Models\User;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\EditAction;
+use Filament\Actions\ForceDeleteAction;
+use Filament\Actions\RestoreAction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 class BuildingFloorManagementTest extends TestCase
@@ -29,6 +37,9 @@ class BuildingFloorManagementTest extends TestCase
         return $user->refresh();
     }
 
+    /**
+     * @return array{building: Building, floor: Floor}
+     */
     private function createMasterData(): array
     {
         $building = Building::create([
@@ -61,14 +72,9 @@ class BuildingFloorManagementTest extends TestCase
             'is_active' => false,
         ]);
 
-        $response = $this->actingAs($administrator)
-            ->put(route('buildings.floors.update'), [
-                'floor_id' => $master['floor']->id,
-                'name' => 'Lantai Updated',
-                'description' => 'Perubahan nama lantai',
-            ]);
-
-        $response->assertRedirect();
+        Livewire::actingAs($administrator)
+            ->test(MasterBuildingFloorsTable::class)
+            ->assertTableActionHidden(EditAction::class, $master['floor']);
 
         $this->assertDatabaseHas('floors', [
             'id' => $master['floor']->id,
@@ -85,12 +91,9 @@ class BuildingFloorManagementTest extends TestCase
             'is_active' => false,
         ]);
 
-        $response = $this->actingAs($administrator)
-            ->post(route('buildings.floors.status'), [
-                'floor_id' => $master['floor']->id,
-            ]);
-
-        $response->assertRedirect();
+        Livewire::actingAs($administrator)
+            ->test(MasterBuildingFloorsTable::class)
+            ->assertTableActionHidden('toggleStatus', $master['floor']);
 
         $this->assertDatabaseHas('floors', [
             'id' => $master['floor']->id,
@@ -107,12 +110,9 @@ class BuildingFloorManagementTest extends TestCase
             'is_active' => false,
         ]);
 
-        $response = $this->actingAs($administrator)
-            ->delete(route('buildings.floors.destroy'), [
-                'floor_id' => $master['floor']->id,
-            ]);
-
-        $response->assertRedirect();
+        Livewire::actingAs($administrator)
+            ->test(MasterBuildingFloorsTable::class)
+            ->assertTableActionHidden(DeleteAction::class, $master['floor']);
 
         $this->assertDatabaseHas('floors', [
             'id' => $master['floor']->id,
@@ -131,12 +131,9 @@ class BuildingFloorManagementTest extends TestCase
 
         $master['floor']->delete();
 
-        $response = $this->actingAs($superAdmin)
-            ->post(route('buildings.floors.restore'), [
-                'floor_id' => $master['floor']->id,
-            ]);
-
-        $response->assertRedirect(route('buildings.restore'));
+        Livewire::actingAs($superAdmin)
+            ->test(RestoreFloors::class)
+            ->assertCanNotSeeTableRecords([$master['floor']]);
 
         $this->assertSoftDeleted('floors', [
             'id' => $master['floor']->id,
@@ -151,12 +148,9 @@ class BuildingFloorManagementTest extends TestCase
         $master['floor']->delete();
         $master['building']->delete();
 
-        $response = $this->actingAs($superAdmin)
-            ->post(route('buildings.floors.restore'), [
-                'floor_id' => $master['floor']->id,
-            ]);
-
-        $response->assertRedirect(route('buildings.restore'));
+        Livewire::actingAs($superAdmin)
+            ->test(RestoreFloors::class)
+            ->assertCanNotSeeTableRecords([$master['floor']]);
 
         $this->assertSoftDeleted('floors', [
             'id' => $master['floor']->id,
@@ -173,13 +167,9 @@ class BuildingFloorManagementTest extends TestCase
             'is_active' => false,
         ]);
 
-        // Hapus gedung.
-        $response = $this->actingAs($administrator)
-            ->post(route('buildings.destroy'), [
-                'building_id' => $master['building']->id,
-            ]);
-
-        $response->assertRedirect(route('buildings.inactive'));
+        Livewire::actingAs($administrator)
+            ->test(ManageBuildings::class, ['menu' => 'inactive'])
+            ->callTableAction(DeleteAction::class, $master['building']);
 
         $this->assertSoftDeleted('buildings', [
             'id' => $master['building']->id,
@@ -194,16 +184,11 @@ class BuildingFloorManagementTest extends TestCase
             'deleted_with_building' => true,
         ]);
 
-        // Bersihkan session administrator sebelum beralih ke super admin.
         $this->flushSession();
 
-        // Pulihkan gedung.
-        $response = $this->actingAs($superAdmin)
-            ->post(route('buildings.restore.action'), [
-                'building_id' => $master['building']->id,
-            ]);
-
-        $response->assertRedirect(route('buildings.restore'));
+        Livewire::actingAs($superAdmin)
+            ->test(ManageBuildings::class, ['menu' => 'deleted'])
+            ->callTableAction(RestoreAction::class, $master['building']);
 
         $this->assertDatabaseHas('buildings', [
             'id' => $master['building']->id,
@@ -225,50 +210,37 @@ class BuildingFloorManagementTest extends TestCase
         $superAdmin = $this->createUser('super_admin');
         $master = $this->createMasterData();
 
-        // Hapus lantai secara mandiri terlebih dahulu.
         $master['floor']->delete();
 
         $this->assertSoftDeleted('floors', [
             'id' => $master['floor']->id,
         ]);
 
-        // Nonaktifkan dan hapus gedung.
         $master['building']->update([
             'is_active' => false,
         ]);
 
-        $response = $this->actingAs($administrator)
-            ->post(route('buildings.destroy'), [
-                'building_id' => $master['building']->id,
-            ]);
+        Livewire::actingAs($administrator)
+            ->test(ManageBuildings::class, ['menu' => 'inactive'])
+            ->callTableAction(DeleteAction::class, $master['building']);
 
-        $response->assertRedirect(route('buildings.inactive'));
-
-        // Pastikan lantai yang dihapus mandiri tidak ditandai ikut terhapus.
         $this->assertDatabaseHas('floors', [
             'id' => $master['floor']->id,
             'deleted_with_building' => false,
         ]);
 
-        // Bersihkan session sebelum beralih ke super admin.
         $this->flushSession();
 
-        // Pulihkan gedung.
-        $response = $this->actingAs($superAdmin)
-            ->post(route('buildings.restore.action'), [
-                'building_id' => $master['building']->id,
-            ]);
+        Livewire::actingAs($superAdmin)
+            ->test(ManageBuildings::class, ['menu' => 'deleted'])
+            ->callTableAction(RestoreAction::class, $master['building']);
 
-        $response->assertRedirect(route('buildings.restore'));
-
-        // Gedung berhasil dipulihkan.
         $this->assertDatabaseHas('buildings', [
             'id' => $master['building']->id,
             'deleted_at' => null,
             'is_active' => false,
         ]);
 
-        // Lantai tetap terhapus secara mandiri.
         $this->assertSoftDeleted('floors', [
             'id' => $master['floor']->id,
         ]);
@@ -284,20 +256,15 @@ class BuildingFloorManagementTest extends TestCase
         $superAdmin = $this->createUser('super_admin');
         $master = $this->createMasterData();
 
-        // Hapus lantai secara soft delete.
         $master['floor']->delete();
 
         $this->assertSoftDeleted('floors', [
             'id' => $master['floor']->id,
         ]);
 
-        // Hapus permanen lantai.
-        $response = $this->actingAs($superAdmin)
-            ->post(route('buildings.floors.forceDelete'), [
-                'floor_id' => $master['floor']->id,
-            ]);
-
-        $response->assertRedirect(route('buildings.restore'));
+        Livewire::actingAs($superAdmin)
+            ->test(RestoreFloors::class)
+            ->callTableAction(ForceDeleteAction::class, $master['floor']);
 
         $this->assertDatabaseMissing('floors', [
             'id' => $master['floor']->id,
@@ -309,13 +276,9 @@ class BuildingFloorManagementTest extends TestCase
         $superAdmin = $this->createUser('super_admin');
         $master = $this->createMasterData();
 
-        // Hapus lantai terlebih dahulu.
         $master['floor']->delete();
-
-        // Hapus permanen lantai.
         $master['floor']->forceDelete();
 
-        // Nonaktifkan dan hapus gedung.
         $master['building']->update([
             'is_active' => false,
         ]);
@@ -326,13 +289,9 @@ class BuildingFloorManagementTest extends TestCase
             'id' => $master['building']->id,
         ]);
 
-        // Hapus permanen gedung.
-        $response = $this->actingAs($superAdmin)
-            ->post(route('buildings.forceDelete'), [
-                'building_id' => $master['building']->id,
-            ]);
-
-        $response->assertRedirect(route('buildings.restore'));
+        Livewire::actingAs($superAdmin)
+            ->test(ManageBuildings::class, ['menu' => 'deleted'])
+            ->callTableAction(ForceDeleteAction::class, $master['building']);
 
         $this->assertDatabaseMissing('buildings', [
             'id' => $master['building']->id,
@@ -344,34 +303,21 @@ class BuildingFloorManagementTest extends TestCase
         $superAdmin = $this->createUser('super_admin');
         $master = $this->createMasterData();
 
-        // Nonaktifkan gedung.
         $master['building']->update([
             'is_active' => false,
         ]);
 
-        // Hapus gedung dan lantai secara soft delete.
         $master['building']->delete();
         $master['floor']->delete();
 
-        // Hapus permanen gedung.
-        $response = $this->actingAs($superAdmin)
-            ->post(route('buildings.forceDelete'), [
-                'building_id' => $master['building']->id,
-            ]);
+        Livewire::actingAs($superAdmin)
+            ->test(ManageBuildings::class, ['menu' => 'deleted'])
+            ->callTableAction(ForceDeleteAction::class, $master['building']);
 
-        $response->assertRedirect(route('buildings.restore'));
-
-        $response->assertSessionHas(
-            'success',
-            'Gedung dan seluruh lantainya berhasil dihapus permanen.'
-        );
-
-        // Gedung harus benar-benar hilang.
         $this->assertDatabaseMissing('buildings', [
             'id' => $master['building']->id,
         ]);
 
-        // Lantai juga harus benar-benar hilang.
         $this->assertDatabaseMissing('floors', [
             'id' => $master['floor']->id,
         ]);

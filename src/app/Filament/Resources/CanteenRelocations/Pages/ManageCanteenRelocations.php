@@ -3,7 +3,10 @@
 namespace App\Filament\Resources\CanteenRelocations\Pages;
 
 use App\Filament\Resources\CanteenRelocations\CanteenRelocationResource;
+use App\Filament\Resources\Canteens\CanteenResource;
+use Filament\Actions\Action;
 use Filament\Resources\Pages\ManageRecords;
+use Filament\Support\Icons\Heroicon;
 
 class ManageCanteenRelocations extends ManageRecords
 {
@@ -11,6 +14,12 @@ class ManageCanteenRelocations extends ManageRecords
 
     protected function getHeaderActions(): array
     {
-        return [];
+        return [
+            Action::make('backToRelocation')
+                ->label('Kembali ke relokasi')
+                ->icon(Heroicon::OutlinedArrowLeft)
+                ->color('gray')
+                ->url(fn (): string => CanteenResource::getUrl('relocation', panel: 'admin')),
+        ];
     }
 }

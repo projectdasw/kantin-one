@@ -2,11 +2,14 @@
 
 namespace Tests\Feature;
 
+use App\Filament\Resources\Canteens\Pages\RelocateCanteen;
 use App\Models\Building;
 use App\Models\Canteen;
+use App\Models\CanteenRelocation;
 use App\Models\Floor;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 class CanteenRelocationTest extends TestCase
@@ -40,6 +43,9 @@ class CanteenRelocationTest extends TestCase
         ]);
     }
 
+    /**
+     * @return array{building: Building, floor: Floor}
+     */
     private function createLocation(string $buildingCode, string $floorCode): array
     {
         $building = Building::create([
@@ -73,16 +79,15 @@ class CanteenRelocationTest extends TestCase
             'floor_id' => $oldLocation['floor']->id,
         ]);
 
-        $response = $this->actingAs($admin)
-            ->withSession([
-                'canteens.selected_canteen_id' => $canteen->id,
-            ])
-            ->put(route('canteens.update-relocation'), [
+        Livewire::actingAs($admin)
+            ->test(RelocateCanteen::class)
+            ->fillForm([
+                'canteen_id' => $canteen->id,
                 'building_id' => $newLocation['building']->id,
                 'floor_id' => $newLocation['floor']->id,
-            ]);
-
-        $response->assertRedirect(route('canteens.show'));
+            ])
+            ->call('relocate')
+            ->assertHasNoFormErrors();
 
         $this->assertDatabaseHas('canteens', [
             'id' => $canteen->id,
@@ -96,17 +101,14 @@ class CanteenRelocationTest extends TestCase
             'canteen_id' => $canteen->id,
             'canteen_code' => 'KNT1',
             'canteen_name' => 'Kantin Test',
-
             'old_building_id' => $oldLocation['building']->id,
             'old_building_name' => $oldLocation['building']->name,
             'old_floor_id' => $oldLocation['floor']->id,
             'old_floor_name' => $oldLocation['floor']->name,
-
             'new_building_id' => $newLocation['building']->id,
             'new_building_name' => $newLocation['building']->name,
             'new_floor_id' => $newLocation['floor']->id,
             'new_floor_name' => $newLocation['floor']->name,
-
             'relocated_by' => $admin->id,
             'relocated_by_name' => $admin->name,
         ]);
@@ -124,16 +126,15 @@ class CanteenRelocationTest extends TestCase
             'floor_id' => $location['floor']->id,
         ]);
 
-        $response = $this->actingAs($admin)
-            ->withSession([
-                'canteens.selected_canteen_id' => $canteen->id,
-            ])
-            ->put(route('canteens.update-relocation'), [
+        Livewire::actingAs($admin)
+            ->test(RelocateCanteen::class)
+            ->fillForm([
+                'canteen_id' => $canteen->id,
                 'building_id' => $location['building']->id,
                 'floor_id' => $location['floor']->id,
-            ]);
-
-        $response->assertSessionHasErrors('building_id');
+            ])
+            ->call('relocate')
+            ->assertNotified('Relokasi dibatalkan');
 
         $this->assertDatabaseCount('canteen_relocations', 0);
 
@@ -157,41 +158,29 @@ class CanteenRelocationTest extends TestCase
             'floor_id' => $oldLocation['floor']->id,
         ]);
 
-        $this->actingAs($admin)
-            ->withSession([
-                'canteens.selected_canteen_id' => $canteen->id,
-            ])
-            ->put(route('canteens.update-relocation'), [
+        Livewire::actingAs($admin)
+            ->test(RelocateCanteen::class)
+            ->fillForm([
+                'canteen_id' => $canteen->id,
                 'building_id' => $newLocation['building']->id,
                 'floor_id' => $newLocation['floor']->id,
             ])
-            ->assertRedirect(route('canteens.show'));
+            ->call('relocate')
+            ->assertHasNoFormErrors();
 
-        $relocation = \App\Models\CanteenRelocation::query()->firstOrFail();
+        $relocation = CanteenRelocation::query()->firstOrFail();
 
-        // Hapus permanen lokasi lama.
         $oldLocation['floor']->forceDelete();
         $oldLocation['building']->forceDelete();
 
         $relocation->refresh();
 
-        // Relasi ID menjadi null, tetapi snapshot nama tetap tersedia.
         $this->assertNull($relocation->old_building_id);
         $this->assertNull($relocation->old_floor_id);
-
         $this->assertSame('Gedung GA', $relocation->old_building_name);
         $this->assertSame('Lantai L1', $relocation->old_floor_name);
-
-        // Lokasi baru tetap tercatat.
-        $this->assertSame(
-            $newLocation['building']->id,
-            $relocation->new_building_id
-        );
-
-        $this->assertSame(
-            $newLocation['floor']->id,
-            $relocation->new_floor_id
-        );
+        $this->assertSame($newLocation['building']->id, $relocation->new_building_id);
+        $this->assertSame($newLocation['floor']->id, $relocation->new_floor_id);
     }
 
     public function test_failed_relocation_does_not_create_history(): void
@@ -207,17 +196,15 @@ class CanteenRelocationTest extends TestCase
             'floor_id' => $oldLocation['floor']->id,
         ]);
 
-        $response = $this->actingAs($admin)
-            ->withSession([
-                'canteens.selected_canteen_id' => $canteen->id,
-            ])
-            ->put(route('canteens.update-relocation'), [
-                // Gedung baru dipasangkan dengan Lantai dari Gedung lama.
+        Livewire::actingAs($admin)
+            ->test(RelocateCanteen::class)
+            ->fillForm([
+                'canteen_id' => $canteen->id,
                 'building_id' => $newLocation['building']->id,
                 'floor_id' => $oldLocation['floor']->id,
-            ]);
-
-        $response->assertSessionHasErrors('floor_id');
+            ])
+            ->call('relocate')
+            ->assertHasFormErrors(['floor_id']);
 
         $this->assertDatabaseCount('canteen_relocations', 0);
 

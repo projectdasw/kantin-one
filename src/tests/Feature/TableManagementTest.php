@@ -2,12 +2,20 @@
 
 namespace Tests\Feature;
 
+use App\Filament\Resources\Tables\Pages\CreateTable;
+use App\Filament\Resources\Tables\Pages\ManageTables;
+use App\Filament\Resources\Tables\TableResource;
 use App\Models\Building;
 use App\Models\Canteen;
 use App\Models\Floor;
 use App\Models\Table;
 use App\Models\User;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\EditAction;
+use Filament\Actions\ForceDeleteAction;
+use Filament\Actions\RestoreAction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 class TableManagementTest extends TestCase
@@ -24,7 +32,6 @@ class TableManagementTest extends TestCase
             'role' => $role,
         ]);
 
-        // Aktifkan akun untuk kebutuhan pengujian.
         $user->is_active = true;
         $user->is_protected = false;
         $user->save();
@@ -32,6 +39,9 @@ class TableManagementTest extends TestCase
         return $user->refresh();
     }
 
+    /**
+     * @return array{canteen: Canteen, building: Building, floor: Floor}
+     */
     private function createMasterData(): array
     {
         $building = Building::create([
@@ -78,7 +88,6 @@ class TableManagementTest extends TestCase
             'is_active' => true,
         ]);
 
-        // QR token diisi langsung karena tidak termasuk $fillable.
         $table->qr_token = str_repeat('a', 64);
         $table->save();
 
@@ -90,15 +99,15 @@ class TableManagementTest extends TestCase
         $administrator = $this->createUser('administrator');
         $master = $this->createMasterData();
 
-        $this->actingAs($administrator)
-            ->post(route('tables.store'), [
+        Livewire::actingAs($administrator)
+            ->test(CreateTable::class)
+            ->fillForm([
                 'canteen_id' => $master['canteen']->id,
-                'building_id' => $master['building']->id,
-                'floor_id' => $master['floor']->id,
                 'name' => 'Meja A1',
                 'capacity' => 6,
             ])
-            ->assertRedirect(route('tables.index'));
+            ->call('create')
+            ->assertHasNoFormErrors();
 
         $table = Table::first();
 
@@ -116,15 +125,15 @@ class TableManagementTest extends TestCase
         $superAdmin = $this->createUser('super_admin');
         $master = $this->createMasterData();
 
-        $this->actingAs($superAdmin)
-            ->post(route('tables.store'), [
+        Livewire::actingAs($superAdmin)
+            ->test(CreateTable::class)
+            ->fillForm([
                 'canteen_id' => $master['canteen']->id,
-                'building_id' => $master['building']->id,
-                'floor_id' => $master['floor']->id,
                 'name' => 'Meja B1',
                 'capacity' => 4,
             ])
-            ->assertRedirect(route('tables.index'));
+            ->call('create')
+            ->assertHasNoFormErrors();
 
         $this->assertDatabaseHas('tables', [
             'canteen_id' => $master['canteen']->id,
@@ -140,8 +149,8 @@ class TableManagementTest extends TestCase
         $tenant = $this->createUser('tenant');
 
         $this->actingAs($tenant)
-            ->get(route('tables.index'))
-            ->assertRedirect(route('dashboard.tenant'));
+            ->get(TableResource::getUrl('index', panel: 'admin'))
+            ->assertForbidden();
     }
 
     public function test_administrator_can_update_table(): void
@@ -154,15 +163,13 @@ class TableManagementTest extends TestCase
         $originalTableNumber = $table->table_number;
         $originalQrToken = $table->qr_token;
 
-        $this->actingAs($administrator)
-            ->withSession([
-                'tables.selected_table_id' => $table->id,
-            ])
-            ->put(route('tables.update'), [
+        Livewire::actingAs($administrator)
+            ->test(ManageTables::class)
+            ->callTableAction(EditAction::class, $table, data: [
                 'name' => 'Meja Updated',
                 'capacity' => 8,
             ])
-            ->assertRedirect();
+            ->assertHasNoTableActionErrors();
 
         $this->assertDatabaseHas('tables', [
             'id' => $table->id,
@@ -180,10 +187,10 @@ class TableManagementTest extends TestCase
         $administrator = $this->createUser('administrator');
         $table = $this->createTable();
 
-        $this->actingAs($administrator)
-            ->post(route('tables.toggle-status'), [
-                'table_id' => $table->id,
-            ]);
+        Livewire::actingAs($administrator)
+            ->test(ManageTables::class)
+            ->callTableAction('toggleStatus', $table)
+            ->assertNotified('Meja berhasil dinonaktifkan.');
 
         $this->assertDatabaseHas('tables', [
             'id' => $table->id,
@@ -195,23 +202,24 @@ class TableManagementTest extends TestCase
     {
         $administrator = $this->createUser('administrator');
         $table = $this->createTable();
+        $table->update(['is_active' => false]);
 
-        $this->actingAs($administrator)
-            ->post(route('tables.destroy'), [
-                'table_id' => $table->id,
-            ]);
+        Livewire::actingAs($administrator)
+            ->test(ManageTables::class, ['menu' => 'inactive'])
+            ->callTableAction(DeleteAction::class, $table);
 
         $this->assertSoftDeleted('tables', [
             'id' => $table->id,
         ]);
 
-        $this->post(route('tables.restore'), [
-            'table_id' => $table->id,
-        ]);
+        Livewire::actingAs($administrator)
+            ->test(ManageTables::class, ['menu' => 'deleted'])
+            ->callTableAction(RestoreAction::class, $table);
 
         $this->assertDatabaseHas('tables', [
             'id' => $table->id,
             'deleted_at' => null,
+            'is_active' => false,
         ]);
     }
 
@@ -222,10 +230,9 @@ class TableManagementTest extends TestCase
 
         $table->delete();
 
-        $this->actingAs($administrator)
-            ->post(route('tables.force-delete'), [
-                'table_id' => $table->id,
-            ]);
+        Livewire::actingAs($administrator)
+            ->test(ManageTables::class, ['menu' => 'deleted'])
+            ->callTableAction(ForceDeleteAction::class, $table);
 
         $this->assertDatabaseMissing('tables', [
             'id' => $table->id,
@@ -248,18 +255,17 @@ class TableManagementTest extends TestCase
 
         $firstTable->qr_token = str_repeat('a', 64);
         $firstTable->save();
-
         $firstTable->delete();
 
-        $response = $this->actingAs($admin)->post(route('tables.store'), [
-            'canteen_id' => $masterData['canteen']->id,
-            'building_id' => $masterData['building']->id,
-            'floor_id' => $masterData['floor']->id,
-            'name' => 'Meja A2',
-            'capacity' => 6,
-        ]);
-
-        $response->assertRedirect(route('tables.index'));
+        Livewire::actingAs($admin)
+            ->test(CreateTable::class)
+            ->fillForm([
+                'canteen_id' => $masterData['canteen']->id,
+                'name' => 'Meja A2',
+                'capacity' => 6,
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors();
 
         $this->assertDatabaseHas('tables', [
             'canteen_id' => $masterData['canteen']->id,
@@ -282,21 +288,25 @@ class TableManagementTest extends TestCase
             'is_active' => true,
         ]);
 
-        $this->actingAs($admin)->post(route('tables.store'), [
-            'canteen_id' => $masterData['canteen']->id,
-            'building_id' => $masterData['building']->id,
-            'floor_id' => $masterData['floor']->id,
-            'name' => 'Meja A1',
-            'capacity' => 4,
-        ])->assertRedirect(route('tables.index'));
+        Livewire::actingAs($admin)
+            ->test(CreateTable::class)
+            ->fillForm([
+                'canteen_id' => $masterData['canteen']->id,
+                'name' => 'Meja A1',
+                'capacity' => 4,
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors();
 
-        $this->actingAs($admin)->post(route('tables.store'), [
-            'canteen_id' => $anotherCanteen->id,
-            'building_id' => $masterData['building']->id,
-            'floor_id' => $masterData['floor']->id,
-            'name' => 'Meja B1',
-            'capacity' => 4,
-        ])->assertRedirect(route('tables.index'));
+        Livewire::actingAs($admin)
+            ->test(CreateTable::class)
+            ->fillForm([
+                'canteen_id' => $anotherCanteen->id,
+                'name' => 'Meja B1',
+                'capacity' => 4,
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors();
 
         $this->assertDatabaseHas('tables', [
             'canteen_id' => $masterData['canteen']->id,
@@ -340,13 +350,15 @@ class TableManagementTest extends TestCase
             'floor_id' => $anotherFloor->id,
         ]);
 
-        $response = $this->actingAs($admin)->post(route('tables.store'), [
-            'canteen_id' => $masterData['canteen']->id,
-            'name' => 'Meja A1',
-            'capacity' => 4,
-        ]);
-
-        $response->assertNotFound();
+        Livewire::actingAs($admin)
+            ->test(CreateTable::class)
+            ->fillForm([
+                'canteen_id' => $masterData['canteen']->id,
+                'name' => 'Meja A1',
+                'capacity' => 4,
+            ])
+            ->call('create')
+            ->assertHasFormErrors(['canteen_id']);
 
         $this->assertDatabaseCount('tables', 0);
     }
@@ -360,15 +372,15 @@ class TableManagementTest extends TestCase
             'is_active' => false,
         ]);
 
-        $response = $this->actingAs($admin)->post(route('tables.store'), [
-            'canteen_id' => $masterData['canteen']->id,
-            'building_id' => $masterData['building']->id,
-            'floor_id' => $masterData['floor']->id,
-            'name' => 'Meja A1',
-            'capacity' => 4,
-        ]);
-
-        $response->assertNotFound();
+        Livewire::actingAs($admin)
+            ->test(CreateTable::class)
+            ->fillForm([
+                'canteen_id' => $masterData['canteen']->id,
+                'name' => 'Meja A1',
+                'capacity' => 4,
+            ])
+            ->call('create')
+            ->assertHasFormErrors(['canteen_id']);
 
         $this->assertDatabaseCount('tables', 0);
     }
@@ -382,15 +394,15 @@ class TableManagementTest extends TestCase
             'is_active' => false,
         ]);
 
-        $response = $this->actingAs($admin)->post(route('tables.store'), [
-            'canteen_id' => $masterData['canteen']->id,
-            'building_id' => $masterData['building']->id,
-            'floor_id' => $masterData['floor']->id,
-            'name' => 'Meja A1',
-            'capacity' => 4,
-        ]);
-
-        $response->assertNotFound();
+        Livewire::actingAs($admin)
+            ->test(CreateTable::class)
+            ->fillForm([
+                'canteen_id' => $masterData['canteen']->id,
+                'name' => 'Meja A1',
+                'capacity' => 4,
+            ])
+            ->call('create')
+            ->assertHasFormErrors(['canteen_id']);
 
         $this->assertDatabaseCount('tables', 0);
     }
@@ -404,15 +416,15 @@ class TableManagementTest extends TestCase
             'is_active' => false,
         ]);
 
-        $response = $this->actingAs($admin)->post(route('tables.store'), [
-            'canteen_id' => $masterData['canteen']->id,
-            'building_id' => $masterData['building']->id,
-            'floor_id' => $masterData['floor']->id,
-            'name' => 'Meja A1',
-            'capacity' => 4,
-        ]);
-
-        $response->assertNotFound();
+        Livewire::actingAs($admin)
+            ->test(CreateTable::class)
+            ->fillForm([
+                'canteen_id' => $masterData['canteen']->id,
+                'name' => 'Meja A1',
+                'capacity' => 4,
+            ])
+            ->call('create')
+            ->assertHasFormErrors(['canteen_id']);
 
         $this->assertDatabaseCount('tables', 0);
     }

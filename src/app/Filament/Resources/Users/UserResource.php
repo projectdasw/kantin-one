@@ -394,7 +394,8 @@ class UserResource extends Resource
                         }
 
                         $oldStatus = $record->is_active;
-                        $record->update(['is_active' => ! $oldStatus]);
+                        $record->is_active = ! $oldStatus;
+                        $record->save();
 
                         app(ActivityLogger::class)->log(
                             activity: 'user.status_changed',

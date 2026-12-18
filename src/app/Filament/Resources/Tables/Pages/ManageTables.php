@@ -21,19 +21,48 @@ class ManageTables extends ManageRecords
         return $this->menu === 'deleted';
     }
 
+    public function isShowingInactiveRecords(): bool
+    {
+        return $this->menu === 'inactive';
+    }
+
+    public function getTitle(): string
+    {
+        return match ($this->menu) {
+            'deleted' => 'Pemulihan meja',
+            'inactive' => 'Meja nonaktif',
+            default => 'Master meja',
+        };
+    }
+
     protected function getTableQuery(): Builder|Relation|null
     {
         $query = parent::getTableQuery();
 
-        return $this->isShowingDeletedRecords() && $query instanceof Builder
-            ? $query->onlyTrashed()
-            : $query;
+        if (! $query instanceof Builder) {
+            return $query;
+        }
+
+        if ($this->isShowingDeletedRecords()) {
+            return $query->onlyTrashed();
+        }
+
+        if ($this->isShowingInactiveRecords()) {
+            return $query->where('is_active', false);
+        }
+
+        return $query;
     }
 
     protected function getHeaderActions(): array
     {
+        if ($this->isShowingInactiveRecords() || $this->isShowingDeletedRecords()) {
+            return [];
+        }
+
         return [
-            CreateAction::make(),
+            CreateAction::make()
+                ->url(fn (): string => TableResource::getUrl('create', panel: 'admin')),
         ];
     }
 }

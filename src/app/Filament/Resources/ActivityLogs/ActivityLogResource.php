@@ -27,7 +27,7 @@ class ActivityLogResource extends Resource
     {
         return $schema
             ->components([
-                
+
             ]);
     }
 

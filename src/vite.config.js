@@ -20,19 +20,8 @@ export default defineConfig({
                 // 'resources/js/customer/products-order.js',
                 // 'resources/js/customer/tenant-order.js',
 
-                // Canteens
-                'resources/js/pages/canteens/canteens.js',
-                'resources/js/pages/canteens/restore.js',
-                'resources/js/pages/canteens/location.js',
-                'resources/js/pages/canteens/inactive.js',
-
                 // Outlets
                 'resources/js/pages/outlets/outlets.js',
-
-                // Tables
-                'resources/js/pages/tables/tables.js',
-                'resources/js/pages/tables/inactive.js',
-                'resources/js/pages/tables/trash.js',
 
                 // Products
                 'resources/js/pages/products/products.js',
