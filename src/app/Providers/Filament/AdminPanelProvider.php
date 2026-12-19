@@ -16,6 +16,7 @@ use App\Filament\Resources\Products\ProductResource;
 use App\Filament\Resources\Tables\TableResource;
 use App\Filament\Resources\Tenants\TenantResource;
 use App\Filament\Resources\Users\UserResource;
+use App\Http\Middleware\SetLocale;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -61,6 +62,9 @@ class AdminPanelProvider extends PanelProvider
                 'filament.admin.resources.canteens.index',
                 'filament.admin.resources.canteen-relocations.index',
                 'filament.admin.resources.tables.index',
+                'filament.admin.resources.tenants.index',
+                'filament.admin.resources.tenants.view',
+                'filament.admin.resources.outlets.index',
             )
                 ? new HtmlString(<<<'HTML'
                     <script>
@@ -237,6 +241,7 @@ class AdminPanelProvider extends PanelProvider
                 EncryptCookies::class,
                 AddQueuedCookiesToResponse::class,
                 StartSession::class,
+                SetLocale::class,
                 ShareErrorsFromSession::class,
                 PreventRequestForgery::class,
                 AuthenticateSession::class,
@@ -284,6 +289,7 @@ class AdminPanelProvider extends PanelProvider
             }
 
             return NavigationItem::make($label)
+                ->label(fn (): string => __($label))
                 ->icon($icon)
                 ->group($group)
                 ->url(fn (): string => $resourceClass::getUrl($page, $parameters, panel: 'admin'))
@@ -294,6 +300,7 @@ class AdminPanelProvider extends PanelProvider
 
         $userLink = function (string $label, string $page, string $menuKey, string $icon) use ($administratorOnly): NavigationItem {
             return NavigationItem::make($label)
+                ->label(fn (): string => __($label))
                 ->icon($icon)
                 ->group('Manajemen Pengguna')
                 ->url(fn (): string => UserResource::getUrl($page, ['menu' => $menuKey], panel: 'admin'))
@@ -304,6 +311,7 @@ class AdminPanelProvider extends PanelProvider
 
         $parent = function (string $label, string $icon, string $group, array $children) use ($administratorOnly): NavigationItem {
             return NavigationItem::make($label)
+                ->label(fn (): string => __($label))
                 ->icon($icon)
                 ->group($group)
                 ->childItems($children)
@@ -318,6 +326,7 @@ class AdminPanelProvider extends PanelProvider
 
         $placeholder = function (string $label, string $icon, string $group) use ($administratorOnly): NavigationItem {
             return NavigationItem::make($label)
+                ->label(fn (): string => __($label))
                 ->icon($icon)
                 ->group($group)
                 ->url('#')
@@ -335,6 +344,7 @@ class AdminPanelProvider extends PanelProvider
                 ->parentItem('Gedung/Lahan')
                 ->visible(fn (): bool => auth()->user()?->isSuperAdmin() ?? false),
             NavigationItem::make('Pemulihan Lantai')
+                ->label(fn (): string => __('Pemulihan Lantai'))
                 ->icon('heroicon-o-arrow-uturn-left')
                 ->group('Manajemen Kantin Utama')
                 ->parentItem('Gedung/Lahan')
@@ -344,6 +354,7 @@ class AdminPanelProvider extends PanelProvider
             $parent('Kantin', 'heroicon-o-building-storefront', 'Manajemen Kantin Utama', [
                 $link('Master Kantin', 'canteens.index', 'heroicon-o-list-bullet', 'Manajemen Kantin Utama', ['canteens.index', 'canteens.show', 'canteens.edit']),
                 NavigationItem::make('Relokasi Kantin')
+                    ->label(fn (): string => __('Relokasi Kantin'))
                     ->icon('heroicon-o-map-pin')
                     ->group('Manajemen Kantin Utama')
                     ->url(fn (): string => CanteenResource::getUrl('relocation', panel: 'admin'))
@@ -357,6 +368,7 @@ class AdminPanelProvider extends PanelProvider
             $parent('Meja', 'heroicon-o-table-cells', 'Manajemen Kantin Utama', [
                 $link('Master Meja', 'tables.index', 'heroicon-o-list-bullet', 'Manajemen Kantin Utama', ['tables.index', 'tables.show', 'tables.edit']),
                 NavigationItem::make('Relokasi Meja')
+                    ->label(fn (): string => __('Relokasi Meja'))
                     ->icon('heroicon-o-map-pin')
                     ->group('Manajemen Kantin Utama')
                     ->url(fn (): string => TableResource::getUrl('relocation', panel: 'admin'))
@@ -370,12 +382,14 @@ class AdminPanelProvider extends PanelProvider
             $link('Master Tenant', 'tenants.index', 'heroicon-o-list-bullet', 'Manajemen Tenant', ['tenants.index', 'tenants.show', 'tenants.edit']),
             $link('Tambah Tenant', 'tenants.create', 'heroicon-o-plus', 'Manajemen Tenant', ['tenants.create']),
             $link('Tenant Nonaktif', 'tenants.inactive', 'heroicon-o-no-symbol', 'Manajemen Tenant', ['tenants.inactive']),
-            $link('Pemulihan Tenant', 'tenants.trash', 'heroicon-o-arrow-uturn-left', 'Manajemen Tenant', ['tenants.trash']),
+            $link('Pemulihan Tenant', 'tenants.trash', 'heroicon-o-arrow-uturn-left', 'Manajemen Tenant', ['tenants.trash'])
+                ->visible(fn (): bool => auth()->user()?->isSuperAdmin() ?? false),
 
             $link('Master Outlet', 'outlets.index', 'heroicon-o-list-bullet', 'Manajemen Outlet', ['outlets.index', 'outlets.show', 'outlets.edit']),
             $link('Tambah Outlet', 'outlets.create', 'heroicon-o-plus', 'Manajemen Outlet', ['outlets.create']),
             $link('Outlet Nonaktif', 'outlets.inactive', 'heroicon-o-no-symbol', 'Manajemen Outlet', ['outlets.inactive']),
-            $link('Pemulihan Outlet', 'outlets.trash', 'heroicon-o-arrow-uturn-left', 'Manajemen Outlet', ['outlets.trash']),
+            $link('Pemulihan Outlet', 'outlets.trash', 'heroicon-o-arrow-uturn-left', 'Manajemen Outlet', ['outlets.trash'])
+                ->visible(fn (): bool => auth()->user()?->isSuperAdmin() ?? false),
 
             $parent('Menu', 'heroicon-o-cube', 'Manajemen Produk', [
                 $link('Master Menu', 'products.index', 'heroicon-o-list-bullet', 'Manajemen Produk', ['products.index', 'products.show', 'products.edit']),

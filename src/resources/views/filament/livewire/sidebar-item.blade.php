@@ -4,6 +4,7 @@
     $isActive = $item->isActive() || $item->hasActiveChildItems();
     $itemId = 'kantin-nav-' . \Illuminate\Support\Str::slug($item->getKey()) . '-' . $path;
     $itemIcon = $item->getActiveIcon() && $item->isActive() ? $item->getActiveIcon() : $item->getIcon();
+    $itemLabel = __($item->getLabel());
 @endphp
 
 @if ($hasChildren)
@@ -14,13 +15,13 @@
             x-bind:aria-expanded="open.toString()"
             aria-controls="{{ $itemId }}"
             x-on:click="open = ! open"
-            aria-label="{{ $item->getLabel() }}"
-            data-tooltip="{{ $item->getLabel() }}"
+            aria-label="{{ $itemLabel }}"
+            data-tooltip="{{ $itemLabel }}"
         >
             @if ($itemIcon)
                 <x-filament::icon :icon="$itemIcon" class="kantin-filament-nav-icon" />
             @endif
-            <span class="kantin-filament-nav-label">{{ $item->getLabel() }}</span>
+            <span class="kantin-filament-nav-label">{{ $itemLabel }}</span>
             @if ($badge = $item->getBadge())
                 <span class="kantin-filament-nav-badge">{{ $badge }}</span>
             @endif
@@ -43,13 +44,13 @@
         @if ($item->isActive()) aria-current="page" @endif
         @if ($item->shouldOpenUrlInNewTab()) target="_blank" rel="noopener noreferrer" @endif
         class="kantin-filament-nav-link {{ $item->isActive() ? 'is-active' : '' }} {{ $depth > 0 ? 'is-nested' : '' }}"
-        aria-label="{{ $item->getLabel() }}"
-        data-tooltip="{{ $item->getLabel() }}"
+        aria-label="{{ $itemLabel }}"
+        data-tooltip="{{ $itemLabel }}"
     >
         @if ($itemIcon)
             <x-filament::icon :icon="$itemIcon" class="kantin-filament-nav-icon" />
         @endif
-        <span class="kantin-filament-nav-label">{{ $item->getLabel() }}</span>
+        <span class="kantin-filament-nav-label">{{ $itemLabel }}</span>
         @if ($badge = $item->getBadge())
             <span class="kantin-filament-nav-badge">{{ $badge }}</span>
         @endif

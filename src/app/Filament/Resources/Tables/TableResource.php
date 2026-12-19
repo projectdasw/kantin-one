@@ -42,18 +42,24 @@ class TableResource extends Resource
 
     protected static bool $shouldRegisterNavigation = false;
 
-    protected static ?string $modelLabel = 'meja';
-
-    protected static ?string $pluralModelLabel = 'meja';
-
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedTableCells;
+
+    public static function getModelLabel(): string
+    {
+        return __('meja');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('meja');
+    }
 
     public static function form(Schema $schema): Schema
     {
         return $schema
             ->components([
                 Select::make('canteen_id')
-                    ->label('Kantin')
+                    ->label(__('Kantin'))
                     ->options(fn (): array => Canteen::query()
                         ->where('is_active', true)
                         ->whereHas('building', fn (Builder $query): Builder => $query->where('is_active', true))
@@ -85,21 +91,24 @@ class TableResource extends Resource
                         $building = $canteen->building?->name ?? '—';
                         $floor = $canteen->floor?->name ?? '—';
 
-                        return "Lokasi otomatis: {$building} — {$floor}";
+                        return __('Lokasi otomatis: :building — :floor', [
+                            'building' => $building,
+                            'floor' => $floor,
+                        ]);
                     })
                     ->hiddenOn('edit')
                     ->dehydrated(fn (string $operation): bool => $operation === 'create'),
                 TextInput::make('table_number')
-                    ->label('Nomor meja')
+                    ->label(__('Nomor meja'))
                     ->disabled()
                     ->dehydrated(false)
                     ->hiddenOn('create'),
                 TextInput::make('name')
-                    ->label('Nama/label meja')
+                    ->label(__('Nama/label meja'))
                     ->required()
                     ->maxLength(100),
                 TextInput::make('capacity')
-                    ->label('Kapasitas')
+                    ->label(__('Kapasitas'))
                     ->numeric()
                     ->minValue(1)
                     ->maxValue(32767)
@@ -114,66 +123,66 @@ class TableResource extends Resource
             ->columns(['default' => 1, 'lg' => 3])
             ->components([
                 Group::make([
-                    Section::make('Informasi meja')
+                    Section::make(__('Informasi meja'))
                         ->schema([
                             TextEntry::make('table_number')
-                                ->label('Nomor meja')
+                                ->label(__('Nomor meja'))
                                 ->badge()
                                 ->color('info'),
                             TextEntry::make('is_active')
-                                ->label('Status')
+                                ->label(__('Status'))
                                 ->badge()
-                                ->formatStateUsing(fn (?bool $state): string => $state ? 'Aktif' : 'Nonaktif')
+                                ->formatStateUsing(fn (?bool $state): string => $state ? __('Aktif') : __('Nonaktif'))
                                 ->color(fn (?bool $state): string => $state ? 'success' : 'gray'),
                             TextEntry::make('name')
-                                ->label('Nama meja'),
+                                ->label(__('Nama meja')),
                             TextEntry::make('capacity')
-                                ->label('Kapasitas')
+                                ->label(__('Kapasitas'))
                                 ->badge()
                                 ->color('info')
-                                ->suffix(' orang'),
+                                ->suffix(' '.__('orang')),
                         ])
                         ->columns(2),
-                    Section::make('Lokasi')
+                    Section::make(__('Lokasi'))
                         ->schema([
                             TextEntry::make('canteen_name')
-                                ->label('Kantin')
+                                ->label(__('Kantin'))
                                 ->state(function (Table1 $record): string {
                                     $canteen = $record->canteen;
                                     $label = $canteen?->name ?? '—';
 
                                     if ($canteen?->trashed()) {
-                                        $label .= ' (terhapus)';
+                                        $label .= ' ('.__('terhapus').')';
                                     } elseif ($canteen && ! $canteen->is_active) {
-                                        $label .= ' (nonaktif)';
+                                        $label .= ' ('.__('nonaktif').')';
                                     }
 
                                     return $label;
                                 }),
                             TextEntry::make('building_name')
-                                ->label('Gedung/lahan')
+                                ->label(__('Gedung/lahan'))
                                 ->state(function (Table1 $record): string {
                                     $building = $record->floor?->building;
                                     $label = $building?->name ?? '—';
 
                                     if ($building?->trashed()) {
-                                        $label .= ' (terhapus)';
+                                        $label .= ' ('.__('terhapus').')';
                                     } elseif ($building && ! $building->is_active) {
-                                        $label .= ' (nonaktif)';
+                                        $label .= ' ('.__('nonaktif').')';
                                     }
 
                                     return $label;
                                 }),
                             TextEntry::make('floor_name')
-                                ->label('Lantai')
+                                ->label(__('Lantai'))
                                 ->state(function (Table1 $record): string {
                                     $floor = $record->floor;
                                     $label = $floor?->name ?? '—';
 
                                     if ($floor?->trashed()) {
-                                        $label .= ' (terhapus)';
+                                        $label .= ' ('.__('terhapus').')';
                                     } elseif ($floor && ! $floor->is_active) {
-                                        $label .= ' (nonaktif)';
+                                        $label .= ' ('.__('nonaktif').')';
                                     }
 
                                     return $label;
@@ -190,18 +199,18 @@ class TableResource extends Resource
                             ->columnSpanFull(),
                     ])
                     ->columnSpan(['default' => 1, 'lg' => 1]),
-                Section::make('Riwayat')
+                Section::make(__('Riwayat'))
                     ->schema([
                         TextEntry::make('created_at')
-                            ->label('Dibuat')
+                            ->label(__('Dibuat'))
                             ->dateTime('d M Y H:i')
                             ->placeholder('—'),
                         TextEntry::make('updated_at')
-                            ->label('Terakhir diperbarui')
+                            ->label(__('Terakhir diperbarui'))
                             ->dateTime('d M Y H:i')
                             ->placeholder('—'),
                         TextEntry::make('deleted_at')
-                            ->label('Dihapus')
+                            ->label(__('Dihapus'))
                             ->dateTime('d M Y H:i')
                             ->visible(fn (Table1 $record): bool => $record->trashed()),
                     ])
@@ -221,23 +230,23 @@ class TableResource extends Resource
 
         $filters = [
             SelectFilter::make('canteen_id')
-                ->label('Kantin')
+                ->label(__('Kantin'))
                 ->relationship('canteen', 'name')
                 ->searchable(),
         ];
 
         if ($isMasterMenu) {
             $filters[] = SelectFilter::make('is_active')
-                ->label('Status')
-                ->options([1 => 'Aktif', 0 => 'Nonaktif']);
+                ->label(__('Status'))
+                ->options([1 => __('Aktif'), 0 => __('Nonaktif')]);
         }
 
         return $table
             ->columns([
-                TextColumn::make('table_number')->label('Nomor')->searchable()->sortable(),
-                TextColumn::make('name')->label('Nama meja')->searchable()->sortable(),
+                TextColumn::make('table_number')->label(__('Nomor'))->searchable()->sortable(),
+                TextColumn::make('name')->label(__('Nama meja'))->searchable()->sortable(),
                 TextColumn::make('canteen.name')
-                    ->label('Kantin')
+                    ->label(__('Kantin'))
                     ->placeholder('—')
                     ->description(function (Table1 $record): ?string {
                         if (! $record->canteen) {
@@ -245,11 +254,11 @@ class TableResource extends Resource
                         }
 
                         if ($record->canteen->trashed()) {
-                            return 'Tidak dapat digunakan (terhapus)';
+                            return __('Tidak dapat digunakan (terhapus)');
                         }
 
                         if (! $record->canteen->is_active) {
-                            return 'Nonaktif';
+                            return __('Nonaktif');
                         }
 
                         return null;
@@ -257,7 +266,7 @@ class TableResource extends Resource
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('floor.name')
-                    ->label('Lantai')
+                    ->label(__('Lantai'))
                     ->placeholder('—')
                     ->description(function (Table1 $record): ?string {
                         if (! $record->floor) {
@@ -265,19 +274,19 @@ class TableResource extends Resource
                         }
 
                         if ($record->floor->trashed()) {
-                            return 'Tidak dapat digunakan (terhapus)';
+                            return __('Tidak dapat digunakan (terhapus)');
                         }
 
                         if (! $record->floor->is_active) {
-                            return 'Nonaktif';
+                            return __('Nonaktif');
                         }
 
                         return null;
                     })
                     ->searchable(),
-                TextColumn::make('capacity')->label('Kapasitas')->badge()->color('info')->sortable(),
-                IconColumn::make('is_active')->label('Aktif')->boolean(),
-                TextColumn::make('deleted_at')->label('Dihapus')->dateTime('d M Y H:i')->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('capacity')->label(__('Kapasitas'))->badge()->color('info')->sortable(),
+                IconColumn::make('is_active')->label(__('Aktif'))->boolean(),
+                TextColumn::make('deleted_at')->label(__('Dihapus'))->dateTime('d M Y H:i')->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters($filters)
             ->filtersLayout(FiltersLayout::AboveContent)
@@ -286,28 +295,28 @@ class TableResource extends Resource
             ->deferFilters(false)
             ->recordActions([
                 ViewAction::make()
-                    ->label('Detail')
+                    ->label(__('Detail'))
                     ->iconButton()
                     ->icon(Heroicon::OutlinedEye)
-                    ->tooltip('Lihat detail meja')
-                    ->extraAttributes(['class' => 'btn btn-sm btn-outline-primary users-action-button', 'title' => 'Lihat detail meja', 'data-bs-toggle' => 'tooltip', 'data-bs-title' => 'Lihat detail meja'], merge: true)
+                    ->tooltip(__('Lihat detail meja'))
+                    ->extraAttributes(['class' => 'btn btn-sm btn-outline-primary users-action-button', 'title' => __('Lihat detail meja'), 'data-bs-toggle' => 'tooltip', 'data-bs-title' => __('Lihat detail meja')], merge: true)
                     ->visible(fn (Table1 $record): bool => ! $showingInactiveRecords && ! $showingDeletedRecords && ! $record->trashed() && $record->is_active),
                 EditAction::make()
-                    ->label('Edit')
+                    ->label(__('Edit'))
                     ->iconButton()
                     ->icon(Heroicon::OutlinedPencilSquare)
-                    ->tooltip('Edit meja')
-                    ->extraAttributes(['class' => 'btn btn-sm btn-warning users-action-button', 'title' => 'Edit meja', 'data-bs-toggle' => 'tooltip', 'data-bs-title' => 'Edit meja'], merge: true)
+                    ->tooltip(__('Edit meja'))
+                    ->extraAttributes(['class' => 'btn btn-sm btn-warning users-action-button', 'title' => __('Edit meja'), 'data-bs-toggle' => 'tooltip', 'data-bs-title' => __('Edit meja')], merge: true)
                     ->visible(fn (Table1 $record): bool => ! $record->trashed() && $record->is_active),
                 Action::make('toggleStatus')
-                    ->label(fn (Table1 $record): string => $record->is_active ? 'Nonaktifkan' : 'Aktifkan')
+                    ->label(fn (Table1 $record): string => $record->is_active ? __('Nonaktifkan') : __('Aktifkan'))
                     ->iconButton()
-                    ->tooltip(fn (Table1 $record): string => $record->is_active ? 'Nonaktifkan meja' : 'Aktifkan meja')
+                    ->tooltip(fn (Table1 $record): string => $record->is_active ? __('Nonaktifkan meja') : __('Aktifkan meja'))
                     ->extraAttributes(fn (Table1 $record): array => [
                         'class' => 'btn btn-sm '.($record->is_active ? 'btn-danger' : 'btn-success').' users-action-button',
                         'data-bs-toggle' => 'tooltip',
-                        'data-bs-title' => $record->is_active ? 'Nonaktifkan meja' : 'Aktifkan meja',
-                        'title' => $record->is_active ? 'Nonaktifkan meja' : 'Aktifkan meja',
+                        'data-bs-title' => $record->is_active ? __('Nonaktifkan meja') : __('Aktifkan meja'),
+                        'title' => $record->is_active ? __('Nonaktifkan meja') : __('Aktifkan meja'),
                     ], merge: true)
                     ->icon(fn (Table1 $record): Heroicon => $record->is_active ? Heroicon::OutlinedNoSymbol : Heroicon::OutlinedCheckCircle)
                     ->color(fn (Table1 $record): string => $record->is_active ? 'danger' : 'success')
@@ -327,8 +336,8 @@ class TableResource extends Resource
 
                             if (! $canteenIsAvailable || ! $floorIsAvailable) {
                                 Notification::make()
-                                    ->title('Gagal mengaktifkan meja')
-                                    ->body('Meja tidak dapat diaktifkan karena Kantin, Gedung, atau Lantai tidak aktif atau sudah dihapus.')
+                                    ->title(__('Gagal mengaktifkan meja'))
+                                    ->body(__('Meja tidak dapat diaktifkan karena Kantin, Gedung, atau Lantai tidak aktif atau sudah dihapus.'))
                                     ->danger()
                                     ->send();
 
@@ -341,51 +350,51 @@ class TableResource extends Resource
 
                         Notification::make()
                             ->title($nextStatus
-                                ? 'Meja berhasil diaktifkan kembali.'
-                                : 'Meja berhasil dinonaktifkan.')
+                                ? __('Meja berhasil diaktifkan kembali.')
+                                : __('Meja berhasil dinonaktifkan.'))
                             ->success()
                             ->send();
                     })
                     ->visible(fn (Table1 $record): bool => ! $record->trashed() && ($record->is_active || ! $isMasterMenu)),
                 DeleteAction::make()
-                    ->label('Hapus')
+                    ->label(__('Hapus'))
                     ->iconButton()
                     ->icon(Heroicon::OutlinedTrash)
-                    ->tooltip('Hapus meja')
-                    ->extraAttributes(['class' => 'btn btn-sm btn-danger users-action-button', 'title' => 'Hapus meja', 'data-bs-toggle' => 'tooltip', 'data-bs-title' => 'Hapus meja'], merge: true)
-                    ->successNotificationTitle('Meja berhasil dihapus dan dipindahkan ke pemulihan.')
+                    ->tooltip(__('Hapus meja'))
+                    ->extraAttributes(['class' => 'btn btn-sm btn-danger users-action-button', 'title' => __('Hapus meja'), 'data-bs-toggle' => 'tooltip', 'data-bs-title' => __('Hapus meja')], merge: true)
+                    ->successNotificationTitle(__('Meja berhasil dihapus dan dipindahkan ke pemulihan.'))
                     ->visible(fn (Table1 $record): bool => ! $isMasterMenu && ! $record->trashed() && ! $record->is_active),
                 Action::make('inactiveBadge')
-                    ->label('Nonaktif')
+                    ->label(__('Nonaktif'))
                     ->badge()
                     ->color('gray')
                     ->disabled()
                     ->extraAttributes(['style' => 'pointer-events: none; cursor: default; opacity: 1;'])
                     ->visible(fn (Table1 $record): bool => $isMasterMenu && ! $record->trashed() && ! $record->is_active),
                 RestoreAction::make()
-                    ->label('Pulihkan')
+                    ->label(__('Pulihkan'))
                     ->iconButton()
                     ->icon(Heroicon::OutlinedArrowUturnLeft)
-                    ->tooltip('Pulihkan meja')
-                    ->extraAttributes(['class' => 'btn btn-sm btn-success users-action-button', 'title' => 'Pulihkan meja', 'data-bs-toggle' => 'tooltip', 'data-bs-title' => 'Pulihkan meja'], merge: true)
-                    ->successNotificationTitle('Meja berhasil dipulihkan dalam status nonaktif.')
+                    ->tooltip(__('Pulihkan meja'))
+                    ->extraAttributes(['class' => 'btn btn-sm btn-success users-action-button', 'title' => __('Pulihkan meja'), 'data-bs-toggle' => 'tooltip', 'data-bs-title' => __('Pulihkan meja')], merge: true)
+                    ->successNotificationTitle(__('Meja berhasil dipulihkan dalam status nonaktif.'))
                     ->visible(fn (Table1 $record): bool => $record->trashed())
                     ->action(function (Table1 $record): void {
                         $record->is_active = false;
                         $record->restore();
                     }),
                 ForceDeleteAction::make()
-                    ->label('Hapus permanen')
+                    ->label(__('Hapus permanen'))
                     ->iconButton()
                     ->icon(Heroicon::OutlinedXMark)
-                    ->tooltip('Hapus permanen')
-                    ->extraAttributes(['class' => 'btn btn-sm btn-danger users-action-button', 'title' => 'Hapus permanen', 'data-bs-toggle' => 'tooltip', 'data-bs-title' => 'Hapus permanen'], merge: true)
+                    ->tooltip(__('Hapus permanen'))
+                    ->extraAttributes(['class' => 'btn btn-sm btn-danger users-action-button', 'title' => __('Hapus permanen'), 'data-bs-toggle' => 'tooltip', 'data-bs-title' => __('Hapus permanen')], merge: true)
                     ->visible(fn (Table1 $record): bool => $record->trashed() && ! Order::where('table_id', $record->id)->exists())
                     ->action(function (Table1 $record): void {
                         if (Order::where('table_id', $record->id)->exists()) {
                             Notification::make()
-                                ->title('Gagal menghapus permanen')
-                                ->body('Meja tidak dapat dihapus permanen karena sudah memiliki riwayat pesanan.')
+                                ->title(__('Gagal menghapus permanen'))
+                                ->body(__('Meja tidak dapat dihapus permanen karena sudah memiliki riwayat pesanan.'))
                                 ->danger()
                                 ->send();
 
@@ -395,7 +404,7 @@ class TableResource extends Resource
                         $record->forceDelete();
 
                         Notification::make()
-                            ->title('Meja berhasil dihapus permanen.')
+                            ->title(__('Meja berhasil dihapus permanen.'))
                             ->success()
                             ->send();
                     }),

@@ -15,16 +15,26 @@ use Filament\Tables\Enums\FiltersLayout;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 
 class FloorsRelationManager extends RelationManager
 {
     protected static string $relationship = 'floors';
 
-    protected static ?string $title = 'Daftar lantai';
+    public static function getTitle(Model $ownerRecord, string $pageClass): string
+    {
+        return __('Daftar lantai');
+    }
 
-    protected static ?string $modelLabel = 'lantai';
+    public static function getModelLabel(): string
+    {
+        return __('lantai');
+    }
 
-    protected static ?string $pluralModelLabel = 'lantai';
+    public static function getPluralModelLabel(): string
+    {
+        return __('lantai');
+    }
 
     public function isReadOnly(): bool
     {
@@ -36,17 +46,17 @@ class FloorsRelationManager extends RelationManager
         return $schema
             ->components([
                 TextInput::make('code')
-                    ->label('Kode lantai')
+                    ->label(__('Kode lantai'))
                     ->required()
                     ->maxLength(30)
                     ->disabled(fn (string $operation): bool => $operation === 'edit')
                     ->dehydrated(),
                 TextInput::make('name')
-                    ->label('Nama lantai')
+                    ->label(__('Nama lantai'))
                     ->required()
                     ->maxLength(255),
                 Textarea::make('description')
-                    ->label('Deskripsi')
+                    ->label(__('Deskripsi'))
                     ->rows(3)
                     ->columnSpanFull(),
             ]);
@@ -59,69 +69,69 @@ class FloorsRelationManager extends RelationManager
             ->modifyQueryUsing(fn (Builder $query): Builder => $query->withCount('tables'))
             ->columns([
                 TextColumn::make('code')
-                    ->label('Kode lantai')
+                    ->label(__('Kode lantai'))
                     ->badge()
                     ->color('gray')
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('name')
-                    ->label('Nama lantai')
+                    ->label(__('Nama lantai'))
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('description')
-                    ->label('Deskripsi')
+                    ->label(__('Deskripsi'))
                     ->placeholder('—')
                     ->limit(50)
                     ->toggleable(),
                 IconColumn::make('is_active')
-                    ->label('Aktif')
+                    ->label(__('Aktif'))
                     ->boolean(),
                 TextColumn::make('created_at')
-                    ->label('Dibuat')
+                    ->label(__('Dibuat'))
                     ->dateTime('d M Y')
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('status_indicator')
-                    ->label('Aksi')
+                    ->label(__('Aksi'))
                     ->badge()
                     ->state(function (Floor $record): array {
                         if ($record->trashed()) {
-                            return ['Dihapus'];
+                            return [__('Dihapus')];
                         }
 
                         if (! (bool) $this->getOwnerRecord()->is_active) {
-                            return ['Nonaktif', 'Gedung nonaktif'];
+                            return [__('Nonaktif'), __('Gedung nonaktif')];
                         }
 
                         if (! $record->is_active) {
-                            return ['Nonaktif'];
+                            return [__('Nonaktif')];
                         }
 
                         return $record->tables_count > 0
-                            ? ['Aktif', 'Digunakan']
-                            : ['Aktif', 'Belum digunakan'];
+                            ? [__('Aktif'), __('Digunakan')]
+                            : [__('Aktif'), __('Belum digunakan')];
                     })
                     ->color(fn (string $state): string => match ($state) {
-                        'Aktif' => 'success',
-                        'Digunakan' => 'info',
-                        'Belum digunakan', 'Gedung nonaktif' => 'warning',
-                        'Dihapus' => 'danger',
+                        __('Aktif') => 'success',
+                        __('Digunakan') => 'info',
+                        __('Belum digunakan'), __('Gedung nonaktif') => 'warning',
+                        __('Dihapus') => 'danger',
                         default => 'gray',
                     }),
             ])
             ->filters([
                 SelectFilter::make('is_active')
-                    ->label('Status')
+                    ->label(__('Status'))
                     ->options([
-                        1 => 'Aktif',
-                        0 => 'Nonaktif',
+                        1 => __('Aktif'),
+                        0 => __('Nonaktif'),
                     ]),
             ])
             ->filtersLayout(FiltersLayout::AboveContent)
             ->deferFilters(false)
             ->headerActions([
                 CreateAction::make()
-                    ->label('Tambah lantai')
+                    ->label(__('Tambah lantai'))
                     ->icon(Heroicon::OutlinedPlus)
                     ->visible(fn (): bool => ! $this->getOwnerRecord()->trashed() && (bool) $this->getOwnerRecord()->is_active)
                     ->mutateDataUsing(function (array $data): array {

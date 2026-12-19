@@ -29,6 +29,15 @@ class ManageBuildings extends ManageRecords
         return $this->menu === 'inactive';
     }
 
+    public function getTitle(): string
+    {
+        return match ($this->menu) {
+            'deleted' => __('Pemulihan Gedung/Lahan'),
+            'inactive' => __('Gedung/Lahan Nonaktif'),
+            default => __('Master Gedung/Lahan'),
+        };
+    }
+
     protected function getTableQuery(): Builder|Relation|null
     {
         $query = parent::getTableQuery();

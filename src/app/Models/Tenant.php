@@ -24,6 +24,21 @@ class Tenant extends Model
         ];
     }
 
+    public static function generateCode(): string
+    {
+        do {
+            $code = 'TN-'.str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+        } while (static::withTrashed()->where('code', $code)->exists());
+
+        return $code;
+    }
+
+    public function hasRelatedRecords(): bool
+    {
+        return User::withTrashed()->where('tenant_id', $this->id)->exists()
+            || Outlet::withTrashed()->where('tenant_id', $this->id)->exists();
+    }
+
     /**
      * Seluruh pengguna yang terhubung dengan tenant.
      */

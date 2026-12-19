@@ -26,10 +26,13 @@ class RelocateTable extends Page
 {
     protected static string $resource = TableResource::class;
 
-    protected static ?string $title = 'Relokasi Meja';
-
     /** @var array<string, mixed>|null */
     public ?array $data = [];
+
+    public function getTitle(): string
+    {
+        return __('Relokasi Meja');
+    }
 
     public function mount(): void
     {
@@ -49,7 +52,7 @@ class RelocateTable extends Page
             ->statePath('data')
             ->components([
                 Select::make('table_id')
-                    ->label('Meja')
+                    ->label(__('Meja'))
                     ->options(fn (): array => Table::query()
                         ->with('canteen')
                         ->where('is_active', true)
@@ -85,11 +88,15 @@ class RelocateTable extends Page
                         $building = $table->floor?->building?->name ?? '—';
                         $floor = $table->floor?->name ?? '—';
 
-                        return "Lokasi saat ini: {$canteen} ({$building} — {$floor})";
+                        return __('Lokasi saat ini: :canteen (:building — :floor)', [
+                            'canteen' => $canteen,
+                            'building' => $building,
+                            'floor' => $floor,
+                        ]);
                     })
                     ->afterStateUpdated(fn (Set $set): mixed => $set('canteen_id', null)),
                 Select::make('canteen_id')
-                    ->label('Kantin tujuan')
+                    ->label(__('Kantin tujuan'))
                     ->options(fn (): array => Canteen::query()
                         ->where('is_active', true)
                         ->whereHas('building', fn (Builder $query): Builder => $query->where('is_active', true))
@@ -122,7 +129,10 @@ class RelocateTable extends Page
                         $building = $canteen->building?->name ?? '—';
                         $floor = $canteen->floor?->name ?? '—';
 
-                        return "Lokasi tujuan otomatis: {$building} — {$floor}";
+                        return __('Lokasi tujuan otomatis: :building — :floor', [
+                            'building' => $building,
+                            'floor' => $floor,
+                        ]);
                     }),
             ]);
     }
@@ -137,11 +147,11 @@ class RelocateTable extends Page
                     ->footer([
                         Actions::make([
                             Action::make('relocate')
-                                ->label('Relokasi Meja')
+                                ->label(__('Relokasi Meja'))
                                 ->icon(Heroicon::OutlinedMapPin)
                                 ->submit('relocate'),
                             Action::make('cancel')
-                                ->label('Batal')
+                                ->label(__('Batal'))
                                 ->color('gray')
                                 ->url(TableResource::getUrl('index', ['menu' => 'master'], panel: 'admin')),
                         ])
@@ -155,7 +165,7 @@ class RelocateTable extends Page
     {
         return [
             Action::make('back')
-                ->label('Kembali ke Master Meja')
+                ->label(__('Kembali ke Master Meja'))
                 ->icon(Heroicon::OutlinedArrowLeft)
                 ->color('gray')
                 ->url(fn (): string => TableResource::getUrl('index', ['menu' => 'master'], panel: 'admin')),
@@ -174,8 +184,8 @@ class RelocateTable extends Page
 
         if ($table->canteen_id === $data['canteen_id']) {
             Notification::make()
-                ->title('Relokasi dibatalkan')
-                ->body('Kantin tujuan sama dengan kantin meja saat ini.')
+                ->title(__('Relokasi dibatalkan'))
+                ->body(__('Kantin tujuan sama dengan kantin meja saat ini.'))
                 ->danger()
                 ->send();
 
@@ -193,7 +203,7 @@ class RelocateTable extends Page
 
             if (! $targetCanteen) {
                 throw ValidationException::withMessages([
-                    'data.canteen_id' => 'Kantin tujuan tidak aktif atau sudah dihapus.',
+                    'data.canteen_id' => __('Kantin tujuan tidak aktif atau sudah dihapus.'),
                 ]);
             }
 
@@ -204,7 +214,7 @@ class RelocateTable extends Page
 
             if (! $building) {
                 throw ValidationException::withMessages([
-                    'data.canteen_id' => 'Gedung/lahan kantin tujuan tidak aktif atau sudah dihapus.',
+                    'data.canteen_id' => __('Gedung/lahan kantin tujuan tidak aktif atau sudah dihapus.'),
                 ]);
             }
 
@@ -216,7 +226,7 @@ class RelocateTable extends Page
 
             if (! $floor) {
                 throw ValidationException::withMessages([
-                    'data.canteen_id' => 'Lantai kantin tujuan tidak valid, tidak aktif, atau sudah dihapus.',
+                    'data.canteen_id' => __('Lantai kantin tujuan tidak valid, tidak aktif, atau sudah dihapus.'),
                 ]);
             }
 
@@ -254,11 +264,14 @@ class RelocateTable extends Page
         $this->form->fill();
 
         $body = $newNumber !== $oldNumber
-            ? "Nomor meja disesuaikan dari {$oldNumber} menjadi {$newNumber} agar tetap unik di kantin tujuan."
+            ? __('Nomor meja disesuaikan dari :old menjadi :new agar tetap unik di kantin tujuan.', [
+                'old' => $oldNumber,
+                'new' => $newNumber,
+            ])
             : null;
 
         $notification = Notification::make()
-            ->title('Meja berhasil direlokasi.')
+            ->title(__('Meja berhasil direlokasi.'))
             ->success();
 
         if ($body) {

@@ -21,13 +21,13 @@ class Login extends BaseLogin
     protected function getEmailFormComponent(): Component
     {
         return TextInput::make('login')
-            ->label('Email atau Username')
+            ->label(__('Email atau Username'))
             ->required()
             ->string()
             ->autocomplete('off')
             ->autofocus()
             ->validationMessages([
-                'required' => 'Masukkan Email atau Username Anda',
+                'required' => __('Masukkan Email atau Username Anda'),
             ]);
     }
 
@@ -36,9 +36,9 @@ class Login extends BaseLogin
         $forgotPasswordUrl = filament()->getRequestPasswordResetUrl();
 
         return TextInput::make('password')
-            ->label('Password')
+            ->label(__('Password'))
             ->hint(filament()->hasPasswordReset() && $forgotPasswordUrl
-                ? new HtmlString('<a href="'.e($forgotPasswordUrl).'">Lupa Password?</a>')
+                ? new HtmlString('<a href="'.e($forgotPasswordUrl).'">'.e(__('Lupa Password?')).'</a>')
                 : null)
             ->password()
             ->revealable()
@@ -46,20 +46,20 @@ class Login extends BaseLogin
             ->required()
             ->string()
             ->validationMessages([
-                'required' => 'Masukkan Password Anda',
+                'required' => __('Masukkan Password Anda'),
             ]);
     }
 
     protected function getRememberFormComponent(): Component
     {
         return Checkbox::make('remember')
-            ->label('Ingat saya')
+            ->label(__('Ingat saya'))
             ->extraInputAttributes(['autocomplete' => 'off']);
     }
 
     protected function getAuthenticateFormAction(): Action
     {
-        return parent::getAuthenticateFormAction()->label('Masuk');
+        return parent::getAuthenticateFormAction()->label(__('Masuk'));
     }
 
     protected function getCredentialsFromFormData(#[\SensitiveParameter] array $data): array
@@ -85,12 +85,12 @@ class Login extends BaseLogin
     {
         if (! $this->findUserForLogin($this->data['login'] ?? '')) {
             throw ValidationException::withMessages([
-                'data.login' => 'Email atau username yang Anda masukkan tidak ditemukan.',
+                'data.login' => __('Email atau username yang Anda masukkan tidak ditemukan.'),
             ]);
         }
 
         throw ValidationException::withMessages([
-            'data.password' => 'Password Salah',
+            'data.password' => __('Password Salah'),
         ]);
     }
 
@@ -107,11 +107,11 @@ class Login extends BaseLogin
 
     public function getTitle(): string|Htmlable
     {
-        return 'Masuk ke Kantin.ONE';
+        return __('Masuk ke Kantin.ONE');
     }
 
     public function getHeading(): string|Htmlable|null
     {
-        return 'Masuk ke Kantin.ONE';
+        return __('Masuk ke Kantin.ONE');
     }
 }

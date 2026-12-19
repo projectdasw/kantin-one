@@ -20,12 +20,12 @@ class DashboardOverview extends Widget
         $todayOrders = Order::whereDate('created_at', today());
 
         return [
-            'userName' => auth()->user()?->name ?? 'Pengguna',
+            'userName' => auth()->user()?->name ?? __('Pengguna'),
             'stats' => [
-                ['label' => 'Tenant aktif', 'value' => Tenant::where('is_active', true)->count(), 'icon' => 'fa-solid fa-store', 'tone' => 'violet', 'note' => 'Tenant terdaftar aktif'],
-                ['label' => 'Menu tersedia', 'value' => Product::where('is_active', true)->count(), 'icon' => 'fa-solid fa-utensils', 'tone' => 'green', 'note' => 'Produk aktif di katalog'],
-                ['label' => 'Pesanan hari ini', 'value' => (clone $todayOrders)->count(), 'icon' => 'fa-solid fa-receipt', 'tone' => 'orange', 'note' => 'Dibuat sejak tengah malam'],
-                ['label' => 'Pengguna aktif', 'value' => User::where('is_active', true)->count(), 'icon' => 'fa-solid fa-users', 'tone' => 'blue', 'note' => 'Akun yang dapat masuk'],
+                ['label' => __('Tenant aktif'), 'value' => Tenant::where('is_active', true)->count(), 'icon' => 'fa-solid fa-store', 'tone' => 'violet', 'note' => __('Tenant terdaftar aktif')],
+                ['label' => __('Menu tersedia'), 'value' => Product::where('is_active', true)->count(), 'icon' => 'fa-solid fa-utensils', 'tone' => 'green', 'note' => __('Produk aktif di katalog')],
+                ['label' => __('Pesanan hari ini'), 'value' => (clone $todayOrders)->count(), 'icon' => 'fa-solid fa-receipt', 'tone' => 'orange', 'note' => __('Dibuat sejak tengah malam')],
+                ['label' => __('Pengguna aktif'), 'value' => User::where('is_active', true)->count(), 'icon' => 'fa-solid fa-users', 'tone' => 'blue', 'note' => __('Akun yang dapat masuk')],
             ],
             'todayOrderTotal' => (clone $todayOrders)->sum('total'),
             'recentActivities' => ActivityLog::with('user')->latest('created_at')->limit(6)->get(),

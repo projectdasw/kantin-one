@@ -23,10 +23,13 @@ class ResetPasswordUsers extends Page
 {
     protected static string $resource = UserResource::class;
 
-    protected static ?string $title = 'Reset Password';
-
     /** @var array<string, mixed> */
     public ?array $data = [];
+
+    public function getTitle(): string
+    {
+        return __('Reset Password');
+    }
 
     public function mount(): void
     {
@@ -46,41 +49,41 @@ class ResetPasswordUsers extends Page
             ->statePath('data')
             ->components([
                 Select::make('user_id')
-                    ->label('Nama / Username Pengguna')
+                    ->label(__('Nama / Username Pengguna'))
                     ->options(fn (): array => $this->eligibleUsers()
                         ->orderBy('name')
                         ->get(['id', 'name', 'username', 'role'])
                         ->mapWithKeys(fn (User $user): array => [
-                            $user->id => "{$user->name} (@{$user->username}) — ".ucwords(str_replace('_', ' ', $user->role)),
+                            $user->id => "{$user->name} (@{$user->username}) — ".UserResource::formatRole($user->role),
                         ])
                         ->all())
                     ->searchable()
                     ->required()
                     ->validationMessages([
-                        'required' => 'Silakan pilih akun pengguna terlebih dahulu.',
-                        'exists' => 'Akun yang dipilih tidak tersedia.',
+                        'required' => __('Silakan pilih akun pengguna terlebih dahulu.'),
+                        'exists' => __('Akun yang dipilih tidak tersedia.'),
                     ]),
                 TextInput::make('password')
-                    ->label('Password Baru')
+                    ->label(__('Password Baru'))
                     ->password()
                     ->revealable()
                     ->autocomplete('new-password')
                     ->rules([PasswordRule::min(8)->mixedCase()->numbers()->symbols()])
-                    ->helperText('Minimal 8 karakter, dengan huruf besar, huruf kecil, angka, dan simbol.')
+                    ->helperText(__('Minimal 8 karakter, dengan huruf besar, huruf kecil, angka, dan simbol.'))
                     ->required()
                     ->same('password_confirmation')
                     ->validationMessages([
-                        'required' => 'Password baru wajib diisi.',
-                        'same' => 'Konfirmasi password tidak sama.',
+                        'required' => __('Password baru wajib diisi.'),
+                        'same' => __('Konfirmasi password tidak sama.'),
                     ]),
                 TextInput::make('password_confirmation')
-                    ->label('Konfirmasi Password Baru')
+                    ->label(__('Konfirmasi Password Baru'))
                     ->password()
                     ->revealable()
                     ->autocomplete('new-password')
                     ->required()
                     ->validationMessages([
-                        'required' => 'Konfirmasi password wajib diisi.',
+                        'required' => __('Konfirmasi password wajib diisi.'),
                     ])
                     ->dehydrated(false),
             ]);
@@ -96,11 +99,11 @@ class ResetPasswordUsers extends Page
                     ->footer([
                         Actions::make([
                             Action::make('resetPassword')
-                                ->label('Reset Password')
+                                ->label(__('Reset Password'))
                                 ->icon(Heroicon::OutlinedKey)
                                 ->submit('resetPassword'),
                             Action::make('cancel')
-                                ->label('Batal')
+                                ->label(__('Batal'))
                                 ->color('gray')
                                 ->url(UserResource::getUrl('index', ['menu' => 'master'])),
                         ])
@@ -114,7 +117,7 @@ class ResetPasswordUsers extends Page
     {
         return [
             Action::make('back')
-                ->label('Kembali ke Master Akun')
+                ->label(__('Kembali ke Master Akun'))
                 ->icon(Heroicon::OutlinedArrowLeft)
                 ->color('gray')
                 ->url(UserResource::getUrl('index', ['menu' => 'master'])),
@@ -135,7 +138,7 @@ class ResetPasswordUsers extends Page
         );
 
         Notification::make()
-            ->title('Password pengguna berhasil diperbarui.')
+            ->title(__('Password pengguna berhasil diperbarui.'))
             ->success()
             ->send();
 

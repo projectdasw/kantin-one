@@ -24,9 +24,25 @@ class Outlet extends Model
         ];
     }
 
+    public static function generateCode(): string
+    {
+        do {
+            $code = 'OT-'.str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+        } while (static::withTrashed()->where('code', $code)->exists());
+
+        return $code;
+    }
+
+    public function hasRelatedRecords(): bool
+    {
+        return User::withTrashed()->where('outlet_id', $this->id)->exists()
+            || Product::withTrashed()->where('outlet_id', $this->id)->exists()
+            || TenantOrder::where('outlet_id', $this->id)->exists();
+    }
+
     public function tenant(): BelongsTo
     {
-        return $this->belongsTo(Tenant::class);
+        return $this->belongsTo(Tenant::class)->withTrashed();
     }
 
     public function canteen(): BelongsTo

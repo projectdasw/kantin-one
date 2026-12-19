@@ -23,6 +23,13 @@ class ManageUsers extends ManageRecords
         return $this->menu === 'deleted';
     }
 
+    public function getTitle(): string
+    {
+        return $this->isShowingDeletedAccounts()
+            ? __('Akun Kadaluarsa')
+            : __('Master Akun');
+    }
+
     protected function getTableQuery(): Builder|Relation|null
     {
         $query = parent::getTableQuery();

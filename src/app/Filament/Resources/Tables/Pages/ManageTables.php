@@ -29,9 +29,9 @@ class ManageTables extends ManageRecords
     public function getTitle(): string
     {
         return match ($this->menu) {
-            'deleted' => 'Pemulihan meja',
-            'inactive' => 'Meja nonaktif',
-            default => 'Master meja',
+            'deleted' => __('Pemulihan Meja'),
+            'inactive' => __('Meja Nonaktif'),
+            default => __('Master Meja'),
         };
     }
 

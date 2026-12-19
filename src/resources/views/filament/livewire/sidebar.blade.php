@@ -61,15 +61,15 @@
                 <span class="kantin-filament-brand-mark"><i class="fa-solid fa-utensils"></i></span>
                 <span class="kantin-filament-brand-copy">
                     <strong>Kantin<span>.ONE</span></strong>
-                    <small>Canteen Ecosystem</small>
+                    <small>{{ __('Ekosistem Kantin') }}</small>
                 </span>
             </a>
 
-            <nav class="kantin-filament-navigation" aria-label="Menu utama">
+            <nav class="kantin-filament-navigation" aria-label="{{ __('Menu utama') }}">
                 @foreach ($navigation as $group)
                     <section class="kantin-filament-nav-group">
                         @if ($group->getLabel())
-                            <h2 class="sidebar-section-label">{{ $group->getLabel() }}</h2>
+                            <h2 class="sidebar-section-label">{{ __($group->getLabel()) }}</h2>
                         @endif
 
                         <div class="kantin-filament-nav-items">
@@ -86,7 +86,7 @@
             </nav>
 
             <div class="sidebar-footer">
-                <span class="status-dot"></span><span>Sistem beroperasi</span>
+                <span class="status-dot"></span><span>{{ __('Sistem beroperasi') }}</span>
             </div>
         </div>
     </aside>

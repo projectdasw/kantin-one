@@ -1,21 +1,21 @@
 @extends('layouts.tenantdashboard')
-@section('title', 'Dashboard Kantin')
-@section('page-title', 'Dashboard Kantin')
-@section('page-description', 'Kelola dan pantau pesanan pelanggan')
+@section('title', __('Dashboard Kantin'))
+@section('page-title', __('Dashboard Kantin'))
+@section('page-description', __('Kelola dan pantau pesanan pelanggan'))
 @section('tenant-dashboard-content')
     @section('buttonlist_dashboard')
         <div class="gap-2">
             <a href="#" class="btn btn-sm btn-success bg-gradient">
                 <i class="fa-solid fa-chart-column me-1"></i>
-                <span>Buka Kantin</span>
+                <span>{{ __('Buka Kantin') }}</span>
             </a>
             <a href="#" class="btn btn-sm btn-danger bg-gradient">
                 <i class="fa-solid fa-chart-column me-1"></i>
-                <span>Tutup Kantin</span>
+                <span>{{ __('Tutup Kantin') }}</span>
             </a>
             <button type="button" class="btn btn-sm btn-secondary bg-gradient" id="refreshOrders">
                 <i class="fa-solid fa-rotate me-1"></i>
-                <span>Refresh Data</span>
+                <span>{{ __('Refresh Data') }}</span>
             </button>
         </div>
     @endsection
@@ -30,7 +30,7 @@
                             <i class="fa-solid fa-clock text-secondary fs-5"></i>
                         </span>
                         <div>
-                            <span class="small m-0">Verifikasi Pesanan</span>
+                            <span class="small m-0">{{ __('Verifikasi Pesanan') }}</span>
                             <h3 class="m-0" id="countWaiting">0</h3>
                         </div>
                     </div>
@@ -44,7 +44,7 @@
                             <i class="fa-solid fa-fire-burner text-secondary fs-5"></i>
                         </span>
                         <div>
-                            <span class="small m-0">Sedang diproses</span>
+                            <span class="small m-0">{{ __('Sedang diproses') }}</span>
                             <h3 class="m-0" id="countProcessing">0</h3>
                         </div>
                     </div>
@@ -58,7 +58,7 @@
                             <i class="fa-solid fa-bell text-secondary fs-5"></i>
                         </span>
                         <div>
-                            <span class="small m-0">Siap diambil</span>
+                            <span class="small m-0">{{ __('Siap diambil') }}</span>
                             <h3 class="m-0" id="countReady">0</h3>
                         </div>
                     </div>
@@ -72,7 +72,7 @@
                             <i class="fa-solid fa-check text-secondary fs-5"></i>
                         </span>
                         <div>
-                            <span class="small m-0">Pesanan Selesai</span>
+                            <span class="small m-0">{{ __('Pesanan Selesai') }}</span>
                             <h3 class="m-0" id="countCompleted">0</h3>
                         </div>
                     </div>
@@ -87,9 +87,9 @@
                     <i class="fa-solid fa-bowl-rice"></i>
                 </span>
                 <div class="ms-3">
-                    <h5 class="m-0" style="font-weight: 800;">Daftar Pesanan</h5>
+                    <h5 class="m-0" style="font-weight: 800;">{{ __('Daftar Pesanan') }}</h5>
                     <span class="text-muted small" style="font-size: 12px;">
-                        Kelola daftar pesanan - [Nama Tenant].
+                        {{ __('Kelola daftar pesanan') }} - [Nama Tenant].
                     </span>
                 </div>
             </div>
@@ -99,34 +99,34 @@
                         <i class="fa-solid fa-magnifying-glass"></i>
                     </span>
                     <input type="search" class="form-control" id="searchOrders"
-                        placeholder="Cari kode pesanan" aria-label="Cari kode pesanan" aria-describedby="searchOrders">
+                        placeholder="{{ __('Cari kode pesanan') }}" aria-label="{{ __('Cari kode pesanan') }}" aria-describedby="searchOrders">
                 </div>
             </div>
         </div>
         <ul class="nav nav-pills gap-2" id="orderFilters">
             <li class="nav-item">
                 <button class="btn btn-sm btn-outline-secondary active" data-filter="all">
-                    Semua Pesanan
+                    {{ __('Semua Pesanan') }}
                 </button>
             </li>
             <li class="nav-item">
                 <button class="btn btn-sm btn-outline-warning text-dark" data-filter="pending">
-                    Menunggu Konfirmasi
+                    {{ __('Menunggu Konfirmasi') }}
                 </button>
             </li>
             <li class="nav-item">
                 <button class="btn btn-sm btn-outline-danger" data-filter="preparing">
-                    Sedang Diproses
+                    {{ __('Sedang Diproses') }}
                 </button>
             </li>
             <li class="nav-item">
                 <button class="btn btn-sm btn-outline-info text-dark" data-filter="ready">
-                    Siap Diambil
+                    {{ __('Siap Diambil') }}
                 </button>
             </li>
             <li class="nav-item">
                 <button class="btn btn-sm btn-outline-success" data-filter="completed">
-                    Selesai
+                    {{ __('Selesai') }}
                 </button>
             </li>
         </ul>
@@ -137,7 +137,7 @@
                 <div class="display-6 text-secondary mb-2">
                     <i class="fa-solid fa-receipt"></i>
                 </div>
-                <h6 class="m-0">Belum ada pesanan masuk</h6>
+                <h6 class="m-0">{{ __('Belum ada pesanan masuk') }}</h6>
             </div>
         </div>
     </div>

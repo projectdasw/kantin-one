@@ -20,14 +20,8 @@ export default defineConfig({
                 // 'resources/js/customer/products-order.js',
                 // 'resources/js/customer/tenant-order.js',
 
-                // Outlets
-                'resources/js/pages/outlets/outlets.js',
-
                 // Products
                 'resources/js/pages/products/products.js',
-                
-                // Tenants
-                'resources/js/pages/tenants/tenants.js',
 
             ],
             refresh: true,

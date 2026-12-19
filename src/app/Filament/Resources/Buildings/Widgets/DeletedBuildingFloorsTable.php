@@ -28,8 +28,8 @@ class DeletedBuildingFloorsTable extends TableWidget
     public function table(Table $table): Table
     {
         return $table
-            ->heading('Data lantai gedung terhapus')
-            ->description('Daftar seluruh lantai yang dimiliki oleh gedung/lahan di halaman pemulihan.')
+            ->heading(__('Data lantai gedung terhapus'))
+            ->description(__('Daftar seluruh lantai yang dimiliki oleh gedung/lahan di halaman pemulihan.'))
             ->query(
                 fn (): Builder => Floor::query()
                     ->withTrashed()
@@ -42,56 +42,56 @@ class DeletedBuildingFloorsTable extends TableWidget
             )
             ->columns([
                 TextColumn::make('building.code')
-                    ->label('Kode gedung')
+                    ->label(__('Kode gedung'))
                     ->badge()
                     ->color('gray')
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('building.name')
-                    ->label('Nama gedung/lahan')
+                    ->label(__('Nama gedung/lahan'))
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('code')
-                    ->label('Kode lantai')
+                    ->label(__('Kode lantai'))
                     ->badge()
                     ->color('info')
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('name')
-                    ->label('Nama lantai')
+                    ->label(__('Nama lantai'))
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('description')
-                    ->label('Deskripsi')
+                    ->label(__('Deskripsi'))
                     ->placeholder('—')
                     ->limit(50)
                     ->toggleable(),
                 IconColumn::make('is_active')
-                    ->label('Aktif')
+                    ->label(__('Aktif'))
                     ->boolean(),
                 TextColumn::make('deleted_at')
-                    ->label('Dihapus')
+                    ->label(__('Dihapus'))
                     ->dateTime('d M Y H:i')
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('status_indicator')
-                    ->label('Aksi')
+                    ->label(__('Aksi'))
                     ->badge()
                     ->state(function (Floor $record): array {
                         return $record->trashed()
-                            ? ['Dihapus', 'Gedung terhapus']
-                            : ['Gedung terhapus'];
+                            ? [__('Dihapus'), __('Gedung terhapus')]
+                            : [__('Gedung terhapus')];
                     })
                     ->color(fn (string $state): string => match ($state) {
-                        'Dihapus' => 'danger',
-                        'Gedung terhapus' => 'warning',
+                        __('Dihapus') => 'danger',
+                        __('Gedung terhapus') => 'warning',
                         default => 'gray',
                     }),
             ])
             ->filters([
                 SelectFilter::make('building_id')
-                    ->label('Gedung')
-                    ->placeholder('Semua gedung')
+                    ->label(__('Gedung'))
+                    ->placeholder(__('Semua gedung'))
                     ->options(
                         fn (): array => Building::onlyTrashed()
                             ->orderBy('name')
@@ -105,8 +105,8 @@ class DeletedBuildingFloorsTable extends TableWidget
             ->filtersFormWidth('lg')
             ->deferFilters(false)
             ->recordActions([])
-            ->emptyStateHeading('Belum ada data lantai')
-            ->emptyStateDescription('Tidak ada lantai yang dimiliki oleh gedung/lahan di halaman pemulihan.')
+            ->emptyStateHeading(__('Belum ada data lantai'))
+            ->emptyStateDescription(__('Tidak ada lantai yang dimiliki oleh gedung/lahan di halaman pemulihan.'))
             ->defaultPaginationPageOption(10)
             ->paginationPageOptions([10, 25, 50]);
     }

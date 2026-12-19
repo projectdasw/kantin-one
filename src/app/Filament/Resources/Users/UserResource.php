@@ -43,55 +43,61 @@ class UserResource extends Resource
 
     protected static bool $shouldRegisterNavigation = false;
 
-    protected static ?string $modelLabel = 'pengguna';
-
-    protected static ?string $pluralModelLabel = 'pengguna';
-
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedUsers;
+
+    public static function getModelLabel(): string
+    {
+        return __('pengguna');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('pengguna');
+    }
 
     public static function form(Schema $schema): Schema
     {
         return $schema
             ->components([
                 TextInput::make('name')
-                    ->label('Nama')
+                    ->label(__('Nama'))
                     ->required()
                     ->maxLength(255)
                     ->validationMessages([
-                        'required' => 'Nama wajib diisi.',
-                        'max' => 'Nama maksimal 255 karakter.',
+                        'required' => __('Nama wajib diisi.'),
+                        'max' => __('Nama maksimal 255 karakter.'),
                     ]),
                 TextInput::make('username')
-                    ->label('Username')
+                    ->label(__('Username'))
                     ->required()
                     ->regex('/^[a-z0-9_-]+$/')
                     ->maxLength(50)
                     ->unique(ignoreRecord: true)
                     ->validationMessages([
-                        'required' => 'Username wajib diisi.',
-                        'regex' => 'Username hanya boleh berisi huruf kecil, angka, garis bawah, dan tanda hubung.',
-                        'max' => 'Username maksimal 50 karakter.',
-                        'unique' => 'Username sudah digunakan.',
+                        'required' => __('Username wajib diisi.'),
+                        'regex' => __('Username hanya boleh berisi huruf kecil, angka, garis bawah, dan tanda hubung.'),
+                        'max' => __('Username maksimal 50 karakter.'),
+                        'unique' => __('Username sudah digunakan.'),
                     ]),
                 TextInput::make('email')
-                    ->label('Email')
+                    ->label(__('Email'))
                     ->nullable()
                     ->email()
                     ->maxLength(255)
                     ->unique(ignoreRecord: true)
                     ->validationMessages([
-                        'email' => 'Masukkan alamat email yang valid.',
-                        'max' => 'Email maksimal 255 karakter.',
-                        'unique' => 'Email sudah digunakan.',
+                        'email' => __('Masukkan alamat email yang valid.'),
+                        'max' => __('Email maksimal 255 karakter.'),
+                        'unique' => __('Email sudah digunakan.'),
                     ]),
                 Select::make('role')
-                    ->label('Peran')
+                    ->label(__('Peran'))
                     ->options(fn (): array => self::roleOptions())
                     ->rules([Rule::in(array_keys(self::roleOptions()))])
                     ->required()
                     ->validationMessages([
-                        'required' => 'Peran wajib dipilih.',
-                        'in' => 'Peran yang dipilih tidak valid.',
+                        'required' => __('Peran wajib dipilih.'),
+                        'in' => __('Peran yang dipilih tidak valid.'),
                     ])
                     ->live()
                     ->afterStateUpdated(function (Get $get, Set $set): void {
@@ -103,7 +109,7 @@ class UserResource extends Resource
                         }
                     }),
                 Select::make('tenant_id')
-                    ->label('Tenant')
+                    ->label(__('Tenant'))
                     ->options(fn (): array => Tenant::query()
                         ->where('is_active', true)
                         ->orderBy('name')
@@ -140,13 +146,13 @@ class UserResource extends Resource
                         return $rules;
                     })
                     ->validationMessages([
-                        'required' => 'Tenant wajib dipilih untuk peran ini.',
-                        'uuid' => 'Tenant yang dipilih tidak valid.',
-                        'exists' => 'Tenant tidak ditemukan atau sudah tidak aktif.',
-                        'unique' => 'Tenant ini sudah memiliki akun kepala tenant.',
+                        'required' => __('Tenant wajib dipilih untuk peran ini.'),
+                        'uuid' => __('Tenant yang dipilih tidak valid.'),
+                        'exists' => __('Tenant tidak ditemukan atau sudah tidak aktif.'),
+                        'unique' => __('Tenant ini sudah memiliki akun kepala tenant.'),
                     ]),
                 Select::make('outlet_id')
-                    ->label('Outlet / Stand')
+                    ->label(__('Outlet / Stand'))
                     ->options(fn (Get $get): array => $get('tenant_id')
                         ? Outlet::query()
                             ->where('tenant_id', $get('tenant_id'))
@@ -168,29 +174,29 @@ class UserResource extends Resource
                             ->whereNull('deleted_at'),
                     ])
                     ->validationMessages([
-                        'uuid' => 'Outlet yang dipilih tidak valid.',
-                        'exists' => 'Outlet tidak ditemukan, tidak aktif, atau bukan milik tenant ini.',
+                        'uuid' => __('Outlet yang dipilih tidak valid.'),
+                        'exists' => __('Outlet tidak ditemukan, tidak aktif, atau bukan milik tenant ini.'),
                     ]),
                 TextInput::make('password')
-                    ->label('Password')
+                    ->label(__('Password'))
                     ->password()
                     ->revealable()
                     ->rules([PasswordRule::min(8)->mixedCase()->numbers()->symbols()])
-                    ->helperText('Minimal 8 karakter, dengan huruf besar, huruf kecil, angka, dan simbol.')
+                    ->helperText(__('Minimal 8 karakter, dengan huruf besar, huruf kecil, angka, dan simbol.'))
                     ->confirmed()
                     ->required(fn (string $operation): bool => $operation === 'create')
                     ->validationMessages([
-                        'required' => 'Password wajib diisi.',
-                        'confirmed' => 'Konfirmasi password tidak sama.',
+                        'required' => __('Password wajib diisi.'),
+                        'confirmed' => __('Konfirmasi password tidak sama.'),
                     ])
                     ->dehydrated(fn (?string $state): bool => filled($state)),
                 TextInput::make('password_confirmation')
-                    ->label('Konfirmasi password')
+                    ->label(__('Konfirmasi password'))
                     ->password()
                     ->revealable()
                     ->required(fn (string $operation): bool => $operation === 'create')
                     ->validationMessages([
-                        'required' => 'Konfirmasi password wajib diisi.',
+                        'required' => __('Konfirmasi password wajib diisi.'),
                     ])
                     ->dehydrated(false),
             ]);
@@ -202,14 +208,14 @@ class UserResource extends Resource
     public static function roleOptions(): array
     {
         $roles = [
-            'administrator' => 'Administrator',
-            'canteen_manager' => 'Pengelola Kantin',
-            'tenant' => 'Kepala Tenant',
-            'tenant_employee' => 'Pegawai Tenant',
+            'administrator' => __('Administrator'),
+            'canteen_manager' => __('Pengelola Kantin'),
+            'tenant' => __('Kepala Tenant'),
+            'tenant_employee' => __('Pegawai Tenant'),
         ];
 
         if (auth()->user()?->isSuperAdmin()) {
-            $roles = ['super_admin' => 'Super Admin', ...$roles];
+            $roles = ['super_admin' => __('Super Admin'), ...$roles];
         }
 
         return $roles;
@@ -218,24 +224,24 @@ class UserResource extends Resource
     public static function table(Table $table): Table
     {
         $filters = [
-            SelectFilter::make('role')->label('Peran')->options(fn (): array => self::roleOptions()),
+            SelectFilter::make('role')->label(__('Peran'))->options(fn (): array => self::roleOptions()),
         ];
 
         $showingDeletedAccounts = $table->getLivewire() instanceof ManageUsers
             && $table->getLivewire()->isShowingDeletedAccounts();
 
         if (! $showingDeletedAccounts) {
-            $filters[] = SelectFilter::make('is_active')->label('Status')->options([1 => 'Aktif', 0 => 'Nonaktif']);
+            $filters[] = SelectFilter::make('is_active')->label(__('Status'))->options([1 => __('Aktif'), 0 => __('Nonaktif')]);
         }
 
         return $table
             ->columns([
-                TextColumn::make('name')->label('Nama')->searchable()->sortable(),
-                TextColumn::make('username')->label('Username')->searchable()->sortable(),
-                TextColumn::make('email')->label('Email')->searchable(),
+                TextColumn::make('name')->label(__('Nama'))->searchable()->sortable(),
+                TextColumn::make('username')->label(__('Username'))->searchable()->sortable(),
+                TextColumn::make('email')->label(__('Email'))->searchable(),
                 TextColumn::make('role')
-                    ->label('Peran')
-                    ->formatStateUsing(fn (string $state): string => ucwords(str_replace('_', ' ', $state)))
+                    ->label(__('Peran'))
+                    ->formatStateUsing(fn (string $state): string => self::formatRole($state))
                     ->badge()
                     ->color(fn (string $state): string => match ($state) {
                         'super_admin', 'administrator' => 'primary',
@@ -245,10 +251,10 @@ class UserResource extends Resource
                         default => 'gray',
                     })
                     ->extraAttributes(['class' => 'users-role-badge']),
-                TextColumn::make('tenant.name')->label('Tenant')->toggleable(),
-                TextColumn::make('outlet.name')->label('Outlet')->toggleable(),
-                IconColumn::make('is_active')->label('Aktif')->boolean(),
-                TextColumn::make('deleted_at')->label('Dihapus')->dateTime('d M Y H:i')->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('tenant.name')->label(__('Tenant'))->toggleable(),
+                TextColumn::make('outlet.name')->label(__('Outlet'))->toggleable(),
+                IconColumn::make('is_active')->label(__('Aktif'))->boolean(),
+                TextColumn::make('deleted_at')->label(__('Dihapus'))->dateTime('d M Y H:i')->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters($filters)
             ->filtersLayout(FiltersLayout::AboveContent)
@@ -257,11 +263,11 @@ class UserResource extends Resource
             ->deferFilters(false)
             ->recordActions([
                 ViewAction::make()
-                    ->label('Detail')
+                    ->label(__('Detail'))
                     ->iconButton()
                     ->icon(Heroicon::OutlinedEye)
-                    ->tooltip('Lihat detail pengguna')
-                    ->extraAttributes(['class' => 'btn btn-sm btn-outline-primary users-action-button', 'title' => 'Lihat detail pengguna', 'data-bs-toggle' => 'tooltip', 'data-bs-title' => 'Lihat detail pengguna'], merge: true)
+                    ->tooltip(__('Lihat detail pengguna'))
+                    ->extraAttributes(['class' => 'btn btn-sm btn-outline-primary users-action-button', 'title' => __('Lihat detail pengguna'), 'data-bs-toggle' => 'tooltip', 'data-bs-title' => __('Lihat detail pengguna')], merge: true)
                     ->authorize('view')
                     ->schema([
                         Section::make()
@@ -275,32 +281,32 @@ class UserResource extends Resource
                             ])
                             ->extraAttributes(['class' => 'users-detail-profile'])
                             ->columns(1),
-                        Section::make('Informasi akun')
+                        Section::make(__('Informasi akun'))
                             ->schema([
-                                TextInput::make('name')->label('Nama lengkap')->readOnly(),
-                                TextInput::make('username')->label('Username')->readOnly(),
-                                TextInput::make('email')->label('Email')->readOnly(),
+                                TextInput::make('name')->label(__('Nama lengkap'))->readOnly(),
+                                TextInput::make('username')->label(__('Username'))->readOnly(),
+                                TextInput::make('email')->label(__('Email'))->readOnly(),
                                 TextInput::make('role')
-                                    ->label('Peran')
-                                    ->formatStateUsing(fn (?string $state): string => $state ? ucwords(str_replace('_', ' ', $state)) : '—')
+                                    ->label(__('Peran'))
+                                    ->formatStateUsing(fn (?string $state): string => self::formatRole($state))
                                     ->readOnly(),
-                                TextInput::make('tenant_name')->label('Tenant')->readOnly(),
-                                TextInput::make('outlet_name')->label('Outlet')->readOnly(),
+                                TextInput::make('tenant_name')->label(__('Tenant'))->readOnly(),
+                                TextInput::make('outlet_name')->label(__('Outlet'))->readOnly(),
                                 TextInput::make('is_active')
-                                    ->label('Status akun')
-                                    ->formatStateUsing(fn (?bool $state): string => $state ? 'Aktif' : 'Nonaktif')
+                                    ->label(__('Status akun'))
+                                    ->formatStateUsing(fn (?bool $state): string => $state ? __('Aktif') : __('Nonaktif'))
                                     ->readOnly(),
                                 TextInput::make('is_protected')
-                                    ->label('Perlindungan akun')
-                                    ->formatStateUsing(fn (?bool $state): string => $state ? 'Dilindungi' : 'Standar')
+                                    ->label(__('Perlindungan akun'))
+                                    ->formatStateUsing(fn (?bool $state): string => $state ? __('Dilindungi') : __('Standar'))
                                     ->readOnly(),
                             ])
                             ->columns(2),
-                        Section::make('Riwayat')
+                        Section::make(__('Riwayat'))
                             ->schema([
-                                TextInput::make('created_at')->label('Dibuat')->formatStateUsing(fn ($state): string => filled($state) ? Carbon::parse($state)->format('d M Y H:i') : '—')->readOnly(),
-                                TextInput::make('updated_at')->label('Terakhir diperbarui')->formatStateUsing(fn ($state): string => filled($state) ? Carbon::parse($state)->format('d M Y H:i') : '—')->readOnly(),
-                                TextInput::make('deleted_at')->label('Dihapus')->formatStateUsing(fn ($state): string => filled($state) ? Carbon::parse($state)->format('d M Y H:i') : '—')->readOnly(),
+                                TextInput::make('created_at')->label(__('Dibuat'))->formatStateUsing(fn ($state): string => filled($state) ? Carbon::parse($state)->format('d M Y H:i') : '—')->readOnly(),
+                                TextInput::make('updated_at')->label(__('Terakhir diperbarui'))->formatStateUsing(fn ($state): string => filled($state) ? Carbon::parse($state)->format('d M Y H:i') : '—')->readOnly(),
+                                TextInput::make('deleted_at')->label(__('Dihapus'))->formatStateUsing(fn ($state): string => filled($state) ? Carbon::parse($state)->format('d M Y H:i') : '—')->readOnly(),
                             ])
                             ->columns(2),
                     ])
@@ -311,11 +317,11 @@ class UserResource extends Resource
                         return $data;
                     }),
                 EditAction::make()
-                    ->label('Edit')
+                    ->label(__('Edit'))
                     ->iconButton()
                     ->icon(Heroicon::OutlinedPencilSquare)
-                    ->tooltip('Edit pengguna')
-                    ->extraAttributes(['class' => 'btn btn-sm btn-warning users-action-button', 'title' => 'Edit pengguna', 'data-bs-toggle' => 'tooltip', 'data-bs-title' => 'Edit pengguna'], merge: true)
+                    ->tooltip(__('Edit pengguna'))
+                    ->extraAttributes(['class' => 'btn btn-sm btn-warning users-action-button', 'title' => __('Edit pengguna'), 'data-bs-toggle' => 'tooltip', 'data-bs-title' => __('Edit pengguna')], merge: true)
                     ->authorize('update')
                     ->visible(fn (User $record): bool => ! $record->trashed() && $record->is_active && ! $record->is_protected)
                     ->before(function (EditAction $action, User $record, array $data): void {
@@ -324,7 +330,7 @@ class UserResource extends Resource
 
                         if ($record->is(auth()->user()) && $record->is_active && ! $nextIsActive) {
                             Notification::make()
-                                ->title('Anda tidak dapat menonaktifkan akun sendiri.')
+                                ->title(__('Anda tidak dapat menonaktifkan akun sendiri.'))
                                 ->danger()
                                 ->send();
 
@@ -335,7 +341,7 @@ class UserResource extends Resource
 
                         if (self::wouldRemoveLastActiveAdministrator($record, $nextRole, $nextIsActive)) {
                             Notification::make()
-                                ->title('Administrator aktif terakhir tidak dapat dinonaktifkan atau berganti peran.')
+                                ->title(__('Administrator aktif terakhir tidak dapat dinonaktifkan atau berganti peran.'))
                                 ->danger()
                                 ->send();
 
@@ -367,16 +373,16 @@ class UserResource extends Resource
                         }
                     }),
                 Action::make('resetPassword')
-                    ->label('Reset password')
+                    ->label(__('Reset password'))
                     ->iconButton()
-                    ->tooltip('Reset password')
-                    ->extraAttributes(['class' => 'btn btn-sm btn-secondary users-action-button', 'title' => 'Reset password', 'data-bs-toggle' => 'tooltip', 'data-bs-title' => 'Reset password'], merge: true)
+                    ->tooltip(__('Reset password'))
+                    ->extraAttributes(['class' => 'btn btn-sm btn-secondary users-action-button', 'title' => __('Reset password'), 'data-bs-toggle' => 'tooltip', 'data-bs-title' => __('Reset password')], merge: true)
                     ->icon(Heroicon::OutlinedKey)
                     ->authorize('update')
-                    ->successNotificationTitle('Password berhasil direset.')
+                    ->successNotificationTitle(__('Password berhasil direset.'))
                     ->schema([
-                        TextInput::make('password')->label('Password baru')->password()->minLength(8)->required()->confirmed(),
-                        TextInput::make('password_confirmation')->label('Konfirmasi password')->password()->required()->dehydrated(false),
+                        TextInput::make('password')->label(__('Password baru'))->password()->minLength(8)->required()->confirmed(),
+                        TextInput::make('password_confirmation')->label(__('Konfirmasi password'))->password()->required()->dehydrated(false),
                     ])
                     ->action(function (User $record, array $data): void {
                         $record->update(['password' => $data['password']]);
@@ -389,22 +395,22 @@ class UserResource extends Resource
                     })
                     ->visible(fn (User $record): bool => ! $record->trashed() && ! $record->is_protected),
                 Action::make('toggleStatus')
-                    ->label(fn (User $record): string => $record->is_active ? 'Nonaktifkan' : 'Aktifkan')
+                    ->label(fn (User $record): string => $record->is_active ? __('Nonaktifkan') : __('Aktifkan'))
                     ->iconButton()
-                    ->tooltip(fn (User $record): string => $record->is_active ? 'Nonaktifkan akun' : 'Aktifkan akun')
+                    ->tooltip(fn (User $record): string => $record->is_active ? __('Nonaktifkan akun') : __('Aktifkan akun'))
                     ->extraAttributes(fn (User $record): array => [
                         'class' => 'btn btn-sm '.($record->is_active ? 'btn-danger' : 'btn-success').' users-action-button',
                         'data-bs-toggle' => 'tooltip',
-                        'data-bs-title' => $record->is_active ? 'Nonaktifkan akun' : 'Aktifkan akun',
-                        'title' => $record->is_active ? 'Nonaktifkan akun' : 'Aktifkan akun',
+                        'data-bs-title' => $record->is_active ? __('Nonaktifkan akun') : __('Aktifkan akun'),
+                        'title' => $record->is_active ? __('Nonaktifkan akun') : __('Aktifkan akun'),
                     ], merge: true)
                     ->icon(fn (User $record): Heroicon => $record->is_active ? Heroicon::OutlinedNoSymbol : Heroicon::OutlinedCheckCircle)
                     ->color(fn (User $record): string => $record->is_active ? 'danger' : 'success')
                     ->authorize('update')
                     ->requiresConfirmation()
                     ->successNotificationTitle(fn (User $record): string => $record->is_active
-                        ? 'Akun berhasil diaktifkan kembali.'
-                        : 'Akun berhasil dinonaktifkan.')
+                        ? __('Akun berhasil diaktifkan kembali.')
+                        : __('Akun berhasil dinonaktifkan.'))
                     ->action(function (Action $action, User $record): void {
                         $actor = auth()->user();
 
@@ -419,7 +425,7 @@ class UserResource extends Resource
                             self::wouldRemoveLastActiveAdministrator($record, $record->role, false)
                         ) {
                             Notification::make()
-                                ->title('Administrator aktif terakhir tidak dapat dinonaktifkan.')
+                                ->title(__('Administrator aktif terakhir tidak dapat dinonaktifkan.'))
                                 ->danger()
                                 ->send();
 
@@ -446,11 +452,11 @@ class UserResource extends Resource
                         && ! $record->is_protected
                         && $record->id !== auth()->id()),
                 DeleteAction::make()
-                    ->label('Hapus')
+                    ->label(__('Hapus'))
                     ->iconButton()
                     ->icon(Heroicon::OutlinedTrash)
-                    ->tooltip('Hapus pengguna')
-                    ->extraAttributes(['class' => 'btn btn-sm btn-danger users-action-button', 'title' => 'Hapus pengguna', 'data-bs-toggle' => 'tooltip', 'data-bs-title' => 'Hapus pengguna'], merge: true)
+                    ->tooltip(__('Hapus pengguna'))
+                    ->extraAttributes(['class' => 'btn btn-sm btn-danger users-action-button', 'title' => __('Hapus pengguna'), 'data-bs-toggle' => 'tooltip', 'data-bs-title' => __('Hapus pengguna')], merge: true)
                     ->authorize('delete')
                     ->visible(fn (User $record): bool => ! $record->trashed()
                         && ! $record->is_active
@@ -465,11 +471,11 @@ class UserResource extends Resource
                         );
                     }),
                 RestoreAction::make()
-                    ->label('Pulihkan')
+                    ->label(__('Pulihkan'))
                     ->iconButton()
                     ->icon(Heroicon::OutlinedArrowUturnLeft)
-                    ->tooltip('Pulihkan pengguna')
-                    ->extraAttributes(['class' => 'btn btn-sm btn-success users-action-button', 'title' => 'Pulihkan pengguna', 'data-bs-toggle' => 'tooltip', 'data-bs-title' => 'Pulihkan pengguna'], merge: true)
+                    ->tooltip(__('Pulihkan pengguna'))
+                    ->extraAttributes(['class' => 'btn btn-sm btn-success users-action-button', 'title' => __('Pulihkan pengguna'), 'data-bs-toggle' => 'tooltip', 'data-bs-title' => __('Pulihkan pengguna')], merge: true)
                     ->authorize('restore')
                     ->visible(fn (User $record): bool => $record->trashed() && ! $record->is_protected)
                     ->before(function (RestoreAction $action, User $record): void {
@@ -481,8 +487,8 @@ class UserResource extends Resource
                                 ->exists()
                         ) {
                             Notification::make()
-                                ->title('Tenant ini sudah memiliki Kepala Tenant aktif.')
-                                ->body('Ubah atau nonaktifkan akun Kepala Tenant yang ada sebelum memulihkan akun ini.')
+                                ->title(__('Tenant ini sudah memiliki Kepala Tenant aktif.'))
+                                ->body(__('Ubah atau nonaktifkan akun Kepala Tenant yang ada sebelum memulihkan akun ini.'))
                                 ->danger()
                                 ->send();
 
@@ -495,11 +501,11 @@ class UserResource extends Resource
                         subject: $record,
                     )),
                 ForceDeleteAction::make()
-                    ->label('Hapus permanen')
+                    ->label(__('Hapus permanen'))
                     ->iconButton()
                     ->icon(Heroicon::OutlinedXMark)
-                    ->tooltip('Hapus permanen')
-                    ->extraAttributes(['class' => 'btn btn-sm btn-danger users-action-button', 'title' => 'Hapus permanen', 'data-bs-toggle' => 'tooltip', 'data-bs-title' => 'Hapus permanen'], merge: true)
+                    ->tooltip(__('Hapus permanen'))
+                    ->extraAttributes(['class' => 'btn btn-sm btn-danger users-action-button', 'title' => __('Hapus permanen'), 'data-bs-toggle' => 'tooltip', 'data-bs-title' => __('Hapus permanen')], merge: true)
                     ->authorize('forceDelete')
                     ->visible(fn (User $record): bool => $record->trashed() && ! $record->is_protected)
                     ->after(fn (User $record) => app(ActivityLogger::class)->log(
@@ -534,6 +540,19 @@ class UserResource extends Resource
             ->withoutGlobalScopes([
                 SoftDeletingScope::class,
             ]);
+    }
+
+    public static function formatRole(?string $state): string
+    {
+        return match ($state) {
+            'super_admin' => __('Super Admin'),
+            'administrator' => __('Administrator'),
+            'canteen_manager' => __('Pengelola Kantin'),
+            'tenant' => __('Kepala Tenant'),
+            'tenant_employee' => __('Pegawai Tenant'),
+            null, '' => '—',
+            default => ucwords(str_replace('_', ' ', $state)),
+        };
     }
 
     private static function wouldRemoveLastActiveAdministrator(User $record, string $nextRole, bool $nextIsActive): bool

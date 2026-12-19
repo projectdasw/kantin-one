@@ -1,5 +1,5 @@
-@section('title', 'Beranda')
-@section('page-title', 'Ringkasan operasional')
-@section('page-description', 'Pantau aktivitas dan ringkasan operasional Kantin.ONE.')
+@section('title', __('Beranda'))
+@section('page-title', __('Ringkasan operasional'))
+@section('page-description', __('Pantau aktivitas dan ringkasan operasional Kantin.ONE.'))
 
 {{ $this->content }}

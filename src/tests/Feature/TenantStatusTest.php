@@ -2,9 +2,11 @@
 
 namespace Tests\Feature;
 
+use App\Filament\Resources\Tenants\Pages\ManageTenants;
 use App\Models\Tenant;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 class TenantStatusTest extends TestCase
@@ -31,27 +33,18 @@ class TenantStatusTest extends TestCase
             'name' => 'Tenant Test',
         ]);
 
-        $this->actingAs($administrator)
-            ->post(route('tenants.toggle-status'), [
-                'tenant_id' => $tenant->id,
-            ])
-            ->assertSessionHas(
-                'success',
-                'Tenant berhasil dinonaktifkan.'
-            );
+        $this->actingAs($administrator);
+
+        Livewire::test(ManageTenants::class)
+            ->callTableAction('toggleStatus', $tenant);
 
         $this->assertDatabaseHas('tenants', [
             'id' => $tenant->id,
             'is_active' => false,
         ]);
 
-        $this->post(route('tenants.toggle-status'), [
-            'tenant_id' => $tenant->id,
-        ])
-            ->assertSessionHas(
-                'success',
-                'Tenant berhasil diaktifkan.'
-            );
+        Livewire::test(ManageTenants::class, ['menu' => 'inactive'])
+            ->callTableAction('toggleStatus', $tenant);
 
         $this->assertDatabaseHas('tenants', [
             'id' => $tenant->id,

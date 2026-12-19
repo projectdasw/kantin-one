@@ -19,7 +19,7 @@ class ManageCanteens extends ManageRecords
     public function mount(): void
     {
         if ($this->isShowingDeletedRecords() && ! (auth()->user()?->isSuperAdmin() ?? false)) {
-            abort(403, 'Hanya Super Admin yang dapat mengakses halaman pemulihan kantin.');
+            abort(403, __('Hanya Super Admin yang dapat mengakses halaman pemulihan kantin.'));
         }
 
         parent::mount();
@@ -38,9 +38,9 @@ class ManageCanteens extends ManageRecords
     public function getTitle(): string
     {
         return match ($this->menu) {
-            'deleted' => 'Pemulihan kantin',
-            'inactive' => 'Kantin nonaktif',
-            default => 'Master kantin',
+            'deleted' => __('Pemulihan Kantin'),
+            'inactive' => __('Kantin Nonaktif'),
+            default => __('Master Kantin'),
         };
     }
 

@@ -13,18 +13,21 @@ class ViewTable extends ViewRecord
 {
     protected static string $resource = TableResource::class;
 
-    protected static ?string $title = 'Detail meja';
+    public function getTitle(): string
+    {
+        return __('Detail meja');
+    }
 
     protected function getHeaderActions(): array
     {
         return [
             Action::make('back')
-                ->label('Kembali')
+                ->label(__('Kembali'))
                 ->icon(Heroicon::OutlinedArrowLeft)
                 ->color('gray')
                 ->url(TableResource::getUrl('index', ['menu' => 'master'], panel: 'admin')),
             EditAction::make()
-                ->label('Edit')
+                ->label(__('Edit'))
                 ->icon(Heroicon::OutlinedPencilSquare)
                 ->visible(fn (Table $record): bool => ! $record->trashed() && $record->is_active),
         ];

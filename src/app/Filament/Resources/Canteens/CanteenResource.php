@@ -42,29 +42,35 @@ class CanteenResource extends Resource
 
     protected static bool $shouldRegisterNavigation = false;
 
-    protected static ?string $modelLabel = 'kantin';
-
-    protected static ?string $pluralModelLabel = 'kantin';
-
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBuildingStorefront;
+
+    public static function getModelLabel(): string
+    {
+        return __('kantin');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('kantin');
+    }
 
     public static function form(Schema $schema): Schema
     {
         return $schema
             ->components([
                 TextInput::make('code')
-                    ->label('Kode kantin')
+                    ->label(__('Kode kantin'))
                     ->required(fn (string $operation): bool => $operation === 'create')
                     ->maxLength(30)
                     ->unique(ignoreRecord: true)
                     ->disabled(fn (string $operation): bool => $operation === 'edit')
                     ->dehydrated(fn (string $operation): bool => $operation === 'create'),
                 TextInput::make('name')
-                    ->label('Nama kantin')
+                    ->label(__('Nama kantin'))
                     ->required()
                     ->maxLength(255),
                 Select::make('building_id')
-                    ->label('Gedung/lahan')
+                    ->label(__('Gedung/lahan'))
                     ->options(fn (): array => Building::query()
                         ->where('is_active', true)
                         ->orderBy('name')
@@ -77,7 +83,7 @@ class CanteenResource extends Resource
                     ->hiddenOn('edit')
                     ->dehydrated(fn (string $operation): bool => $operation === 'create'),
                 Select::make('floor_id')
-                    ->label('Lantai')
+                    ->label(__('Lantai'))
                     ->options(fn (Get $get): array => filled($get('building_id'))
                         ? Floor::query()
                             ->where('building_id', $get('building_id'))
@@ -100,7 +106,7 @@ class CanteenResource extends Resource
                     ->hiddenOn('edit')
                     ->dehydrated(fn (string $operation): bool => $operation === 'create'),
                 Textarea::make('description')
-                    ->label('Deskripsi')
+                    ->label(__('Deskripsi'))
                     ->rows(3)
                     ->columnSpanFull(),
             ]);
@@ -117,23 +123,23 @@ class CanteenResource extends Resource
 
         $filters = [
             SelectFilter::make('building_id')
-                ->label('Gedung/Lahan')
+                ->label(__('Gedung/Lahan'))
                 ->relationship('building', 'name')
                 ->searchable(),
         ];
 
         if ($isMasterMenu) {
             $filters[] = SelectFilter::make('is_active')
-                ->label('Status')
-                ->options([1 => 'Aktif', 0 => 'Nonaktif']);
+                ->label(__('Status'))
+                ->options([1 => __('Aktif'), 0 => __('Nonaktif')]);
         }
 
         return $table
             ->columns([
-                TextColumn::make('code')->label('Kode')->searchable()->sortable(),
-                TextColumn::make('name')->label('Nama kantin')->searchable()->sortable(),
+                TextColumn::make('code')->label(__('Kode'))->searchable()->sortable(),
+                TextColumn::make('name')->label(__('Nama kantin'))->searchable()->sortable(),
                 TextColumn::make('building.name')
-                    ->label('Gedung/lahan')
+                    ->label(__('Gedung/lahan'))
                     ->placeholder('—')
                     ->description(function (Canteen $record): ?string {
                         if (! $record->building) {
@@ -141,11 +147,11 @@ class CanteenResource extends Resource
                         }
 
                         if ($record->building->trashed()) {
-                            return 'Tidak dapat digunakan (terhapus)';
+                            return __('Tidak dapat digunakan (terhapus)');
                         }
 
                         if (! $record->building->is_active) {
-                            return 'Nonaktif';
+                            return __('Nonaktif');
                         }
 
                         return null;
@@ -153,7 +159,7 @@ class CanteenResource extends Resource
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('floor.name')
-                    ->label('Lantai')
+                    ->label(__('Lantai'))
                     ->placeholder('—')
                     ->description(function (Canteen $record): ?string {
                         if (! $record->floor) {
@@ -161,24 +167,24 @@ class CanteenResource extends Resource
                         }
 
                         if ($record->floor->trashed()) {
-                            return 'Tidak dapat digunakan (terhapus)';
+                            return __('Tidak dapat digunakan (terhapus)');
                         }
 
                         if (! $record->floor->is_active) {
-                            return 'Nonaktif';
+                            return __('Nonaktif');
                         }
 
                         return null;
                     })
                     ->searchable(),
                 TextColumn::make('description')
-                    ->label('Deskripsi')
+                    ->label(__('Deskripsi'))
                     ->placeholder('—')
                     ->limit(40)
                     ->toggleable(isToggledHiddenByDefault: true),
-                IconColumn::make('is_active')->label('Aktif')->boolean(),
-                TextColumn::make('created_at')->label('Dibuat')->dateTime('d M Y')->sortable(),
-                TextColumn::make('deleted_at')->label('Dihapus')->dateTime('d M Y H:i')->toggleable(isToggledHiddenByDefault: true),
+                IconColumn::make('is_active')->label(__('Aktif'))->boolean(),
+                TextColumn::make('created_at')->label(__('Dibuat'))->dateTime('d M Y')->sortable(),
+                TextColumn::make('deleted_at')->label(__('Dihapus'))->dateTime('d M Y H:i')->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters($filters)
             ->filtersLayout(FiltersLayout::AboveContent)
@@ -187,31 +193,31 @@ class CanteenResource extends Resource
             ->deferFilters(false)
             ->recordActions([
                 ViewAction::make()
-                    ->label('Detail')
+                    ->label(__('Detail'))
                     ->iconButton()
                     ->icon(Heroicon::OutlinedEye)
-                    ->tooltip('Lihat detail kantin')
-                    ->extraAttributes(['class' => 'btn btn-sm btn-outline-primary users-action-button', 'title' => 'Lihat detail kantin', 'data-bs-toggle' => 'tooltip', 'data-bs-title' => 'Lihat detail kantin'], merge: true)
+                    ->tooltip(__('Lihat detail kantin'))
+                    ->extraAttributes(['class' => 'btn btn-sm btn-outline-primary users-action-button', 'title' => __('Lihat detail kantin'), 'data-bs-toggle' => 'tooltip', 'data-bs-title' => __('Lihat detail kantin')], merge: true)
                     ->visible(fn (Canteen $record): bool => ! $showingInactiveRecords && ! $showingDeletedRecords && ! $record->trashed() && $record->is_active)
                     ->schema([
-                        Section::make('Informasi kantin')
+                        Section::make(__('Informasi kantin'))
                             ->schema([
-                                TextInput::make('code')->label('Kode kantin')->readOnly(),
-                                TextInput::make('name')->label('Nama kantin')->readOnly(),
-                                TextInput::make('building_name')->label('Gedung/lahan')->readOnly(),
-                                TextInput::make('floor_name')->label('Lantai')->readOnly(),
+                                TextInput::make('code')->label(__('Kode kantin'))->readOnly(),
+                                TextInput::make('name')->label(__('Nama kantin'))->readOnly(),
+                                TextInput::make('building_name')->label(__('Gedung/lahan'))->readOnly(),
+                                TextInput::make('floor_name')->label(__('Lantai'))->readOnly(),
                                 TextInput::make('is_active')
-                                    ->label('Status')
-                                    ->formatStateUsing(fn (?bool $state): string => $state ? 'Aktif' : 'Nonaktif')
+                                    ->label(__('Status'))
+                                    ->formatStateUsing(fn (?bool $state): string => $state ? __('Aktif') : __('Nonaktif'))
                                     ->readOnly(),
-                                Textarea::make('description')->label('Deskripsi')->rows(3)->columnSpanFull()->readOnly(),
+                                Textarea::make('description')->label(__('Deskripsi'))->rows(3)->columnSpanFull()->readOnly(),
                             ])
                             ->columns(2),
-                        Section::make('Riwayat')
+                        Section::make(__('Riwayat'))
                             ->schema([
-                                TextInput::make('created_at')->label('Dibuat')->formatStateUsing(fn ($state): string => filled($state) ? Carbon::parse($state)->format('d M Y H:i') : '—')->readOnly(),
-                                TextInput::make('updated_at')->label('Terakhir diperbarui')->formatStateUsing(fn ($state): string => filled($state) ? Carbon::parse($state)->format('d M Y H:i') : '—')->readOnly(),
-                                TextInput::make('deleted_at')->label('Dihapus')->formatStateUsing(fn ($state): string => filled($state) ? Carbon::parse($state)->format('d M Y H:i') : '—')->readOnly(),
+                                TextInput::make('created_at')->label(__('Dibuat'))->formatStateUsing(fn ($state): string => filled($state) ? Carbon::parse($state)->format('d M Y H:i') : '—')->readOnly(),
+                                TextInput::make('updated_at')->label(__('Terakhir diperbarui'))->formatStateUsing(fn ($state): string => filled($state) ? Carbon::parse($state)->format('d M Y H:i') : '—')->readOnly(),
+                                TextInput::make('deleted_at')->label(__('Dihapus'))->formatStateUsing(fn ($state): string => filled($state) ? Carbon::parse($state)->format('d M Y H:i') : '—')->readOnly(),
                             ])
                             ->columns(2),
                     ])
@@ -221,16 +227,16 @@ class CanteenResource extends Resource
 
                         $buildingLabel = $building?->name ?? '—';
                         if ($building?->trashed()) {
-                            $buildingLabel .= ' (terhapus)';
+                            $buildingLabel .= ' ('.__('terhapus').')';
                         } elseif ($building && ! $building->is_active) {
-                            $buildingLabel .= ' (nonaktif)';
+                            $buildingLabel .= ' ('.__('nonaktif').')';
                         }
 
                         $floorLabel = $floor?->name ?? '—';
                         if ($floor?->trashed()) {
-                            $floorLabel .= ' (terhapus)';
+                            $floorLabel .= ' ('.__('terhapus').')';
                         } elseif ($floor && ! $floor->is_active) {
-                            $floorLabel .= ' (nonaktif)';
+                            $floorLabel .= ' ('.__('nonaktif').')';
                         }
 
                         $data['building_name'] = $buildingLabel;
@@ -239,71 +245,71 @@ class CanteenResource extends Resource
                         return $data;
                     }),
                 EditAction::make()
-                    ->label('Edit')
+                    ->label(__('Edit'))
                     ->iconButton()
                     ->icon(Heroicon::OutlinedPencilSquare)
-                    ->tooltip('Edit kantin')
-                    ->extraAttributes(['class' => 'btn btn-sm btn-warning users-action-button', 'title' => 'Edit kantin', 'data-bs-toggle' => 'tooltip', 'data-bs-title' => 'Edit kantin'], merge: true)
+                    ->tooltip(__('Edit kantin'))
+                    ->extraAttributes(['class' => 'btn btn-sm btn-warning users-action-button', 'title' => __('Edit kantin'), 'data-bs-toggle' => 'tooltip', 'data-bs-title' => __('Edit kantin')], merge: true)
                     ->visible(fn (Canteen $record): bool => ! $record->trashed() && $record->is_active),
                 Action::make('toggleStatus')
-                    ->label(fn (Canteen $record): string => $record->is_active ? 'Nonaktifkan' : 'Aktifkan')
+                    ->label(fn (Canteen $record): string => $record->is_active ? __('Nonaktifkan') : __('Aktifkan'))
                     ->iconButton()
-                    ->tooltip(fn (Canteen $record): string => $record->is_active ? 'Nonaktifkan kantin' : 'Aktifkan kantin')
+                    ->tooltip(fn (Canteen $record): string => $record->is_active ? __('Nonaktifkan kantin') : __('Aktifkan kantin'))
                     ->extraAttributes(fn (Canteen $record): array => [
                         'class' => 'btn btn-sm '.($record->is_active ? 'btn-danger' : 'btn-success').' users-action-button',
                         'data-bs-toggle' => 'tooltip',
-                        'data-bs-title' => $record->is_active ? 'Nonaktifkan kantin' : 'Aktifkan kantin',
-                        'title' => $record->is_active ? 'Nonaktifkan kantin' : 'Aktifkan kantin',
+                        'data-bs-title' => $record->is_active ? __('Nonaktifkan kantin') : __('Aktifkan kantin'),
+                        'title' => $record->is_active ? __('Nonaktifkan kantin') : __('Aktifkan kantin'),
                     ], merge: true)
                     ->icon(fn (Canteen $record): Heroicon => $record->is_active ? Heroicon::OutlinedNoSymbol : Heroicon::OutlinedCheckCircle)
                     ->color(fn (Canteen $record): string => $record->is_active ? 'danger' : 'success')
                     ->requiresConfirmation()
                     ->successNotificationTitle(fn (Canteen $record): string => $record->is_active
-                        ? 'Kantin berhasil diaktifkan kembali.'
-                        : 'Kantin berhasil dinonaktifkan.')
+                        ? __('Kantin berhasil diaktifkan kembali.')
+                        : __('Kantin berhasil dinonaktifkan.'))
                     ->action(function (Canteen $record): void {
                         $record->update(['is_active' => ! $record->is_active]);
                     })
                     ->visible(fn (Canteen $record): bool => ! $record->trashed() && ($record->is_active || ! $isMasterMenu)),
                 DeleteAction::make()
-                    ->label('Hapus')
+                    ->label(__('Hapus'))
                     ->iconButton()
                     ->icon(Heroicon::OutlinedTrash)
-                    ->tooltip('Hapus kantin')
-                    ->extraAttributes(['class' => 'btn btn-sm btn-danger users-action-button', 'title' => 'Hapus kantin', 'data-bs-toggle' => 'tooltip', 'data-bs-title' => 'Hapus kantin'], merge: true)
-                    ->successNotificationTitle('Kantin berhasil dihapus dan dipindahkan ke pemulihan.')
+                    ->tooltip(__('Hapus kantin'))
+                    ->extraAttributes(['class' => 'btn btn-sm btn-danger users-action-button', 'title' => __('Hapus kantin'), 'data-bs-toggle' => 'tooltip', 'data-bs-title' => __('Hapus kantin')], merge: true)
+                    ->successNotificationTitle(__('Kantin berhasil dihapus dan dipindahkan ke pemulihan.'))
                     ->visible(fn (Canteen $record): bool => ! $isMasterMenu && ! $record->trashed() && ! $record->is_active),
                 Action::make('inactiveBadge')
-                    ->label('Nonaktif')
+                    ->label(__('Nonaktif'))
                     ->badge()
                     ->color('gray')
                     ->disabled()
                     ->extraAttributes(['style' => 'pointer-events: none; cursor: default; opacity: 1;'])
                     ->visible(fn (Canteen $record): bool => $isMasterMenu && ! $record->trashed() && ! $record->is_active),
                 RestoreAction::make()
-                    ->label('Pulihkan')
+                    ->label(__('Pulihkan'))
                     ->iconButton()
                     ->icon(Heroicon::OutlinedArrowUturnLeft)
-                    ->tooltip('Pulihkan kantin')
-                    ->extraAttributes(['class' => 'btn btn-sm btn-success users-action-button', 'title' => 'Pulihkan kantin', 'data-bs-toggle' => 'tooltip', 'data-bs-title' => 'Pulihkan kantin'], merge: true)
-                    ->successNotificationTitle('Kantin berhasil dipulihkan dalam status nonaktif.')
+                    ->tooltip(__('Pulihkan kantin'))
+                    ->extraAttributes(['class' => 'btn btn-sm btn-success users-action-button', 'title' => __('Pulihkan kantin'), 'data-bs-toggle' => 'tooltip', 'data-bs-title' => __('Pulihkan kantin')], merge: true)
+                    ->successNotificationTitle(__('Kantin berhasil dipulihkan dalam status nonaktif.'))
                     ->visible(fn (Canteen $record): bool => $record->trashed() && (auth()->user()?->isSuperAdmin() ?? false))
                     ->action(function (Canteen $record): void {
                         $record->is_active = false;
                         $record->restore();
                     }),
                 ForceDeleteAction::make()
-                    ->label('Hapus permanen')
+                    ->label(__('Hapus permanen'))
                     ->iconButton()
                     ->icon(Heroicon::OutlinedXMark)
-                    ->tooltip('Hapus permanen')
-                    ->extraAttributes(['class' => 'btn btn-sm btn-danger users-action-button', 'title' => 'Hapus permanen', 'data-bs-toggle' => 'tooltip', 'data-bs-title' => 'Hapus permanen'], merge: true)
+                    ->tooltip(__('Hapus permanen'))
+                    ->extraAttributes(['class' => 'btn btn-sm btn-danger users-action-button', 'title' => __('Hapus permanen'), 'data-bs-toggle' => 'tooltip', 'data-bs-title' => __('Hapus permanen')], merge: true)
                     ->visible(fn (Canteen $record): bool => $record->trashed() && (auth()->user()?->isSuperAdmin() ?? false) && ! DB::table('tables')->where('canteen_id', $record->id)->exists())
                     ->action(function (Canteen $record): void {
                         if (DB::table('tables')->where('canteen_id', $record->id)->exists()) {
                             Notification::make()
-                                ->title('Gagal menghapus permanen')
-                                ->body('Kantin masih digunakan oleh meja. Relokasi atau lepaskan keterkaitan meja terlebih dahulu.')
+                                ->title(__('Gagal menghapus permanen'))
+                                ->body(__('Kantin masih digunakan oleh meja. Relokasi atau lepaskan keterkaitan meja terlebih dahulu.'))
                                 ->danger()
                                 ->send();
 
@@ -313,7 +319,7 @@ class CanteenResource extends Resource
                         $record->forceDelete();
 
                         Notification::make()
-                            ->title('Kantin berhasil dihapus permanen.')
+                            ->title(__('Kantin berhasil dihapus permanen.'))
                             ->success()
                             ->send();
                     }),

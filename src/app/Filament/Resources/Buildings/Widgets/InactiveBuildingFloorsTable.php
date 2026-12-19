@@ -28,8 +28,8 @@ class InactiveBuildingFloorsTable extends TableWidget
     public function table(Table $table): Table
     {
         return $table
-            ->heading('Data lantai gedung nonaktif')
-            ->description('Daftar seluruh lantai yang dimiliki oleh gedung/lahan berstatus nonaktif.')
+            ->heading(__('Data lantai gedung nonaktif'))
+            ->description(__('Daftar seluruh lantai yang dimiliki oleh gedung/lahan berstatus nonaktif.'))
             ->query(
                 fn (): Builder => Floor::query()
                     ->with('building')
@@ -43,61 +43,61 @@ class InactiveBuildingFloorsTable extends TableWidget
             )
             ->columns([
                 TextColumn::make('building.code')
-                    ->label('Kode gedung')
+                    ->label(__('Kode gedung'))
                     ->badge()
                     ->color('gray')
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('building.name')
-                    ->label('Nama gedung/lahan')
+                    ->label(__('Nama gedung/lahan'))
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('code')
-                    ->label('Kode lantai')
+                    ->label(__('Kode lantai'))
                     ->badge()
                     ->color('info')
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('name')
-                    ->label('Nama lantai')
+                    ->label(__('Nama lantai'))
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('description')
-                    ->label('Deskripsi')
+                    ->label(__('Deskripsi'))
                     ->placeholder('—')
                     ->limit(50)
                     ->toggleable(),
                 IconColumn::make('is_active')
-                    ->label('Aktif')
+                    ->label(__('Aktif'))
                     ->boolean(),
                 TextColumn::make('created_at')
-                    ->label('Dibuat')
+                    ->label(__('Dibuat'))
                     ->dateTime('d M Y')
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('status_indicator')
-                    ->label('Aksi')
+                    ->label(__('Aksi'))
                     ->badge()
                     ->state(function (Floor $record): array {
                         if ($record->trashed()) {
-                            return ['Dihapus'];
+                            return [__('Dihapus')];
                         }
 
                         return $record->is_active
-                            ? ['Aktif', 'Gedung nonaktif']
-                            : ['Nonaktif', 'Gedung nonaktif'];
+                            ? [__('Aktif'), __('Gedung nonaktif')]
+                            : [__('Nonaktif'), __('Gedung nonaktif')];
                     })
                     ->color(fn (string $state): string => match ($state) {
-                        'Aktif' => 'success',
-                        'Gedung nonaktif' => 'warning',
-                        'Dihapus' => 'danger',
+                        __('Aktif') => 'success',
+                        __('Gedung nonaktif') => 'warning',
+                        __('Dihapus') => 'danger',
                         default => 'gray',
                     }),
             ])
             ->filters([
                 SelectFilter::make('building_id')
-                    ->label('Gedung')
-                    ->placeholder('Semua gedung')
+                    ->label(__('Gedung'))
+                    ->placeholder(__('Semua gedung'))
                     ->options(
                         fn (): array => Building::query()
                             ->where('is_active', false)
@@ -112,8 +112,8 @@ class InactiveBuildingFloorsTable extends TableWidget
             ->filtersFormWidth('lg')
             ->deferFilters(false)
             ->recordActions([])
-            ->emptyStateHeading('Belum ada data lantai')
-            ->emptyStateDescription('Tidak ada lantai yang dimiliki oleh gedung/lahan nonaktif.')
+            ->emptyStateHeading(__('Belum ada data lantai'))
+            ->emptyStateDescription(__('Tidak ada lantai yang dimiliki oleh gedung/lahan nonaktif.'))
             ->defaultPaginationPageOption(10)
             ->paginationPageOptions([10, 25, 50]);
     }

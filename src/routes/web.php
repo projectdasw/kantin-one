@@ -3,13 +3,14 @@
 use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\CustomerCartController;
 use App\Http\Controllers\CustomerOrderController;
-use App\Http\Controllers\OutletController;
+use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\ProductController;
-use App\Http\Controllers\TableController;
-use App\Http\Controllers\TenantController;
 use App\Http\Controllers\TenantOrderController;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
+
+Route::get('/locale/{locale}', [LocaleController::class, 'switch'])
+    ->name('locale.switch');
 
 Route::get('/', function () {
     if (! Auth::check()) {
@@ -130,97 +131,6 @@ Route::middleware(['auth', 'auth.session', 'prevent.back', 'role:administrator']
         ->name('activity-logs.search');
     /* -------------------------------------------------------------------------- */
 
-    /* Tenant Management */
-    /* -------------------------------------------------------------------------- */
-    /* Index & Search */
-    /* -------------------------------------------------------------------------- */
-    Route::post('/tenants/search', [TenantController::class, 'index'])
-        ->name('tenants.search');
-
-    Route::post('/tenants/inactive/search', [TenantController::class, 'inactive'])
-        ->name('tenants.inactive.search');
-
-    Route::post('/tenants/trash/search', [TenantController::class, 'trash'])
-        ->name('tenants.trash.search');
-
-    Route::get('/tenants', [TenantController::class, 'index'])
-        ->name('tenants.index');
-
-    Route::get('/tenants/inactive', [TenantController::class, 'inactive'])
-        ->name('tenants.inactive');
-
-    Route::get('/tenants/trash', [TenantController::class, 'trash'])
-        ->name('tenants.trash');
-
-    Route::post('/tenants/restore', [TenantController::class, 'restore'])
-        ->name('tenants.restore');
-
-    Route::post('/tenants/force-delete', [TenantController::class, 'forceDelete'])
-        ->name('tenants.force-delete');
-    /* -------------------------------------------------------------------------- */
-
-    /* Create */
-    /* -------------------------------------------------------------------------- */
-    Route::get('/tenants/create', [TenantController::class, 'create'])
-        ->name('tenants.create');
-
-    Route::post('/tenants', [TenantController::class, 'store'])
-        ->name('tenants.store');
-    /* -------------------------------------------------------------------------- */
-
-    /* Detail */
-    /* -------------------------------------------------------------------------- */
-    Route::post('/tenants/detail', [TenantController::class, 'selectDetail'])
-        ->name('tenants.select-detail');
-
-    Route::get('/tenants/detail', [TenantController::class, 'show'])
-        ->name('tenants.show');
-    /* -------------------------------------------------------------------------- */
-
-    /* Edit */
-    /* -------------------------------------------------------------------------- */
-    Route::post('/tenants/edit', [TenantController::class, 'selectEdit'])
-        ->name('tenants.select-edit');
-
-    Route::get('/tenants/edit', [TenantController::class, 'edit'])
-        ->name('tenants.edit');
-
-    Route::put('/tenants/edit', [TenantController::class, 'update'])
-        ->name('tenants.update');
-    /* -------------------------------------------------------------------------- */
-
-    /* Status & Delete */
-    /* -------------------------------------------------------------------------- */
-    Route::post('/tenants/status', [TenantController::class, 'toggleStatus'])
-        ->name('tenants.toggle-status');
-
-    Route::post('/tenants/delete', [TenantController::class, 'destroy'])
-        ->name('tenants.destroy');
-    /* -------------------------------------------------------------------------- */
-
-    /* Outlet Management */
-    Route::prefix('outlets')->name('outlets.')->controller(OutletController::class)->group(function () {
-        Route::post('/search', 'index')->name('search');
-        Route::post('/inactive/search', 'inactive')->name('inactive.search');
-        Route::post('/trash/search', 'trash')->name('trash.search');
-        Route::get('/', 'index')->name('index');
-        Route::get('/create', 'create')->name('create');
-        Route::post('/', 'store')->name('store');
-        Route::post('/detail', 'selectDetail')->name('select-detail');
-        Route::get('/detail', 'show')->name('show');
-        Route::post('/edit', 'selectEdit')->name('select-edit');
-        Route::get('/edit', 'edit')->name('edit');
-        Route::put('/edit', 'update')->name('update');
-        Route::post('/status', 'toggleStatus')->name('toggle-status');
-        Route::post('/delete', 'destroy')->name('destroy');
-        Route::get('/inactive', 'inactive')->name('inactive');
-        Route::get('/trash', 'trash')->name('trash');
-        Route::post('/restore', 'restore')->name('restore');
-        Route::post('/force-delete', 'forceDelete')->name('force-delete');
-    });
-
-    /* -------------------------------------------------------------------------- */
-
     /* Product Management */
     /* -------------------------------------------------------------------------- */
 
@@ -288,9 +198,6 @@ Route::middleware(['auth', 'auth.session', 'prevent.back', 'role:canteen_manager
     Route::get('/pengelola-tenant/dashboard', function () {
         return view('dashboard.canteen_manager.index');
     })->name('dashboard.canteen_manager');
-
-    Route::get('/pengelola-tenant/meja', [TableController::class, 'monitor'])
-        ->name('tables.monitor');
 
     Route::get('/tenant/pesanan', function () {
         return view('orders.tenant.index');

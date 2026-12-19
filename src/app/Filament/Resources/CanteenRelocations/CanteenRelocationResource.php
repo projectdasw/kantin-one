@@ -19,11 +19,17 @@ class CanteenRelocationResource extends Resource
 
     protected static bool $shouldRegisterNavigation = false;
 
-    protected static ?string $modelLabel = 'riwayat relokasi';
-
-    protected static ?string $pluralModelLabel = 'riwayat relokasi';
-
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedMapPin;
+
+    public static function getModelLabel(): string
+    {
+        return __('riwayat relokasi');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('riwayat relokasi');
+    }
 
     public static function form(Schema $schema): Schema
     {
@@ -38,18 +44,18 @@ class CanteenRelocationResource extends Resource
         return $table
             ->defaultSort('created_at', 'desc')
             ->columns([
-                TextColumn::make('created_at')->label('Waktu')->dateTime('d M Y H:i')->sortable(),
-                TextColumn::make('canteen_code')->label('Kode kantin')->searchable()->sortable(),
-                TextColumn::make('canteen_name')->label('Kantin')->searchable()->sortable(),
-                TextColumn::make('old_building_name')->label('Gedung asal')->placeholder('—'),
-                TextColumn::make('old_floor_name')->label('Lantai asal')->placeholder('—'),
-                TextColumn::make('new_building_name')->label('Gedung tujuan')->searchable(),
-                TextColumn::make('new_floor_name')->label('Lantai tujuan')->searchable(),
-                TextColumn::make('relocated_by_name')->label('Dipindahkan oleh')->searchable(),
+                TextColumn::make('created_at')->label(__('Waktu'))->dateTime('d M Y H:i')->sortable(),
+                TextColumn::make('canteen_code')->label(__('Kode kantin'))->searchable()->sortable(),
+                TextColumn::make('canteen_name')->label(__('Kantin'))->searchable()->sortable(),
+                TextColumn::make('old_building_name')->label(__('Gedung asal'))->placeholder('—'),
+                TextColumn::make('old_floor_name')->label(__('Lantai asal'))->placeholder('—'),
+                TextColumn::make('new_building_name')->label(__('Gedung tujuan'))->searchable(),
+                TextColumn::make('new_floor_name')->label(__('Lantai tujuan'))->searchable(),
+                TextColumn::make('relocated_by_name')->label(__('Dipindahkan oleh'))->searchable(),
             ])
             ->filters([
                 SelectFilter::make('canteen_id')
-                    ->label('Kantin')
+                    ->label(__('Kantin'))
                     ->relationship('canteen', 'name')
                     ->searchable(),
             ])

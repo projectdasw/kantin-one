@@ -33,23 +33,29 @@ class ProductResource extends Resource
 
     protected static bool $shouldRegisterNavigation = false;
 
-    protected static ?string $modelLabel = 'menu';
-
-    protected static ?string $pluralModelLabel = 'menu';
-
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCube;
+
+    public static function getModelLabel(): string
+    {
+        return __('menu');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('menu');
+    }
 
     public static function form(Schema $schema): Schema
     {
         return $schema
             ->components([
-                TextInput::make('code')->label('Kode menu')->required()->maxLength(30)->unique(ignoreRecord: true),
-                Select::make('outlet_id')->label('Outlet')->relationship('outlet', 'name')->searchable()->preload()->required(),
-                TextInput::make('name')->label('Nama menu')->required()->maxLength(255),
-                TextInput::make('price')->label('Harga')->numeric()->prefix('Rp')->minValue(0.01)->required(),
-                Textarea::make('description')->label('Deskripsi')->rows(3)->columnSpanFull(),
-                FileUpload::make('image')->label('Foto menu')->image()->disk('public')->directory('products')->visibility('public')->maxSize(2048),
-                Toggle::make('is_active')->label('Tersedia')->default(true),
+                TextInput::make('code')->label(__('Kode menu'))->required()->maxLength(30)->unique(ignoreRecord: true),
+                Select::make('outlet_id')->label(__('Outlet'))->relationship('outlet', 'name')->searchable()->preload()->required(),
+                TextInput::make('name')->label(__('Nama menu'))->required()->maxLength(255),
+                TextInput::make('price')->label(__('Harga'))->numeric()->prefix('Rp')->minValue(0.01)->required(),
+                Textarea::make('description')->label(__('Deskripsi'))->rows(3)->columnSpanFull(),
+                FileUpload::make('image')->label(__('Foto menu'))->image()->disk('public')->directory('products')->visibility('public')->maxSize(2048),
+                Toggle::make('is_active')->label(__('Tersedia'))->default(true),
             ]);
     }
 
@@ -57,16 +63,16 @@ class ProductResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('code')->label('Kode')->searchable()->sortable(),
-                TextColumn::make('name')->label('Nama menu')->searchable()->sortable(),
-                TextColumn::make('outlet.name')->label('Outlet')->searchable()->sortable(),
-                TextColumn::make('price')->label('Harga')->money('IDR')->sortable(),
-                IconColumn::make('is_active')->label('Tersedia')->boolean(),
-                TextColumn::make('created_at')->label('Dibuat')->dateTime('d M Y')->sortable(),
+                TextColumn::make('code')->label(__('Kode'))->searchable()->sortable(),
+                TextColumn::make('name')->label(__('Nama menu'))->searchable()->sortable(),
+                TextColumn::make('outlet.name')->label(__('Outlet'))->searchable()->sortable(),
+                TextColumn::make('price')->label(__('Harga'))->money('IDR')->sortable(),
+                IconColumn::make('is_active')->label(__('Tersedia'))->boolean(),
+                TextColumn::make('created_at')->label(__('Dibuat'))->dateTime('d M Y')->sortable(),
             ])
             ->filters([
                 TrashedFilter::make(),
-                SelectFilter::make('is_active')->label('Status')->options([1 => 'Aktif', 0 => 'Nonaktif']),
+                SelectFilter::make('is_active')->label(__('Status'))->options([1 => __('Aktif'), 0 => __('Nonaktif')]),
             ])
             ->recordActions([
                 EditAction::make(),

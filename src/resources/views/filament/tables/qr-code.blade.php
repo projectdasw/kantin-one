@@ -30,7 +30,7 @@
         <div style="background: #ffffff; border: 1px solid rgba(15, 23, 42, 0.12); border-radius: 0.75rem; padding: 0.75rem; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);">
             <img
                 src="{{ $qrDataUri }}"
-                alt="QR Code meja {{ $record->table_number }}"
+                alt="{{ __('QR Code meja :number', ['number' => $record->table_number]) }}"
                 style="display: block; width: 176px; height: 176px; object-fit: contain;"
             />
         </div>
@@ -40,7 +40,7 @@
                 {{ $record->table_number }} — {{ $record->name }}
             </div>
             <div style="font-size: 0.78rem; opacity: 0.7;">
-                Pindai untuk akses meja ini.
+                {{ __('Pindai untuk akses meja ini.') }}
             </div>
         </div>
 
@@ -53,11 +53,11 @@
             icon="heroicon-o-arrow-down-tray"
             style="width: 100%; max-width: 200px; justify-content: center;"
         >
-            Unduh SVG
+            {{ __('Unduh SVG') }}
         </x-filament::button>
     </div>
 @else
     <div style="text-align: center; font-size: 0.875rem; opacity: 0.7; padding: 1.5rem 0;">
-        QR Code belum tersedia.
+        {{ __('QR Code belum tersedia.') }}
     </div>
 @endif

@@ -13,18 +13,21 @@ class ViewBuilding extends ViewRecord
 {
     protected static string $resource = BuildingResource::class;
 
-    protected static ?string $title = 'Detail gedung/lahan';
+    public function getTitle(): string
+    {
+        return __('Detail gedung/lahan');
+    }
 
     protected function getHeaderActions(): array
     {
         return [
             Action::make('back')
-                ->label('Kembali')
+                ->label(__('Kembali'))
                 ->icon(Heroicon::OutlinedArrowLeft)
                 ->color('gray')
                 ->url(BuildingResource::getUrl('index')),
             EditAction::make()
-                ->label('Edit')
+                ->label(__('Edit'))
                 ->icon(Heroicon::OutlinedPencilSquare)
                 ->visible(fn (Building $record): bool => ! $record->trashed() && $record->is_active),
         ];

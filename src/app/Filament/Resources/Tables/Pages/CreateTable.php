@@ -27,7 +27,7 @@ class CreateTable extends CreateRecord
 
             if (! $canteen) {
                 throw ValidationException::withMessages([
-                    'data.canteen_id' => 'Kantin yang dipilih tidak aktif atau sudah dihapus.',
+                    'data.canteen_id' => __('Kantin yang dipilih tidak aktif atau sudah dihapus.'),
                 ]);
             }
 
@@ -38,7 +38,7 @@ class CreateTable extends CreateRecord
 
             if (! $building) {
                 throw ValidationException::withMessages([
-                    'data.canteen_id' => 'Gedung/lahan kantin yang dipilih tidak aktif atau sudah dihapus.',
+                    'data.canteen_id' => __('Gedung/lahan kantin yang dipilih tidak aktif atau sudah dihapus.'),
                 ]);
             }
 
@@ -50,7 +50,7 @@ class CreateTable extends CreateRecord
 
             if (! $floor) {
                 throw ValidationException::withMessages([
-                    'data.canteen_id' => 'Lantai kantin yang dipilih tidak valid, tidak aktif, atau sudah dihapus.',
+                    'data.canteen_id' => __('Lantai kantin yang dipilih tidak valid, tidak aktif, atau sudah dihapus.'),
                 ]);
             }
 

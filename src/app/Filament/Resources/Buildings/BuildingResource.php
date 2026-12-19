@@ -39,25 +39,31 @@ class BuildingResource extends Resource
 
     protected static bool $shouldRegisterNavigation = false;
 
-    protected static ?string $modelLabel = 'gedung/lahan';
-
-    protected static ?string $pluralModelLabel = 'gedung/lahan';
-
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBuildingOffice2;
+
+    public static function getModelLabel(): string
+    {
+        return __('gedung/lahan');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('gedung/lahan');
+    }
 
     public static function form(Schema $schema): Schema
     {
         return $schema
             ->components([
-                TextInput::make('code')->label('Kode')->required()->maxLength(30)->unique(ignoreRecord: true),
-                TextInput::make('name')->label('Nama gedung/lahan')->required()->maxLength(255),
-                Textarea::make('description')->label('Deskripsi')->rows(3)->columnSpanFull(),
-                Toggle::make('is_active')->label('Aktif')->default(true)->hiddenOn('create'),
-                Repeater::make('floors')->label('Lantai')->relationship()->schema([
-                    TextInput::make('code')->label('Kode lantai')->required()->maxLength(30),
-                    TextInput::make('name')->label('Nama lantai')->required()->maxLength(255),
-                    Textarea::make('description')->label('Deskripsi')->rows(2)->columnSpanFull(),
-                    Toggle::make('is_active')->label('Aktif')->default(true)->hiddenOn('create'),
+                TextInput::make('code')->label(__('Kode'))->required()->maxLength(30)->unique(ignoreRecord: true),
+                TextInput::make('name')->label(__('Nama gedung/lahan'))->required()->maxLength(255),
+                Textarea::make('description')->label(__('Deskripsi'))->rows(3)->columnSpanFull(),
+                Toggle::make('is_active')->label(__('Aktif'))->default(true)->hiddenOn('create'),
+                Repeater::make('floors')->label(__('Lantai'))->relationship()->schema([
+                    TextInput::make('code')->label(__('Kode lantai'))->required()->maxLength(30),
+                    TextInput::make('name')->label(__('Nama lantai'))->required()->maxLength(255),
+                    Textarea::make('description')->label(__('Deskripsi'))->rows(2)->columnSpanFull(),
+                    Toggle::make('is_active')->label(__('Aktif'))->default(true)->hiddenOn('create'),
                 ])->columns(2)->columnSpanFull()->collapsed(),
             ]);
     }
@@ -66,41 +72,41 @@ class BuildingResource extends Resource
     {
         return $schema
             ->components([
-                Section::make('Informasi gedung/lahan')
+                Section::make(__('Informasi gedung/lahan'))
                     ->schema([
                         TextEntry::make('code')
-                            ->label('Kode'),
+                            ->label(__('Kode')),
                         TextEntry::make('name')
-                            ->label('Nama gedung/lahan'),
+                            ->label(__('Nama gedung/lahan')),
                         TextEntry::make('floors_count')
-                            ->label('Jumlah lantai')
+                            ->label(__('Jumlah lantai'))
                             ->state(fn (Building $record): int => $record->floors()->count())
                             ->badge()
                             ->color('info'),
                         TextEntry::make('is_active')
-                            ->label('Status')
+                            ->label(__('Status'))
                             ->badge()
-                            ->formatStateUsing(fn (?bool $state): string => $state ? 'Aktif' : 'Nonaktif')
+                            ->formatStateUsing(fn (?bool $state): string => $state ? __('Aktif') : __('Nonaktif'))
                             ->color(fn (?bool $state): string => $state ? 'success' : 'gray'),
                         TextEntry::make('description')
-                            ->label('Deskripsi')
+                            ->label(__('Deskripsi'))
                             ->placeholder('—')
                             ->columnSpanFull(),
                     ])
                     ->columns(2)
                     ->columnSpanFull(),
-                Section::make('Riwayat')
+                Section::make(__('Riwayat'))
                     ->schema([
                         TextEntry::make('created_at')
-                            ->label('Dibuat')
+                            ->label(__('Dibuat'))
                             ->dateTime('d M Y H:i')
                             ->placeholder('—'),
                         TextEntry::make('updated_at')
-                            ->label('Terakhir diperbarui')
+                            ->label(__('Terakhir diperbarui'))
                             ->dateTime('d M Y H:i')
                             ->placeholder('—'),
                         TextEntry::make('deleted_at')
-                            ->label('Dihapus')
+                            ->label(__('Dihapus'))
                             ->dateTime('d M Y H:i')
                             ->placeholder('—'),
                     ])
@@ -121,25 +127,25 @@ class BuildingResource extends Resource
         $isMasterMenu = ! ($livewire instanceof ManageBuildings) || $livewire->menu === 'master';
 
         if (! $showingDeletedRecords && ! $showingInactiveRecords) {
-            $filters[] = SelectFilter::make('is_active')->label('Status')->options([1 => 'Aktif', 0 => 'Nonaktif']);
+            $filters[] = SelectFilter::make('is_active')->label(__('Status'))->options([1 => __('Aktif'), 0 => __('Nonaktif')]);
         }
 
         return $table
             ->columns([
-                TextColumn::make('code')->label('Kode')->searchable()->sortable(),
-                TextColumn::make('name')->label('Nama gedung/lahan')->searchable()->sortable(),
+                TextColumn::make('code')->label(__('Kode'))->searchable()->sortable(),
+                TextColumn::make('name')->label(__('Nama gedung/lahan'))->searchable()->sortable(),
                 TextColumn::make('floors_count')
                     ->counts([
                         'floors' => fn (Builder $query): Builder => $showingDeletedRecords
                             ? $query->withTrashed()
                             : $query,
                     ])
-                    ->label('Lantai')
+                    ->label(__('Lantai'))
                     ->badge()
                     ->color('info'),
-                IconColumn::make('is_active')->label('Aktif')->boolean(),
-                TextColumn::make('created_at')->label('Dibuat')->dateTime('d M Y')->sortable(),
-                TextColumn::make('deleted_at')->label('Dihapus')->dateTime('d M Y H:i')->toggleable(isToggledHiddenByDefault: true),
+                IconColumn::make('is_active')->label(__('Aktif'))->boolean(),
+                TextColumn::make('created_at')->label(__('Dibuat'))->dateTime('d M Y')->sortable(),
+                TextColumn::make('deleted_at')->label(__('Dihapus'))->dateTime('d M Y H:i')->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters($filters)
             ->filtersLayout(FiltersLayout::AboveContent)
@@ -148,18 +154,18 @@ class BuildingResource extends Resource
             ->deferFilters(false)
             ->recordActions([
                 ViewAction::make()
-                    ->label('Detail')
+                    ->label(__('Detail'))
                     ->iconButton()
                     ->icon(Heroicon::OutlinedEye)
-                    ->tooltip('Lihat detail gedung/lahan')
-                    ->extraAttributes(['class' => 'btn btn-sm btn-outline-primary users-action-button', 'title' => 'Lihat detail gedung/lahan', 'data-bs-toggle' => 'tooltip', 'data-bs-title' => 'Lihat detail gedung/lahan'], merge: true)
+                    ->tooltip(__('Lihat detail gedung/lahan'))
+                    ->extraAttributes(['class' => 'btn btn-sm btn-outline-primary users-action-button', 'title' => __('Lihat detail gedung/lahan'), 'data-bs-toggle' => 'tooltip', 'data-bs-title' => __('Lihat detail gedung/lahan')], merge: true)
                     ->visible(fn (Building $record): bool => ! $record->trashed() && $record->is_active),
                 EditAction::make()
-                    ->label('Edit')
+                    ->label(__('Edit'))
                     ->iconButton()
                     ->icon(Heroicon::OutlinedPencilSquare)
-                    ->tooltip('Edit gedung/lahan')
-                    ->extraAttributes(['class' => 'btn btn-sm btn-warning users-action-button', 'title' => 'Edit gedung/lahan', 'data-bs-toggle' => 'tooltip', 'data-bs-title' => 'Edit gedung/lahan'], merge: true)
+                    ->tooltip(__('Edit gedung/lahan'))
+                    ->extraAttributes(['class' => 'btn btn-sm btn-warning users-action-button', 'title' => __('Edit gedung/lahan'), 'data-bs-toggle' => 'tooltip', 'data-bs-title' => __('Edit gedung/lahan')], merge: true)
                     ->visible(fn (Building $record): bool => ! $record->trashed() && $record->is_active)
                     ->after(function (Building $record, $livewire): void {
                         if ($record->wasChanged('is_active')) {
@@ -168,21 +174,21 @@ class BuildingResource extends Resource
                         }
                     }),
                 Action::make('toggleStatus')
-                    ->label(fn (Building $record): string => $record->is_active ? 'Nonaktifkan' : 'Aktifkan')
+                    ->label(fn (Building $record): string => $record->is_active ? __('Nonaktifkan') : __('Aktifkan'))
                     ->iconButton()
-                    ->tooltip(fn (Building $record): string => $record->is_active ? 'Nonaktifkan gedung/lahan' : 'Aktifkan gedung/lahan')
+                    ->tooltip(fn (Building $record): string => $record->is_active ? __('Nonaktifkan gedung/lahan') : __('Aktifkan gedung/lahan'))
                     ->extraAttributes(fn (Building $record): array => [
                         'class' => 'btn btn-sm '.($record->is_active ? 'btn-danger' : 'btn-success').' users-action-button',
                         'data-bs-toggle' => 'tooltip',
-                        'data-bs-title' => $record->is_active ? 'Nonaktifkan gedung/lahan' : 'Aktifkan gedung/lahan',
-                        'title' => $record->is_active ? 'Nonaktifkan gedung/lahan' : 'Aktifkan gedung/lahan',
+                        'data-bs-title' => $record->is_active ? __('Nonaktifkan gedung/lahan') : __('Aktifkan gedung/lahan'),
+                        'title' => $record->is_active ? __('Nonaktifkan gedung/lahan') : __('Aktifkan gedung/lahan'),
                     ], merge: true)
                     ->icon(fn (Building $record): Heroicon => $record->is_active ? Heroicon::OutlinedNoSymbol : Heroicon::OutlinedCheckCircle)
                     ->color(fn (Building $record): string => $record->is_active ? 'danger' : 'success')
                     ->requiresConfirmation()
                     ->successNotificationTitle(fn (Building $record): string => $record->is_active
-                        ? 'Gedung/lahan berhasil diaktifkan kembali.'
-                        : 'Gedung/lahan berhasil dinonaktifkan.')
+                        ? __('Gedung/lahan berhasil diaktifkan kembali.')
+                        : __('Gedung/lahan berhasil dinonaktifkan.'))
                     ->action(function (Building $record, $livewire): void {
                         $nextStatus = ! $record->is_active;
 
@@ -195,11 +201,11 @@ class BuildingResource extends Resource
                     })
                     ->visible(fn (Building $record): bool => ! $record->trashed() && ($record->is_active || ! $isMasterMenu)),
                 DeleteAction::make()
-                    ->label('Hapus')
+                    ->label(__('Hapus'))
                     ->iconButton()
                     ->icon(Heroicon::OutlinedTrash)
-                    ->tooltip('Hapus gedung/lahan')
-                    ->extraAttributes(['class' => 'btn btn-sm btn-danger users-action-button', 'title' => 'Hapus gedung/lahan', 'data-bs-toggle' => 'tooltip', 'data-bs-title' => 'Hapus gedung/lahan'], merge: true)
+                    ->tooltip(__('Hapus gedung/lahan'))
+                    ->extraAttributes(['class' => 'btn btn-sm btn-danger users-action-button', 'title' => __('Hapus gedung/lahan'), 'data-bs-toggle' => 'tooltip', 'data-bs-title' => __('Hapus gedung/lahan')], merge: true)
                     ->visible(fn (Building $record): bool => ! $isMasterMenu && ! $record->trashed() && ! $record->is_active)
                     ->action(function (Building $record, $livewire): void {
                         DB::transaction(function () use ($record): void {
@@ -216,18 +222,18 @@ class BuildingResource extends Resource
                         $livewire->dispatch('deleted-buildings-updated');
                     }),
                 Action::make('inactiveBadge')
-                    ->label('Nonaktif')
+                    ->label(__('Nonaktif'))
                     ->badge()
                     ->color('gray')
                     ->disabled()
                     ->extraAttributes(['style' => 'pointer-events: none; cursor: default; opacity: 1;'])
                     ->visible(fn (Building $record): bool => $isMasterMenu && ! $record->trashed() && ! $record->is_active),
                 RestoreAction::make()
-                    ->label('Pulihkan')
+                    ->label(__('Pulihkan'))
                     ->iconButton()
                     ->icon(Heroicon::OutlinedArrowUturnLeft)
-                    ->tooltip('Pulihkan gedung/lahan')
-                    ->extraAttributes(['class' => 'btn btn-sm btn-success users-action-button', 'title' => 'Pulihkan gedung/lahan', 'data-bs-toggle' => 'tooltip', 'data-bs-title' => 'Pulihkan gedung/lahan'], merge: true)
+                    ->tooltip(__('Pulihkan gedung/lahan'))
+                    ->extraAttributes(['class' => 'btn btn-sm btn-success users-action-button', 'title' => __('Pulihkan gedung/lahan'), 'data-bs-toggle' => 'tooltip', 'data-bs-title' => __('Pulihkan gedung/lahan')], merge: true)
                     ->visible(fn (Building $record): bool => $record->trashed() && (auth()->user()?->isSuperAdmin() ?? false))
                     ->action(function (Building $record, $livewire): void {
                         DB::transaction(function () use ($record): void {
@@ -247,11 +253,11 @@ class BuildingResource extends Resource
                         $livewire->dispatch('deleted-buildings-updated');
                     }),
                 ForceDeleteAction::make()
-                    ->label('Hapus permanen')
+                    ->label(__('Hapus permanen'))
                     ->iconButton()
                     ->icon(Heroicon::OutlinedXMark)
-                    ->tooltip('Hapus permanen')
-                    ->extraAttributes(['class' => 'btn btn-sm btn-danger users-action-button', 'title' => 'Hapus permanen', 'data-bs-toggle' => 'tooltip', 'data-bs-title' => 'Hapus permanen'], merge: true)
+                    ->tooltip(__('Hapus permanen'))
+                    ->extraAttributes(['class' => 'btn btn-sm btn-danger users-action-button', 'title' => __('Hapus permanen'), 'data-bs-toggle' => 'tooltip', 'data-bs-title' => __('Hapus permanen')], merge: true)
                     ->visible(fn (Building $record): bool => $record->trashed() && (auth()->user()?->isSuperAdmin() ?? false))
                     ->action(function (Building $record, $livewire): void {
                         DB::transaction(function () use ($record): void {

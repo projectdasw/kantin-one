@@ -27,10 +27,13 @@ class RelocateCanteen extends Page
 {
     protected static string $resource = CanteenResource::class;
 
-    protected static ?string $title = 'Relokasi Kantin';
-
     /** @var array<string, mixed>|null */
     public ?array $data = [];
+
+    public function getTitle(): string
+    {
+        return __('Relokasi Kantin');
+    }
 
     public function mount(): void
     {
@@ -50,7 +53,7 @@ class RelocateCanteen extends Page
             ->statePath('data')
             ->components([
                 Select::make('canteen_id')
-                    ->label('Kantin')
+                    ->label(__('Kantin'))
                     ->options(fn (): array => Canteen::query()
                         ->where('is_active', true)
                         ->orderBy('name')
@@ -80,14 +83,17 @@ class RelocateCanteen extends Page
                         $building = $canteen->building?->name ?? '—';
                         $floor = $canteen->floor?->name ?? '—';
 
-                        return "Lokasi saat ini: {$building} — {$floor}";
+                        return __('Lokasi saat ini: :building — :floor', [
+                            'building' => $building,
+                            'floor' => $floor,
+                        ]);
                     })
                     ->afterStateUpdated(function (Set $set): void {
                         $set('building_id', null);
                         $set('floor_id', null);
                     }),
                 Select::make('building_id')
-                    ->label('Gedung/lahan tujuan')
+                    ->label(__('Gedung/lahan tujuan'))
                     ->options(fn (): array => Building::query()
                         ->where('is_active', true)
                         ->orderBy('name')
@@ -99,7 +105,7 @@ class RelocateCanteen extends Page
                     ->disabled(fn (Get $get): bool => blank($get('canteen_id')))
                     ->afterStateUpdated(fn (Set $set): mixed => $set('floor_id', null)),
                 Select::make('floor_id')
-                    ->label('Lantai tujuan')
+                    ->label(__('Lantai tujuan'))
                     ->options(fn (Get $get): array => filled($get('building_id'))
                         ? Floor::query()
                             ->where('building_id', $get('building_id'))
@@ -128,11 +134,11 @@ class RelocateCanteen extends Page
                     ->footer([
                         Actions::make([
                             Action::make('relocate')
-                                ->label('Relokasi Kantin')
+                                ->label(__('Relokasi Kantin'))
                                 ->icon(Heroicon::OutlinedMapPin)
                                 ->submit('relocate'),
                             Action::make('cancel')
-                                ->label('Batal')
+                                ->label(__('Batal'))
                                 ->color('gray')
                                 ->url(CanteenResource::getUrl('index', ['menu' => 'master'], panel: 'admin')),
                         ])
@@ -146,12 +152,12 @@ class RelocateCanteen extends Page
     {
         return [
             Action::make('history')
-                ->label('Riwayat relokasi')
+                ->label(__('Riwayat relokasi'))
                 ->icon(Heroicon::OutlinedClock)
                 ->color('gray')
                 ->url(fn (): string => CanteenRelocationResource::getUrl('index', ['menu' => 'history'], panel: 'admin')),
             Action::make('back')
-                ->label('Kembali ke Master Kantin')
+                ->label(__('Kembali ke Master Kantin'))
                 ->icon(Heroicon::OutlinedArrowLeft)
                 ->color('gray')
                 ->url(fn (): string => CanteenResource::getUrl('index', ['menu' => 'master'], panel: 'admin')),
@@ -173,8 +179,8 @@ class RelocateCanteen extends Page
             && $canteen->floor_id === $data['floor_id']
         ) {
             Notification::make()
-                ->title('Relokasi dibatalkan')
-                ->body('Lokasi tujuan sama dengan lokasi kantin saat ini.')
+                ->title(__('Relokasi dibatalkan'))
+                ->body(__('Lokasi tujuan sama dengan lokasi kantin saat ini.'))
                 ->danger()
                 ->send();
 
@@ -203,7 +209,7 @@ class RelocateCanteen extends Page
                 'new_floor_id' => $newFloor->id,
                 'new_floor_name' => $newFloor->name,
                 'relocated_by' => auth()->id(),
-                'relocated_by_name' => auth()->user()?->name ?? 'Sistem',
+                'relocated_by_name' => auth()->user()?->name ?? __('Sistem'),
             ]);
 
             $canteen->update([
@@ -215,7 +221,7 @@ class RelocateCanteen extends Page
         $this->form->fill();
 
         Notification::make()
-            ->title('Lokasi kantin berhasil direlokasi.')
+            ->title(__('Lokasi kantin berhasil direlokasi.'))
             ->success()
             ->send();
     }

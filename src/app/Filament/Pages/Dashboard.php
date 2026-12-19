@@ -8,9 +8,15 @@ use Illuminate\Contracts\View\View;
 
 class Dashboard extends BaseDashboard
 {
-    protected static ?string $title = 'Ringkasan operasional';
+    public function getTitle(): string
+    {
+        return __('Ringkasan operasional');
+    }
 
-    protected static ?string $navigationLabel = 'Beranda';
+    public static function getNavigationLabel(): string
+    {
+        return __('Beranda');
+    }
 
     public function getWidgets(): array
     {
