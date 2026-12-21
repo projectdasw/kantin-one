@@ -58,11 +58,11 @@ class TenantResource extends Resource
                 TextInput::make('code')
                     ->label(__('Kode tenant'))
                     ->default(fn (): string => Tenant::generateCode())
-                    ->required(fn (string $operation): bool => $operation === 'create')
                     ->maxLength(30)
                     ->unique(ignoreRecord: true)
-                    ->disabled(fn (string $operation): bool => $operation === 'edit')
-                    ->dehydrated(fn (string $operation): bool => $operation === 'create'),
+                    ->disabled()
+                    ->dehydrated(fn (string $operation): bool => $operation === 'create')
+                    ->helperText(__('Kode tenant dibuat otomatis oleh sistem.')),
                 TextInput::make('name')
                     ->label(__('Nama tenant'))
                     ->required()

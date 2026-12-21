@@ -19,4 +19,11 @@ class CreateTenant extends CreateRecord
 
         return $data;
     }
+
+    protected function getRedirectUrl(): string
+    {
+        session()->put('tenants.selected_tenant_id', $this->record->getKey());
+
+        return TenantResource::getUrl('view', panel: 'admin');
+    }
 }

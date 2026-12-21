@@ -134,7 +134,7 @@ class CanteenRelocationTest extends TestCase
                 'floor_id' => $location['floor']->id,
             ])
             ->call('relocate')
-            ->assertNotified('Relokasi dibatalkan');
+            ->assertNotified(__('Relokasi dibatalkan'));
 
         $this->assertDatabaseCount('canteen_relocations', 0);
 

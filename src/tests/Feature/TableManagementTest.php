@@ -190,7 +190,7 @@ class TableManagementTest extends TestCase
         Livewire::actingAs($administrator)
             ->test(ManageTables::class)
             ->callTableAction('toggleStatus', $table)
-            ->assertNotified('Meja berhasil dinonaktifkan.');
+            ->assertNotified(__('Meja berhasil dinonaktifkan.'));
 
         $this->assertDatabaseHas('tables', [
             'id' => $table->id,
