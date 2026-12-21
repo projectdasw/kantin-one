@@ -4,10 +4,12 @@ namespace App\Filament\Resources\Tenants\RelationManagers;
 
 use App\Models\Canteen;
 use App\Models\Outlet;
+use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Notifications\Notification;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
@@ -66,7 +68,7 @@ class OutletsRelationManager extends RelationManager
                         ->pluck('name', 'id')
                         ->all())
                     ->searchable()
-                    ->nullable(),
+                    ->required(),
                 TextInput::make('location')
                     ->label(__('Lokasi / nomor stand'))
                     ->maxLength(255),
@@ -180,6 +182,85 @@ class OutletsRelationManager extends RelationManager
             ->filtersFormWidth('lg')
             ->deferFilters(false)
             ->headerActions([
+                Action::make('addExistingOutlet')
+                    ->label(__('Tambah outlet yang ada'))
+                    ->icon(Heroicon::OutlinedLink)
+                    ->color('gray')
+                    ->visible(fn (): bool => ! $this->getOwnerRecord()->trashed() && (bool) $this->getOwnerRecord()->is_active)
+                    ->schema([
+                        Select::make('outlet_ids')
+                            ->label(__('Pilih outlet'))
+                            ->helperText(__('Pilih satu atau lebih outlet yang sudah terdaftar untuk ditambahkan ke tenant ini.'))
+                            ->noOptionsMessage(__('Tidak ada outlet lain yang tersedia.'))
+                            ->options(fn (): array => Outlet::query()
+                                ->with('tenant')
+                                ->where(function (Builder $query): void {
+                                    $query->whereNull('tenant_id')
+                                        ->orWhere('tenant_id', '!=', $this->getOwnerRecord()->getKey());
+                                })
+                                ->orderBy('name')
+                                ->get()
+                                ->mapWithKeys(function (Outlet $outlet): array {
+                                    $ownerName = $outlet->tenant?->name ?? '—';
+
+                                    return [
+                                        $outlet->id => "{$outlet->code} — {$outlet->name} ({$ownerName})",
+                                    ];
+                                })
+                                ->all())
+                            ->multiple()
+                            ->searchable()
+                            ->preload()
+                            ->required(),
+                        Select::make('canteen_id')
+                            ->label(__('Kantin'))
+                            ->options(fn (): array => Canteen::query()
+                                ->where('is_active', true)
+                                ->orderBy('name')
+                                ->pluck('name', 'id')
+                                ->all())
+                            ->searchable()
+                            ->preload()
+                            ->required(),
+                    ])
+                    ->action(function (array $data): void {
+                        $owner = $this->getOwnerRecord();
+
+                        if ($owner->trashed() || ! $owner->is_active) {
+                            Notification::make()
+                                ->title(__('Gagal menambahkan outlet'))
+                                ->body(__('Tenant ini sedang nonaktif atau sudah dihapus.'))
+                                ->danger()
+                                ->send();
+
+                            return;
+                        }
+
+                        $outletIds = array_values(array_filter($data['outlet_ids'] ?? []));
+
+                        $updatedCount = Outlet::query()
+                            ->whereKey($outletIds)
+                            ->whereNull('deleted_at')
+                            ->update([
+                                'tenant_id' => $owner->getKey(),
+                                'canteen_id' => $data['canteen_id'],
+                            ]);
+
+                        if ($updatedCount === 0) {
+                            Notification::make()
+                                ->title(__('Gagal menambahkan outlet'))
+                                ->body(__('Outlet yang dipilih tidak ditemukan.'))
+                                ->danger()
+                                ->send();
+
+                            return;
+                        }
+
+                        Notification::make()
+                            ->title(__(':count outlet berhasil ditambahkan ke tenant ini.', ['count' => $updatedCount]))
+                            ->success()
+                            ->send();
+                    }),
                 CreateAction::make()
                     ->label(__('Tambah outlet'))
                     ->icon(Heroicon::OutlinedPlus)

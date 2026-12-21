@@ -92,7 +92,7 @@ class OutletResource extends Resource
                         return $tenants;
                     })
                     ->searchable()
-                    ->required(),
+                    ->nullable(),
                 Select::make('canteen_id')
                     ->label(__('Kantin'))
                     ->options(function (?Outlet $record): array {

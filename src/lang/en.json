@@ -410,5 +410,13 @@
     "Kategori Nonaktif": "Inactive Categories",
     "Pemulihan Kategori": "Restore Categories",
     "Histori Akun": "Account History",
-    "Histori Kantin": "Canteen History"
+    "Histori Kantin": "Canteen History",
+    "Tambah outlet yang ada": "Add existing outlet",
+    "Pilih outlet": "Select outlets",
+    "Pilih satu atau lebih outlet yang sudah terdaftar untuk ditambahkan ke tenant ini.": "Select one or more existing outlets to assign to this tenant.",
+    "Tidak ada outlet lain yang tersedia.": "No other outlets are available.",
+    "Gagal menambahkan outlet": "Failed to add outlet",
+    "Tenant ini sedang nonaktif atau sudah dihapus.": "This tenant is inactive or deleted.",
+    "Outlet yang dipilih tidak ditemukan.": "Selected outlets were not found.",
+    ":count outlet berhasil ditambahkan ke tenant ini.": ":count outlet(s) successfully assigned to this tenant."
 }

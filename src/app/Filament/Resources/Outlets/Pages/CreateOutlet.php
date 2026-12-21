@@ -19,4 +19,11 @@ class CreateOutlet extends CreateRecord
 
         return $data;
     }
+
+    protected function getRedirectUrl(): string
+    {
+        session()->put('outlets.selected_outlet_id', $this->record->getKey());
+
+        return OutletResource::getUrl('view', panel: 'admin');
+    }
 }

@@ -410,5 +410,13 @@
     "Kategori Nonaktif": "Kategori Nonaktif",
     "Pemulihan Kategori": "Pemulihan Kategori",
     "Histori Akun": "Histori Akun",
-    "Histori Kantin": "Histori Kantin"
+    "Histori Kantin": "Histori Kantin",
+    "Tambah outlet yang ada": "Tambah outlet yang ada",
+    "Pilih outlet": "Pilih outlet",
+    "Pilih satu atau lebih outlet yang sudah terdaftar untuk ditambahkan ke tenant ini.": "Pilih satu atau lebih outlet yang sudah terdaftar untuk ditambahkan ke tenant ini.",
+    "Tidak ada outlet lain yang tersedia.": "Tidak ada outlet lain yang tersedia.",
+    "Gagal menambahkan outlet": "Gagal menambahkan outlet",
+    "Tenant ini sedang nonaktif atau sudah dihapus.": "Tenant ini sedang nonaktif atau sudah dihapus.",
+    "Outlet yang dipilih tidak ditemukan.": "Outlet yang dipilih tidak ditemukan.",
+    ":count outlet berhasil ditambahkan ke tenant ini.": ":count outlet berhasil ditambahkan ke tenant ini."
 }
