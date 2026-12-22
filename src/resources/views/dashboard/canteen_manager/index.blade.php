@@ -3,16 +3,14 @@
 @section('page-title', __('Dashboard Kantin'))
 @section('page-description', __('Kelola dan pantau pesanan pelanggan'))
 @section('tenant-dashboard-content')
+    @php
+        $currentUser = auth()->user();
+        $displayEntity = $currentUser?->outlet?->name
+            ?? $currentUser?->tenant?->name
+            ?? __('Pengelola Kantin');
+    @endphp
     @section('buttonlist_dashboard')
-        <div class="gap-2">
-            <a href="#" class="btn btn-sm btn-success bg-gradient">
-                <i class="fa-solid fa-chart-column me-1"></i>
-                <span>{{ __('Buka Kantin') }}</span>
-            </a>
-            <a href="#" class="btn btn-sm btn-danger bg-gradient">
-                <i class="fa-solid fa-chart-column me-1"></i>
-                <span>{{ __('Tutup Kantin') }}</span>
-            </a>
+        <div class="d-flex gap-2">
             <button type="button" class="btn btn-sm btn-secondary bg-gradient" id="refreshOrders">
                 <i class="fa-solid fa-rotate me-1"></i>
                 <span>{{ __('Refresh Data') }}</span>
@@ -89,7 +87,7 @@
                 <div class="ms-3">
                     <h5 class="m-0" style="font-weight: 800;">{{ __('Daftar Pesanan') }}</h5>
                     <span class="text-muted small" style="font-size: 12px;">
-                        {{ __('Kelola daftar pesanan') }} - [Nama Tenant].
+                        {{ __('Kelola daftar pesanan') }} — {{ $displayEntity }}.
                     </span>
                 </div>
             </div>
@@ -98,8 +96,8 @@
                     <span class="input-group-text" id="basic-addon1">
                         <i class="fa-solid fa-magnifying-glass"></i>
                     </span>
-                    <input type="search" class="form-control" placeholder="{{ __('Cari kode pesanan') }}"
-                        aria-label="{{ __('Cari kode pesanan') }}" aria-describedby="basic-addon1">
+                    <input type="search" class="form-control" id="searchOrders"
+                        placeholder="{{ __('Cari kode pesanan') }}" aria-label="{{ __('Cari kode pesanan') }}" aria-describedby="basic-addon1">
                 </div>
             </div>
         </div>
@@ -110,7 +108,7 @@
                 </button>
             </li>
             <li class="nav-item">
-                <button class="btn btn-sm btn-outline-warning text-dark" data-filter="waiting_confirmation">
+                <button class="btn btn-sm btn-outline-warning text-dark" data-filter="pending">
                     {{ __('Menunggu Konfirmasi') }}
                 </button>
             </li>
@@ -131,13 +129,15 @@
             </li>
         </ul>
         <hr>
-        <div class="container d-flex flex-column justify-content-center align-items-center
-            bg-secondary-subtle rounded-2 py-4">
-            <div class="display-6 text-secondary mb-2">
-                <i class="fa-solid fa-receipt"></i>
+        <div id="ordersContainer">
+            <div class="container d-flex flex-column justify-content-center align-items-center
+                bg-secondary-subtle rounded-2 py-4">
+                <div class="display-6 text-secondary mb-2">
+                    <i class="fa-solid fa-receipt"></i>
+                </div>
+                <h6 class="m-0">{{ __('Belum ada pesanan masuk') }}</h6>
             </div>
-            <h6 class="m-0">{{ __('Belum ada pesanan masuk') }}</h6>
         </div>
     </div>
-    @vite('resources/js/pages/tenant-orders.js')
+    @vite('resources/js/pages/customer/tenant-orders.js')
 @endsection

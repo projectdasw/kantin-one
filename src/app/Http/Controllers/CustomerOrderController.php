@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Category;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Outlet;
 use App\Models\Payment;
 use App\Models\Product;
+use App\Models\Showcase;
 use App\Models\Table;
 use App\Models\TenantOrder;
 use Illuminate\Contracts\View\View;
@@ -534,7 +536,7 @@ class CustomerOrderController extends Controller
             case 'processing':
                 $query->where('status', 'paid')
                     ->whereHas('tenantOrders', function ($query) {
-                        $query->where('status', 'paid');
+                        $query->whereIn('status', ['pending', 'preparing', 'ready']);
                     });
                 break;
 
@@ -979,7 +981,7 @@ class CustomerOrderController extends Controller
     /**
      * Menampilkan produk dari outlet tertentu.
      */
-    public function products(): View|RedirectResponse
+    public function products(Request $request): View|RedirectResponse
     {
         $tenantIds = session('customer_selected_tenants', []);
 
@@ -989,12 +991,23 @@ class CustomerOrderController extends Controller
                 ->with('warning', 'Silakan pilih minimal satu kantin.');
         }
 
+        $search = trim((string) $request->input('search', ''));
+        $categoryId = (string) $request->input('category_id', '');
+        $showcaseId = (string) $request->input('showcase_id', '');
+
         $tenants = Outlet::query()
             ->whereIn('id', $tenantIds)
             ->where('is_active', true)
             ->with([
                 'products' => fn ($query) => $query
+                    ->with(['category', 'showcase'])
                     ->where('is_active', true)
+                    ->when($search !== '', fn ($q) => $q->where(function ($sub) use ($search) {
+                        $sub->where('name', 'like', "%{$search}%")
+                            ->orWhere('description', 'like', "%{$search}%");
+                    }))
+                    ->when($categoryId !== '', fn ($q) => $q->where('category_id', $categoryId))
+                    ->when($showcaseId !== '', fn ($q) => $q->where('showcase_id', $showcaseId))
                     ->latest(),
             ])
             ->get();
@@ -1007,7 +1020,30 @@ class CustomerOrderController extends Controller
                 ->with('warning', 'Kantin yang dipilih sudah tidak tersedia.');
         }
 
-        return view('customer.products', compact('tenants'));
+        $categories = Category::query()
+            ->where('is_active', true)
+            ->whereHas('products', fn ($query) => $query
+                ->whereIn('outlet_id', $tenants->pluck('id'))
+                ->where('is_active', true))
+            ->orderBy('name')
+            ->get(['id', 'name']);
+
+        $showcases = Showcase::query()
+            ->where('is_active', true)
+            ->whereHas('products', fn ($query) => $query
+                ->whereIn('outlet_id', $tenants->pluck('id'))
+                ->where('is_active', true))
+            ->orderBy('name')
+            ->get(['id', 'name']);
+
+        return view('customer.products', compact(
+            'tenants',
+            'categories',
+            'showcases',
+            'search',
+            'categoryId',
+            'showcaseId'
+        ));
     }
 
     /**
@@ -1074,7 +1110,7 @@ class CustomerOrderController extends Controller
 
         $tenantIds = array_keys($cart);
 
-        $tenants = Tenant::query()
+        $tenants = Outlet::query()
             ->whereIn('id', $tenantIds)
             ->with('products')
             ->get()

@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Canteens;
 
 use App\Filament\Resources\Canteens\Pages\CreateCanteen;
 use App\Filament\Resources\Canteens\Pages\ManageCanteens;
+use App\Filament\Resources\Canteens\Pages\PlaceOutlet;
 use App\Filament\Resources\Canteens\Pages\RelocateCanteen;
 use App\Models\Building;
 use App\Models\Canteen;
@@ -332,6 +333,7 @@ class CanteenResource extends Resource
             'create' => CreateCanteen::route('/create'),
             'index' => ManageCanteens::route('/'),
             'relocation' => RelocateCanteen::route('/relocation'),
+            'outlet-placement' => PlaceOutlet::route('/outlet-placement'),
         ];
     }
 

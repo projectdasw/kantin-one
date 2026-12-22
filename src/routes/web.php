@@ -4,8 +4,11 @@ use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\CustomerCartController;
 use App\Http\Controllers\CustomerOrderController;
 use App\Http\Controllers\LocaleController;
-use App\Http\Controllers\ProductController;
+use App\Http\Controllers\OperationalDashboardController;
+use App\Http\Controllers\TenantMonitoringController;
 use App\Http\Controllers\TenantOrderController;
+use App\Http\Controllers\TenantProductController;
+use App\Http\Controllers\TenantSalesController;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
@@ -19,8 +22,9 @@ Route::get('/', function () {
 
     return match (Auth::user()->role) {
         'super_admin', 'administrator' => redirect()->route('filament.admin.pages.dashboard'),
-        'canteen_manager' => redirect()->route('dashboard.canteen_manager'),
-        'tenant', 'tenant_employee' => redirect()->route('dashboard.tenant'),
+        'tenant' => redirect()->route('dashboard.tenant'),
+        'outlet_manager', 'canteen_manager' => redirect()->route('dashboard.outlet_manager'),
+        'tenant_employee' => redirect()->route('dashboard.employee'),
         default => abort(403),
     };
 });
@@ -130,119 +134,61 @@ Route::middleware(['auth', 'auth.session', 'prevent.back', 'role:administrator']
     Route::post('/activity-logs/search', [ActivityLogController::class, 'index'])
         ->name('activity-logs.search');
     /* -------------------------------------------------------------------------- */
-
-    /* Product Management */
-    /* -------------------------------------------------------------------------- */
-
-    /* Index & Search */
-    Route::post('/products/search', [ProductController::class, 'index'])
-        ->name('products.search');
-
-    Route::get('/products', [ProductController::class, 'index'])
-        ->name('products.index');
-
-    Route::post('/products/inactive/search', [ProductController::class, 'inactive'])
-        ->name('products.inactive.search');
-
-    Route::get('/products/inactive', [ProductController::class, 'inactive'])
-        ->name('products.inactive');
-
-    /* Create */
-    Route::get('/products/create', [ProductController::class, 'create'])
-        ->name('products.create');
-
-    Route::post('/products', [ProductController::class, 'store'])
-        ->name('products.store');
-
-    /* Detail */
-    Route::post('/products/detail', [ProductController::class, 'selectDetail'])
-        ->name('products.select-detail');
-
-    Route::get('/products/detail', [ProductController::class, 'show'])
-        ->name('products.show');
-
-    /* Edit */
-    Route::post('/products/edit', [ProductController::class, 'selectEdit'])
-        ->name('products.select-edit');
-
-    Route::get('/products/edit', [ProductController::class, 'edit'])
-        ->name('products.edit');
-
-    Route::put('/products/edit', [ProductController::class, 'update'])
-        ->name('products.update');
-
-    /* Availability & Delete */
-    Route::post('/products/status', [ProductController::class, 'toggleStatus'])
-        ->name('products.toggle-status');
-
-    Route::post('/products/delete', [ProductController::class, 'destroy'])
-        ->name('products.destroy');
-
-    Route::get('/products/trash', [ProductController::class, 'trash'])
-        ->name('products.trash');
-
-    Route::post('/products/trash/search', [ProductController::class, 'trash'])
-        ->name('products.trash.search');
-
-    Route::post('/products/restore', [ProductController::class, 'restore'])
-        ->name('products.restore');
-
-    Route::post('/products/force-delete', [ProductController::class, 'forceDelete'])
-        ->name('products.force-delete');
 });
 /* -------------------------------------------------------------------------- */
 
-/* Dashboard - Kepala Pengelola Tenant */
+/* Dashboard - Operasional Outlet & Tenant */
 /* -------------------------------------------------------------------------- */
-Route::middleware(['auth', 'auth.session', 'prevent.back', 'role:canteen_manager'])->group(function () {
+Route::middleware(['auth', 'auth.session', 'prevent.back', 'role:tenant'])->group(function () {
+    Route::get('/tenant/dashboard', [OperationalDashboardController::class, 'tenant'])
+        ->name('dashboard.tenant');
+
+    Route::get('/tenant/outlets', [TenantMonitoringController::class, 'outlets'])
+        ->name('tenant.outlets');
+
+    Route::get('/tenant/staff', [TenantMonitoringController::class, 'staff'])
+        ->name('tenant.staff');
+
+    Route::get('/tenant/orders-history', [TenantMonitoringController::class, 'orders'])
+        ->name('tenant.orders.history');
+});
+
+Route::middleware(['auth', 'auth.session', 'prevent.back', 'role:outlet_manager,canteen_manager'])->group(function () {
+    Route::get('/outlet-manager/dashboard', [OperationalDashboardController::class, 'outletManager'])
+        ->name('dashboard.outlet_manager');
+
     Route::get('/pengelola-tenant/dashboard', function () {
-        return view('dashboard.canteen_manager.index');
+        return redirect()->route('dashboard.outlet_manager');
     })->name('dashboard.canteen_manager');
-
-    Route::get('/tenant/pesanan', function () {
-        return view('orders.tenant.index');
-    })->name('tenant.orders.index');
-
-    Route::get('/tenant/penjualan', function () {
-        return view('orders.tenant.sales');
-    })->name('tenant.sales.index');
-
-    Route::get('/tenant/dashboard', function () {
-        return view('orders.tenant.dashboard');
-    })->name('tenant.dashboard');
-
-    Route::get('/tenant/produk', function () {
-        return view('orders.tenant.products');
-    })->name('tenant.products.index');
 });
-/* -------------------------------------------------------------------------- */
 
-/* Dashboard - Kepala Tenant & Pegawai Tenant */
-/* -------------------------------------------------------------------------- */
-Route::middleware(['auth', 'auth.session', 'prevent.back', 'role:tenant,tenant_employee'])->group(function () {
+Route::middleware(['auth', 'auth.session', 'prevent.back', 'role:tenant_employee'])->group(function () {
+    Route::get('/pegawai/dashboard', [OperationalDashboardController::class, 'employee'])
+        ->name('dashboard.employee');
+});
+
+Route::middleware(['auth', 'auth.session', 'prevent.back', 'role:tenant,outlet_manager,canteen_manager,tenant_employee'])->group(function () {
     Route::get('/tenant/orders', [TenantOrderController::class, 'index'])
         ->name('tenant.orders.data');
 
     Route::post('/tenant/orders/update-status', [TenantOrderController::class, 'updateStatus'])
         ->name('tenant.orders.update-status');
 
-    Route::get('/tenant/dashboard', function () {
-        return view('dashboard.tenant.index');
-    })->name('dashboard.tenant');
+    Route::get('/tenant/produk_tenant', [TenantProductController::class, 'index'])
+        ->name('tenant.produk_tenant');
 
-    Route::get('/tenant/produk_tenant', function () {
-        return view('dashboard.tenant.products');
-    })->name('tenant.produk_tenant');
+    Route::get('/tenant/penjualan_tenant', [TenantSalesController::class, 'index'])
+        ->name('tenant.penjualan_tenant');
 
-    Route::get('/tenant/penjualan_tenant', function () {
-        return view('dashboard.tenant.sales');
-    })->name('tenant.penjualan_tenant');
+    Route::get('/tenant/products', [TenantProductController::class, 'index'])
+        ->name('tenant.products');
 
-    Route::get('/tenant/products', function () {
-        return view('dashboard.tenant.products.index');
-    })->name('tenant.products');
+    Route::post('/tenant/products/{product}/toggle', [TenantProductController::class, 'toggleAvailability'])
+        ->name('tenant.products.toggle');
 
-    Route::get('/tenant/sales', function () {
-        return view('dashboard.tenant.sales.index');
-    })->name('tenant.sales');
+    Route::get('/tenant/sales', [TenantSalesController::class, 'index'])
+        ->name('tenant.sales');
+
+    Route::post('/tenant/sales/close', [TenantSalesController::class, 'close'])
+        ->name('tenant.sales.close');
 });

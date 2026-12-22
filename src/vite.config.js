@@ -18,11 +18,7 @@ export default defineConfig({
                 // 'resources/js/customer/cart-order.js',
                 // 'resources/js/customer/order-tracking.js',
                 // 'resources/js/customer/products-order.js',
-                // 'resources/js/customer/tenant-order.js',
-
-                // Products
-                'resources/js/pages/products/products.js',
-
+                'resources/js/pages/customer/tenant-orders.js',
             ],
             refresh: true,
             fonts: [

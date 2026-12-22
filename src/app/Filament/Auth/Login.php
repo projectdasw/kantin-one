@@ -78,7 +78,7 @@ class Login extends BaseLogin
     {
         return $user instanceof User
             && $user->is_active
-            && in_array($user->role, ['super_admin', 'administrator', 'canteen_manager', 'tenant', 'tenant_employee'], true);
+            && in_array($user->role, ['super_admin', 'administrator', 'canteen_manager', 'outlet_manager', 'tenant', 'tenant_employee'], true);
     }
 
     protected function throwFailureValidationException(): never
