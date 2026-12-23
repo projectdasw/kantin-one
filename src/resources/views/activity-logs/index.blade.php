@@ -1,56 +1,78 @@
 @extends('layouts.dashboard')
 
-@section('title', 'Histori Akun')
-@section('page-title', 'Histori Akun')
-@section('page-description', 'Riwayat aktivitas pengguna di Kantin.ONE')
+@section('title', __('Histori Akun'))
+@section('page-title', __('Histori Akun'))
+@section('page-description', __('Riwayat aktivitas pengguna di Kantin.ONE'))
 
 @section('dashboard-content')
-    @section('page-actions')
-        {{-- Summary --}}
-        <div class="row row-cols-1 row-cols-md-4 g-2">
-            <div class="col">
-                <div class="card text-bg-dark h-100 border-0" style="width: 8rem;">
-                    <div class="card-body text-center">
-                        <span class="small">Total Aktivitas</span>
-                        <h2 class="fw-bold m-0 mt-1">{{ $totalActivities }}</h2>
-                    </div>
-                </div>
-            </div>
-
-            <div class="col">
-                <div class="card text-bg-primary h-100 border-0" style="width: 8rem;">
-                    <div class="card-body text-center">
-                        <span class="small">Hari Ini</span>
-                        <h2 class="fw-bold m-0 mt-1">{{ $todayActivities }}</h2>
-                    </div>
-                </div>
-            </div>
-
-            <div class="col">
-                <div class="card text-bg-info h-100 border-0" style="width: 8rem;">
-                    <div class="card-body text-center">
-                        <span class="small">Aktivitas Login</span>
-                        <h2 class="fw-bold m-0 mt-1">{{ $loginActivities }}</h2>
-                    </div>
-                </div>
-            </div>
-
-            <div class="col">
-                <div class="card text-bg-success h-100 border-0" style="width: 8rem;">
-                    <div class="card-body text-center">
-                        <span class="small">Aktivitas Pengguna</span>
-                        <h2 class="fw-bold m-0 mt-1">{{ $userActivities }}</h2>
+    {{-- Summary KPI Row --}}
+    <div class="row row-cols-2 row-cols-md-4 g-3 mb-4">
+        <div class="col">
+            <div class="card border shadow-sm rounded-4 h-100">
+                <div class="card-body d-flex align-items-center gap-3 p-3">
+                    <span class="rounded-3 bg-dark-subtle text-dark d-inline-flex align-items-center justify-content-center flex-shrink-0" style="width: 42px; height: 42px;">
+                        <i class="fa-solid fa-layer-group"></i>
+                    </span>
+                    <div>
+                        <div class="text-muted small">{{ __('Total Aktivitas') }}</div>
+                        <div class="fs-4 fw-bold text-dark lh-sm" style="font-variant-numeric: tabular-nums;">{{ $totalActivities }}</div>
                     </div>
                 </div>
             </div>
         </div>
-    @endsection
+
+        <div class="col">
+            <div class="card border shadow-sm rounded-4 h-100">
+                <div class="card-body d-flex align-items-center gap-3 p-3">
+                    <span class="rounded-3 bg-primary-subtle text-primary d-inline-flex align-items-center justify-content-center flex-shrink-0" style="width: 42px; height: 42px;">
+                        <i class="fa-solid fa-calendar-day"></i>
+                    </span>
+                    <div>
+                        <div class="text-muted small">{{ __('Hari Ini') }}</div>
+                        <div class="fs-4 fw-bold text-primary lh-sm" style="font-variant-numeric: tabular-nums;">{{ $todayActivities }}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col">
+            <div class="card border shadow-sm rounded-4 h-100">
+                <div class="card-body d-flex align-items-center gap-3 p-3">
+                    <span class="rounded-3 bg-info-subtle text-info-emphasis d-inline-flex align-items-center justify-content-center flex-shrink-0" style="width: 42px; height: 42px;">
+                        <i class="fa-solid fa-right-to-bracket"></i>
+                    </span>
+                    <div>
+                        <div class="text-muted small">{{ __('Aktivitas Login') }}</div>
+                        <div class="fs-4 fw-bold text-dark lh-sm" style="font-variant-numeric: tabular-nums;">{{ $loginActivities }}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col">
+            <div class="card border shadow-sm rounded-4 h-100">
+                <div class="card-body d-flex align-items-center gap-3 p-3">
+                    <span class="rounded-3 bg-success-subtle text-success d-inline-flex align-items-center justify-content-center flex-shrink-0" style="width: 42px; height: 42px;">
+                        <i class="fa-solid fa-user-check"></i>
+                    </span>
+                    <div>
+                        <div class="text-muted small">{{ __('Aktivitas Pengguna') }}</div>
+                        <div class="fs-4 fw-bold text-success lh-sm" style="font-variant-numeric: tabular-nums;">{{ $userActivities }}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
 
     {{-- Tabel Histori Akun --}}
-    <div class="table-responsive" id="activityLogsTableContainer">
-        {!! $dataTable->table([
-            'class' => 'table table-hover align-middle mb-0',
-        ]) !!}
+    <div class="card border shadow-sm rounded-4 overflow-hidden">
+        <div class="card-body p-3 p-md-4">
+            <div class="table-responsive" id="activityLogsTableContainer">
+                {!! $dataTable->table([
+                    'class' => 'table table-hover align-middle mb-0',
+                ]) !!}
+            </div>
+        </div>
     </div>
 @endsection
 

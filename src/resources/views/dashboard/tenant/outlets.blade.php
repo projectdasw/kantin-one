@@ -1,9 +1,35 @@
 @extends('layouts.tenantdashboard')
 @section('title', __('Daftar Outlet'))
-@section('page-title', __('Daftar Outlet'))
-@section('page-description', __('Pantau seluruh outlet milik :name beserta staf, menu, omzet, dan status closing.', ['name' => $tenant?->name ?? __('Tenant')]))
+@section('hide-default-header', true)
 
 @section('tenant-dashboard-content')
+    <section class="ops-hero ops-hero--tenant mb-4">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+            <div>
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                    <span class="badge bg-primary-subtle text-primary rounded-pill px-3 py-1 fw-semibold">
+                        <i class="fa-solid fa-store me-1"></i>
+                        {{ __('Monitoring Outlet') }}
+                    </span>
+                    <span class="text-muted small">
+                        <i class="fa-regular fa-calendar me-1"></i>
+                        {{ \Illuminate\Support\Carbon::parse($today)->translatedFormat('d F Y') }}
+                    </span>
+                </div>
+                <h3 class="fw-bold mb-1 text-dark">{{ __('Daftar Outlet') }}</h3>
+                <p class="mb-0 text-muted small">
+                    {{ __('Pantau seluruh outlet milik :name beserta staf, menu, omzet, dan status closing.', ['name' => $tenant?->name ?? __('Tenant')]) }}
+                </p>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+                <a href="{{ route('dashboard.tenant') }}" class="btn btn-sm btn-outline-secondary rounded-3 px-3 py-2 fw-semibold">
+                    <i class="fa-solid fa-arrow-left me-1"></i>
+                    {{ __('Kembali ke Ringkasan') }}
+                </a>
+            </div>
+        </div>
+    </section>
+
     <section class="ops-section-card p-3 p-md-4">
         <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
             <div>

@@ -5,6 +5,7 @@ use App\Http\Controllers\CustomerCartController;
 use App\Http\Controllers\CustomerOrderController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\OperationalDashboardController;
+use App\Http\Controllers\OutletManagerMonitoringController;
 use App\Http\Controllers\TenantMonitoringController;
 use App\Http\Controllers\TenantOrderController;
 use App\Http\Controllers\TenantProductController;
@@ -156,6 +157,12 @@ Route::middleware(['auth', 'auth.session', 'prevent.back', 'role:tenant'])->grou
 Route::middleware(['auth', 'auth.session', 'prevent.back', 'role:outlet_manager,canteen_manager'])->group(function () {
     Route::get('/outlet-manager/dashboard', [OperationalDashboardController::class, 'outletManager'])
         ->name('dashboard.outlet_manager');
+
+    Route::get('/outlet-manager/orders', [OutletManagerMonitoringController::class, 'orders'])
+        ->name('outlet_manager.orders');
+
+    Route::get('/outlet-manager/staff', [OutletManagerMonitoringController::class, 'staff'])
+        ->name('outlet_manager.staff');
 
     Route::get('/pengelola-tenant/dashboard', function () {
         return redirect()->route('dashboard.outlet_manager');

@@ -1,9 +1,33 @@
 @extends('layouts.tenantdashboard')
 @section('title', __('Riwayat Pesanan'))
-@section('page-title', __('Riwayat Pesanan'))
-@section('page-description', __('Pantau seluruh pesanan pelanggan lintas outlet milik Anda.'))
+@section('hide-default-header', true)
 
 @section('tenant-dashboard-content')
+    <section class="ops-hero ops-hero--tenant mb-4">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+            <div>
+                <span class="badge bg-primary-subtle text-primary rounded-pill px-3 py-1 fw-semibold mb-2">
+                    <i class="fa-solid fa-receipt me-1"></i>
+                    {{ __('Transaksi & Laporan') }}
+                </span>
+                <h3 class="fw-bold mb-1 text-dark">{{ __('Riwayat Pesanan') }}</h3>
+                <p class="mb-0 text-muted small">
+                    {{ __('Pantau seluruh pesanan pelanggan lintas outlet milik Anda.') }}
+                </p>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+                <a href="{{ route('dashboard.tenant') }}" class="btn btn-sm btn-outline-secondary rounded-3 px-3 py-2 fw-semibold">
+                    <i class="fa-solid fa-arrow-left me-1"></i>
+                    {{ __('Kembali ke Ringkasan') }}
+                </a>
+                <a href="{{ route('tenant.sales') }}" class="btn btn-sm btn-primary rounded-3 px-3 py-2 fw-semibold">
+                    <i class="fa-solid fa-chart-line me-1"></i>
+                    {{ __('Penjualan & Closing') }}
+                </a>
+            </div>
+        </div>
+    </section>
+
     <section class="ops-section-card p-3 p-md-4">
         <div class="d-flex flex-column flex-xl-row justify-content-between align-items-xl-center gap-3 mb-3">
             <div>

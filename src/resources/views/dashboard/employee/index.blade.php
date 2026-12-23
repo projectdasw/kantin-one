@@ -12,16 +12,16 @@
                         <i class="fa-solid fa-kitchen-set me-1"></i>
                         {{ __('Pegawai Outlet') }}
                     </span>
-                    <span class="badge bg-light text-dark border rounded-pill px-3 py-1 fw-medium">
-                        <i class="fa-solid fa-circle-check text-success me-1"></i>
-                        {{ __(':count produk tersedia', ['count' => $availableProducts]) }}
-                    </span>
-                    @if ($unavailableProducts > 0)
-                        <span class="badge bg-danger-subtle text-danger rounded-pill px-3 py-1 fw-medium">
-                            <i class="fa-solid fa-circle-xmark me-1"></i>
-                            {{ __(':count habis', ['count' => $unavailableProducts]) }}
+                    @if ($outlet->canteen)
+                        <span class="badge bg-light text-dark border rounded-pill px-3 py-1 fw-medium">
+                            <i class="fa-solid fa-building text-warning me-1"></i>
+                            {{ $outlet->canteen->name }}
                         </span>
                     @endif
+                    <span class="badge bg-success-subtle text-success rounded-pill px-3 py-1 fw-medium">
+                        <i class="fa-solid fa-circle-check me-1"></i>
+                        {{ __(':avail/:total tersedia', ['avail' => $availableProducts, 'total' => $totalProducts]) }}
+                    </span>
                 </div>
                 <h3 class="fw-bold mb-1 text-dark">{{ $outlet->name }}</h3>
                 <p class="mb-0 text-muted small">
@@ -32,7 +32,7 @@
             <div class="d-flex flex-wrap gap-2">
                 <a href="{{ route('tenant.products') }}" class="btn btn-sm btn-outline-secondary rounded-3 px-3 py-2 fw-semibold">
                     <i class="fa-solid fa-cubes-stacked me-1"></i>
-                    <span>{{ __('Stok Produk (:avail/:total)', ['avail' => $availableProducts, 'total' => $totalProducts]) }}</span>
+                    <span>{{ __('Kelola Stok Produk') }}</span>
                 </a>
                 <button type="button" class="btn btn-sm btn-warning rounded-3 px-3 py-2 fw-semibold text-dark" id="refreshOrders">
                     <i class="fa-solid fa-rotate me-1"></i>
@@ -41,6 +41,31 @@
             </div>
         </div>
     </section>
+
+    {{-- Unavailable Products Quick Alert --}}
+    @if ($unavailableProducts > 0)
+        <div class="ops-section-card border-warning-subtle bg-warning-subtle bg-opacity-25 px-3 px-md-4 py-3 mb-4">
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2">
+                <div class="d-flex align-items-start gap-2">
+                    <i class="fa-solid fa-triangle-exclamation text-warning-emphasis mt-1"></i>
+                    <div>
+                        <div class="fw-semibold small text-dark">
+                            {{ __(':count produk sedang ditandai habis / tidak aktif', ['count' => $unavailableProducts]) }}
+                        </div>
+                        @if (isset($unavailableProductsList) && $unavailableProductsList->count() > 0)
+                            <div class="text-muted small">
+                                {{ $unavailableProductsList->pluck('name')->join(', ') }}@if ($unavailableProducts > $unavailableProductsList->count()), {{ __('dan lainnya') }}@endif
+                            </div>
+                        @endif
+                    </div>
+                </div>
+                <a href="{{ route('tenant.products', ['status' => 'unavailable']) }}" class="btn btn-sm btn-outline-warning text-dark rounded-3 fw-semibold flex-shrink-0">
+                    {{ __('Perbarui Stok') }}
+                    <i class="fa-solid fa-arrow-right ms-1"></i>
+                </a>
+            </div>
+        </div>
+    @endif
 
     {{-- Big Scannable Status Cards --}}
     <div class="row row-cols-2 row-cols-lg-4 g-3 mb-4">
@@ -99,7 +124,14 @@
             <div>
                 <h5 class="ops-section-title">{{ __('Daftar Pesanan Masuk') }}</h5>
                 <p class="ops-section-subtitle">
-                    {{ __('Gunakan filter atau pencarian di bawah untuk mempercepat pemrosesan pesanan.') }}
+                    {{ __('Alur kerja:') }}
+                    <span class="fw-medium text-dark">{{ __('Menunggu') }}</span>
+                    <i class="fa-solid fa-arrow-right mx-1 text-muted" style="font-size: 10px;"></i>
+                    <span class="fw-medium text-dark">{{ __('Diproses') }}</span>
+                    <i class="fa-solid fa-arrow-right mx-1 text-muted" style="font-size: 10px;"></i>
+                    <span class="fw-medium text-dark">{{ __('Siap Diambil') }}</span>
+                    <i class="fa-solid fa-arrow-right mx-1 text-muted" style="font-size: 10px;"></i>
+                    <span class="fw-medium text-dark">{{ __('Selesai') }}</span>
                 </p>
             </div>
 

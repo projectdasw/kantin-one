@@ -1,4 +1,10 @@
 document.addEventListener('submit', async (event) => {
+    const currentCart = document.querySelector('[data-customer-cart]');
+
+    if (!currentCart) {
+        return;
+    }
+
     const form = event.target.closest('[data-cart-action]');
 
     if (!form) {
@@ -49,15 +55,19 @@ document.addEventListener('submit', async (event) => {
         const documentParser = new DOMParser();
         const newDocument = documentParser.parseFromString(html, 'text/html');
 
-        const currentCart = document.querySelector('[data-customer-cart]');
         const updatedCart = newDocument.querySelector('[data-customer-cart]');
 
-        if (!currentCart || !updatedCart) {
+        if (!updatedCart) {
             throw new Error('Elemen keranjang tidak ditemukan.');
         }
 
         currentCart.replaceWith(updatedCart);
 
+        const updatedBadge = newDocument.querySelector('[data-navbar-cart-count]');
+        const currentBadge = document.querySelector('[data-navbar-cart-count]');
+        if (updatedBadge && currentBadge) {
+            currentBadge.textContent = updatedBadge.textContent;
+        }
     } catch (error) {
         console.error('Customer cart error:', error);
 

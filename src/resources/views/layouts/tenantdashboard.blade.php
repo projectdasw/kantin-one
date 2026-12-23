@@ -93,6 +93,26 @@
             color: #2563eb;
         }
 
+        .ops-sidebar-link.active--green {
+            background: #ecfdf5;
+            color: #047857;
+            font-weight: 600;
+        }
+
+        .ops-sidebar-link.active--green i {
+            color: #059669;
+        }
+
+        .ops-sidebar-link.active--amber {
+            background: #fffbeb;
+            color: #b45309;
+            font-weight: 600;
+        }
+
+        .ops-sidebar-link.active--amber i {
+            color: #d97706;
+        }
+
         .ops-main-area {
             flex: 1;
             min-width: 0;
@@ -514,7 +534,52 @@
 @endpush
 
 @section('content')
-    @if (auth()->user()?->isTenant())
+    @php
+        $kantinOrdersI18n = [
+            'locale' => app()->getLocale() === 'en' ? 'en-US' : 'id-ID',
+            'csrfMissing' => __('Token keamanan tidak ditemukan. Silakan muat ulang halaman.'),
+            'updateFailed' => __('Gagal memperbarui status pesanan.'),
+            'loading' => __('Memuat pesanan...'),
+            'fetchFailed' => __('Gagal mengambil data pesanan.'),
+            'loadError' => __('Gagal memuat pesanan. Silakan coba kembali.'),
+            'empty' => __('Belum ada pesanan masuk'),
+            'orderedAt' => __('Dipesan:'),
+            'serviceLabel' => __('Layanan:'),
+            'pickupSchedule' => __('Jadwal Pengambilan:'),
+            'productList' => __('Daftar Produk'),
+            'subtotal' => __('Subtotal'),
+            'customerNotes' => __('Catatan Pelanggan'),
+            'tenantNotes' => __('Catatan untuk Tenant'),
+            'serviceTypes' => [
+                'dine_in' => __('Makan di Tempat'),
+                'take_away' => __('Bawa Pulang'),
+                'after_activity' => __('Setelah Kegiatan'),
+            ],
+            'status' => [
+                'pending' => [
+                    'label' => __('Menunggu Konfirmasi'),
+                    'button' => __('Terima Pesanan'),
+                ],
+                'preparing' => [
+                    'label' => __('Sedang Diproses'),
+                    'button' => __('Siap Diambil'),
+                ],
+                'ready' => [
+                    'label' => __('Siap Diambil'),
+                    'button' => __('Selesaikan Pesanan'),
+                ],
+                'completed' => [
+                    'label' => __('Selesai'),
+                    'button' => null,
+                ],
+            ],
+        ];
+    @endphp
+    <script>
+        window.KantinOrdersI18n = @json($kantinOrdersI18n);
+    </script>
+
+    @if (auth()->user()?->isOperationalUser())
         <div class="ops-sidebar-layout">
             {{-- Desktop Sidebar --}}
             <aside class="ops-sidebar d-none d-lg-block">

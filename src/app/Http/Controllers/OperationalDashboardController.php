@@ -296,11 +296,19 @@ class OperationalDashboardController extends Controller
         $availableProducts = Product::query()->where('outlet_id', $outlet->id)->where('is_active', true)->count();
         $unavailableProducts = $totalProducts - $availableProducts;
 
+        $unavailableProductsList = Product::query()
+            ->where('outlet_id', $outlet->id)
+            ->where('is_active', false)
+            ->orderBy('name')
+            ->limit(5)
+            ->get(['id', 'name']);
+
         return view('dashboard.employee.index', compact(
             'outlet',
             'totalProducts',
             'availableProducts',
-            'unavailableProducts'
+            'unavailableProducts',
+            'unavailableProductsList'
         ));
     }
 }

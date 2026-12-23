@@ -89,7 +89,7 @@ class CustomerOrderController extends Controller
 
         return redirect()
             ->route('customer.index')
-            ->with('success', 'Meja berhasil terhubung.');
+            ->with('success', 'Meja berhasil dipilih.');
     }
 
     public function disconnectSimulatedTable(): RedirectResponse
@@ -98,7 +98,7 @@ class CustomerOrderController extends Controller
 
         return redirect()
             ->route('customer.index')
-            ->with('success', 'Koneksi meja berhasil diputus.');
+            ->with('success', 'Pilihan meja berhasil dihapus.');
     }
 
     public function storeService(Request $request): RedirectResponse
@@ -112,16 +112,24 @@ class CustomerOrderController extends Controller
                     'after_activity',
                 ]),
             ],
+            'table_id' => [
+                'nullable',
+                'uuid',
+                'exists:tables,id',
+            ],
         ]);
 
         $tableId = null;
 
         if ($validated['service_type'] === 'dine_in') {
-            if (! session()->has('customer_table_id')) {
+            $chosenTableId = $validated['table_id'] ?? session('customer_table_id');
+
+            if (! $chosenTableId) {
                 return redirect()
                     ->back()
+                    ->withInput()
                     ->withErrors([
-                        'service_type' => 'Silakan hubungkan meja terlebih dahulu untuk layanan Dine In.',
+                        'table_id' => 'Silakan pilih meja yang Anda gunakan untuk layanan Dine In.',
                     ]);
             }
 
@@ -136,19 +144,23 @@ class CustomerOrderController extends Controller
                             $building->where('is_active', true);
                         });
                 })
-                ->find(session('customer_table_id'));
+                ->find($chosenTableId);
 
             if (! $table) {
                 session()->forget('customer_table_id');
 
                 return redirect()
                     ->back()
+                    ->withInput()
                     ->withErrors([
-                        'service_type' => 'Meja tidak tersedia. Silakan hubungkan kembali meja Anda.',
+                        'table_id' => 'Meja tidak tersedia atau sedang nonaktif. Silakan pilih meja lain.',
                     ]);
             }
 
+            session()->put('customer_table_id', $table->id);
             $tableId = $table->id;
+        } else {
+            session()->forget('customer_table_id');
         }
 
         session()->put('customer_service', [
@@ -929,7 +941,21 @@ class CustomerOrderController extends Controller
             ->latest()
             ->get();
 
-        return view('customer.tenants', compact('tenants'));
+        $customerService = session('customer_service');
+        $selectedTable = null;
+        $tableId = $customerService['table_id'] ?? session('customer_table_id');
+
+        if ($tableId) {
+            $selectedTable = Table::query()
+                ->with(['canteen', 'floor.building'])
+                ->find($tableId);
+        }
+
+        return view('customer.tenants', compact(
+            'tenants',
+            'customerService',
+            'selectedTable'
+        ));
     }
 
     public function storeTenants(Request $request): RedirectResponse

@@ -1,219 +1,301 @@
 @extends('layouts.tenantdashboard')
-@section('title', __('Ketersediaan Produk'))
-@section('page-title', __('Ketersediaan Produk'))
-@section('page-description', __('Kelola status ketersediaan produk di outlet Anda'))
+@section('title', __('Produk & Menu'))
+@section('hide-default-header', true)
+
 @section('tenant-dashboard-content')
-    @section('buttonlist_products')
-        <a href="{{ route('dashboard.tenant') }}" class="btn btn-sm btn-secondary bg-gradient">
-            <i class="fa-solid fa-arrow-left-long me-1"></i>
-            <span>{{ __('Kembali ke Pesanan') }}</span>
-        </a>
-    @endsection
+    @php
+        $role = auth()->user()?->role ?? '';
+        $homeRoute = match ($role) {
+            'tenant' => route('dashboard.tenant'),
+            'outlet_manager', 'canteen_manager' => route('dashboard.outlet_manager'),
+            'tenant_employee' => route('dashboard.employee'),
+            default => route('dashboard.tenant'),
+        };
+        $heroClass = match ($role) {
+            'tenant' => 'ops-hero--tenant',
+            'outlet_manager', 'canteen_manager' => 'ops-hero--manager',
+            'tenant_employee' => 'ops-hero--employee',
+            default => 'ops-hero--tenant',
+        };
+        $hasActiveFilter = $search !== '' || $status !== 'all' || $categoryId !== '' || $showcaseId !== '' || $selectedOutletId !== '';
+        $availabilityPercent = $totalProducts > 0 ? round(($availableProducts / $totalProducts) * 100) : 0;
+    @endphp
 
     @if (session('success'))
-        <div class="alert alert-success alert-dismissible fade show rounded-3 shadow-sm" role="alert">
-            <i class="fa-solid fa-circle-check me-1"></i>
+        <div class="alert alert-success alert-dismissible fade show rounded-4 border-0 shadow-sm mb-3" role="alert">
+            <i class="fa-solid fa-circle-check me-2"></i>
             {{ session('success') }}
             <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
         </div>
     @endif
 
-    <div class="container p-0 mb-3">
-        <div class="row row-cols-1 row-cols-md-3 g-3">
-            <div class="col">
-                <div class="card border-0 shadow">
-                    <div class="card-header bg-primary-subtle border-0"></div>
-                    <div class="card-body d-flex flex-row align-items-start">
-                        <span class="bg-primary-subtle px-2 py-1 fs-4 rounded-3 me-3 border-0">
-                            <i class="fa-solid fa-boxes-stacked text-secondary fs-5"></i>
-                        </span>
-                        <div>
-                            <span class="small m-0">{{ __('Total Produk') }}</span>
-                            <h3 class="m-0">{{ $totalProducts }}</h3>
-                        </div>
-                    </div>
+    {{-- Unified Clean Header --}}
+    <section class="ops-hero {{ $heroClass }} mb-4">
+        <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3">
+            <div>
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                    <span class="badge bg-primary-subtle text-primary rounded-pill px-3 py-1 fw-semibold">
+                        <i class="fa-solid fa-cubes-stacked me-1"></i>
+                        {{ __('Produk & Menu') }}
+                    </span>
+                    <span class="text-muted small">
+                        {{ __(':count produk ditampilkan pada filter saat ini', ['count' => $products->total()]) }}
+                    </span>
+                </div>
+                <h3 class="fw-bold mb-1 text-dark">{{ __('Ketersediaan Produk & Menu') }}</h3>
+                <p class="mb-0 text-muted small">
+                    {{ __('Kelola status aktif/nonaktif menu dengan cepat sesuai stok yang tersedia di outlet.') }}
+                </p>
+                <div class="d-flex flex-wrap gap-2 mt-3">
+                    <a href="{{ $homeRoute }}" class="btn btn-sm btn-outline-secondary rounded-3 px-3 fw-semibold">
+                        <i class="fa-solid fa-arrow-left me-1"></i>
+                        {{ __('Kembali ke Dashboard') }}
+                    </a>
+                    @if ($hasActiveFilter)
+                        <a href="{{ route('tenant.products') }}" class="btn btn-sm btn-light border rounded-3 px-3 fw-semibold">
+                            <i class="fa-solid fa-rotate-left me-1"></i>
+                            {{ __('Reset Filter') }}
+                        </a>
+                    @endif
                 </div>
             </div>
-            <div class="col">
-                <div class="card border-0 shadow">
-                    <div class="card-header bg-success-subtle border-0"></div>
-                    <div class="card-body d-flex flex-row align-items-start">
-                        <span class="bg-success-subtle px-2 py-1 fs-4 rounded-3 me-3 border-0">
-                            <i class="fa-solid fa-circle-check text-secondary fs-5"></i>
-                        </span>
-                        <div>
-                            <span class="small m-0">{{ __('Produk Tersedia') }}</span>
-                            <h3 class="m-0">{{ $availableProducts }}</h3>
-                        </div>
-                    </div>
+
+            <div class="ops-hero-metric">
+                <div class="d-flex justify-content-between align-items-center small text-muted mb-1">
+                    <span class="fw-medium">{{ __('Tingkat Ketersediaan') }}</span>
+                    <strong class="text-success">{{ $availabilityPercent }}%</strong>
+                </div>
+                <div class="ops-progress mb-2" style="height: 8px;">
+                    <span style="width: {{ $availabilityPercent }}%; background: linear-gradient(90deg, #16a34a, #22c55e);"></span>
+                </div>
+                <div class="text-muted" style="font-size: 11px;">
+                    {{ __(':avail dari :total produk sedang tersedia', ['avail' => $availableProducts, 'total' => $totalProducts]) }}
                 </div>
             </div>
-            <div class="col">
-                <div class="card border-0 shadow">
-                    <div class="card-header bg-danger-subtle border-0"></div>
-                    <div class="card-body d-flex flex-row align-items-start">
-                        <span class="bg-danger-subtle px-2 py-1 fs-4 rounded-3 me-3 border-0">
-                            <i class="fa-solid fa-circle-xmark text-secondary fs-5"></i>
-                        </span>
-                        <div>
-                            <span class="small m-0">{{ __('Produk Tidak Tersedia') }}</span>
-                            <h3 class="m-0">{{ $unavailableProducts }}</h3>
-                        </div>
-                    </div>
+        </div>
+    </section>
+
+    {{-- KPI Row --}}
+    <div class="row row-cols-1 row-cols-sm-3 g-3 mb-4">
+        <div class="col">
+            <div class="ops-kpi-card d-flex align-items-center gap-3">
+                <span class="ops-kpi-icon bg-primary-subtle text-primary">
+                    <i class="fa-solid fa-boxes-stacked"></i>
+                </span>
+                <div>
+                    <div class="ops-kpi-label">{{ __('Total Produk') }}</div>
+                    <div class="ops-kpi-value">{{ $totalProducts }}</div>
+                    <div class="ops-kpi-meta">{{ __('Sesuai cakupan outlet Anda') }}</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col">
+            <div class="ops-kpi-card d-flex align-items-center gap-3">
+                <span class="ops-kpi-icon bg-success-subtle text-success">
+                    <i class="fa-solid fa-circle-check"></i>
+                </span>
+                <div>
+                    <div class="ops-kpi-label">{{ __('Produk Tersedia') }}</div>
+                    <div class="ops-kpi-value text-success">{{ $availableProducts }}</div>
+                    <div class="ops-kpi-meta">{{ __('Dapat dipesan pelanggan') }}</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col">
+            <div class="ops-kpi-card d-flex align-items-center gap-3">
+                <span class="ops-kpi-icon bg-danger-subtle text-danger">
+                    <i class="fa-solid fa-circle-xmark"></i>
+                </span>
+                <div>
+                    <div class="ops-kpi-label">{{ __('Produk Tidak Tersedia') }}</div>
+                    <div class="ops-kpi-value text-danger">{{ $unavailableProducts }}</div>
+                    <div class="ops-kpi-meta">{{ __('Sementara tidak dijual') }}</div>
                 </div>
             </div>
         </div>
     </div>
 
-    <div class="container p-3 bg-white border-0 rounded-4 shadow">
-        <div class="row justify-content-between align-items-center p-3 mb-2 g-3">
-            <div class="col-md-5 d-flex align-items-start">
-                <span class="text-bg-primary bg-gradient p-2 fs-4 rounded-3">
-                    <i class="fa-solid fa-bowl-rice"></i>
-                </span>
-                <div class="ms-3">
-                    <h5 class="m-0" style="font-weight: 800;">{{ __('Daftar Produk') }}</h5>
-                    <span class="text-muted small" style="font-size: 12px;">
-                        {{ __('Aktifkan atau nonaktifkan produk sesuai ketersediaannya') }}
-                    </span>
+    {{-- Product List Card --}}
+    <section class="ops-section-card p-3 p-md-4">
+        {{-- Header & Aligned Filters --}}
+        <div class="mb-3">
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-3">
+                <div>
+                    <h5 class="ops-section-title">{{ __('Daftar Produk & Menu') }}</h5>
+                    <p class="ops-section-subtitle">{{ __('Cari, filter, lalu aktifkan atau nonaktifkan ketersediaan menu dalam satu klik.') }}</p>
+                </div>
+
+                {{-- Quick Status Pills --}}
+                <div class="d-flex flex-wrap gap-1 ops-filter-bar">
+                    <a
+                        href="{{ route('tenant.products', array_filter(['search' => $search, 'outlet_id' => $selectedOutletId, 'category_id' => $categoryId, 'showcase_id' => $showcaseId, 'status' => 'all'])) }}"
+                        class="btn btn-sm {{ $status === 'all' ? 'btn-dark' : 'btn-light border text-muted' }}"
+                    >{{ __('Semua') }}</a>
+                    <a
+                        href="{{ route('tenant.products', array_filter(['search' => $search, 'outlet_id' => $selectedOutletId, 'category_id' => $categoryId, 'showcase_id' => $showcaseId, 'status' => 'available'])) }}"
+                        class="btn btn-sm {{ $status === 'available' ? 'btn-success' : 'btn-light border text-muted' }}"
+                    >{{ __('Tersedia') }}</a>
+                    <a
+                        href="{{ route('tenant.products', array_filter(['search' => $search, 'outlet_id' => $selectedOutletId, 'category_id' => $categoryId, 'showcase_id' => $showcaseId, 'status' => 'unavailable'])) }}"
+                        class="btn btn-sm {{ $status === 'unavailable' ? 'btn-danger' : 'btn-light border text-muted' }}"
+                    >{{ __('Tidak Tersedia') }}</a>
                 </div>
             </div>
-            <div class="col-md-7">
-                <form method="GET" action="{{ route('tenant.products') }}" class="row g-2 justify-content-end align-items-center">
-                    <div class="col-sm-4">
-                        <div class="input-group input-group-sm">
-                            <span class="input-group-text"><i class="fa-solid fa-magnifying-glass"></i></span>
-                            <input
-                                type="search"
-                                name="search"
-                                value="{{ $search }}"
-                                class="form-control"
-                                placeholder="{{ __('Cari produk...') }}"
-                            >
-                        </div>
-                    </div>
 
-                    @if ($outlets->count() > 1)
-                        <div class="col-sm-3">
-                            <select name="outlet_id" class="form-select form-select-sm" onchange="this.form.submit()">
-                                <option value="">{{ __('Semua Outlet') }}</option>
-                                @foreach ($outlets as $outlet)
-                                    <option value="{{ $outlet->id }}" @selected($selectedOutletId === $outlet->id)>
-                                        {{ $outlet->name }}
-                                    </option>
-                                @endforeach
-                            </select>
-                        </div>
+            <form method="GET" action="{{ route('tenant.products') }}" class="row g-2 align-items-center bg-light-subtle border rounded-3 p-2">
+                <input type="hidden" name="status" value="{{ $status }}">
+
+                <div class="col-12 col-md-4 col-xl">
+                    <div class="input-group input-group-sm">
+                        <span class="input-group-text bg-white border-end-0 text-muted">
+                            <i class="fa-solid fa-magnifying-glass"></i>
+                        </span>
+                        <input
+                            type="search"
+                            name="search"
+                            value="{{ $search }}"
+                            class="form-control border-start-0"
+                            placeholder="{{ __('Cari nama atau kode produk...') }}"
+                        >
+                    </div>
+                </div>
+
+                @if ($outlets->count() > 1)
+                    <div class="col-6 col-md-3 col-xl-2">
+                        <select name="outlet_id" class="form-select form-select-sm" onchange="this.form.submit()">
+                            <option value="">{{ __('Semua Outlet') }}</option>
+                            @foreach ($outlets as $outlet)
+                                <option value="{{ $outlet->id }}" @selected($selectedOutletId === $outlet->id)>
+                                    {{ $outlet->name }}
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
+                @endif
+
+                <div class="col-6 col-md-2 col-xl-2">
+                    <select name="category_id" class="form-select form-select-sm" onchange="this.form.submit()">
+                        <option value="">{{ __('Semua Kategori') }}</option>
+                        @foreach ($categories as $category)
+                            <option value="{{ $category->id }}" @selected($categoryId === $category->id)>
+                                {{ $category->name }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div class="col-6 col-md-2 col-xl-2">
+                    <select name="showcase_id" class="form-select form-select-sm" onchange="this.form.submit()">
+                        <option value="">{{ __('Semua Etalase') }}</option>
+                        @foreach ($showcases as $showcase)
+                            <option value="{{ $showcase->id }}" @selected($showcaseId === $showcase->id)>
+                                {{ $showcase->name }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div class="col-auto d-flex gap-1">
+                    <button type="submit" class="btn btn-sm btn-primary px-3">{{ __('Filter') }}</button>
+                    @if ($hasActiveFilter)
+                        <a href="{{ route('tenant.products') }}" class="btn btn-sm btn-outline-secondary" title="{{ __('Reset') }}">
+                            <i class="fa-solid fa-rotate-left"></i>
+                        </a>
                     @endif
-
-                    <div class="col-sm-2">
-                        <select name="category_id" class="form-select form-select-sm" onchange="this.form.submit()">
-                            <option value="">{{ __('Semua Kategori') }}</option>
-                            @foreach ($categories as $category)
-                                <option value="{{ $category->id }}" @selected($categoryId === $category->id)>
-                                    {{ $category->name }}
-                                </option>
-                            @endforeach
-                        </select>
-                    </div>
-
-                    <div class="col-sm-2">
-                        <select name="showcase_id" class="form-select form-select-sm" onchange="this.form.submit()">
-                            <option value="">{{ __('Semua Etalase') }}</option>
-                            @foreach ($showcases as $showcase)
-                                <option value="{{ $showcase->id }}" @selected($showcaseId === $showcase->id)>
-                                    {{ $showcase->name }}
-                                </option>
-                            @endforeach
-                        </select>
-                    </div>
-
-                    <div class="col-sm-2">
-                        <select name="status" class="form-select form-select-sm" onchange="this.form.submit()">
-                            <option value="all" @selected($status === 'all')>{{ __('Semua Status') }}</option>
-                            <option value="available" @selected($status === 'available')>{{ __('Tersedia') }}</option>
-                            <option value="unavailable" @selected($status === 'unavailable')>{{ __('Tidak Tersedia') }}</option>
-                        </select>
-                    </div>
-
-                    <div class="col-auto">
-                        <button type="submit" class="btn btn-sm btn-primary">{{ __('Filter') }}</button>
-                        @if ($search !== '' || $status !== 'all' || $categoryId !== '' || $showcaseId !== '' || $selectedOutletId !== '')
-                            <a href="{{ route('tenant.products') }}" class="btn btn-sm btn-outline-secondary">{{ __('Reset') }}</a>
-                        @endif
-                    </div>
-                </form>
-            </div>
+                </div>
+            </form>
         </div>
-
-        <hr>
 
         @if ($products->count() > 0)
             <div class="table-responsive">
-                <table class="table table-sm table-hover align-middle">
+                <table class="table table-hover align-middle mb-0">
                     <thead>
                         <tr>
-                            <th scope="col">{{ __('Produk') }}</th>
+                            <th>{{ __('Produk') }}</th>
                             @if ($outlets->count() > 1)
-                                <th scope="col">{{ __('Outlet') }}</th>
+                                <th>{{ __('Outlet') }}</th>
                             @endif
-                            <th scope="col">{{ __('Kategori') }}</th>
-                            <th scope="col">{{ __('Etalase') }}</th>
-                            <th scope="col">{{ __('Harga') }}</th>
-                            <th scope="col">{{ __('Status Ketersediaan') }}</th>
-                            <th scope="col" class="text-end">{{ __('Aksi') }}</th>
+                            <th>{{ __('Kategori & Etalase') }}</th>
+                            <th class="text-end">{{ __('Harga') }}</th>
+                            <th class="text-center">{{ __('Status') }}</th>
+                            <th class="text-end">{{ __('Aksi') }}</th>
                         </tr>
                     </thead>
                     <tbody>
                         @foreach ($products as $product)
-                            <tr>
+                            <tr class="{{ ! $product->is_active ? 'opacity-75' : '' }}">
                                 <td>
-                                    <div class="d-flex align-items-center gap-2">
+                                    <div class="d-flex align-items-center gap-3">
                                         @if ($product->image)
                                             <img
                                                 src="{{ asset('storage/' . $product->image) }}"
                                                 alt="{{ $product->name }}"
-                                                class="rounded-2 object-fit-cover"
-                                                style="width: 40px; height: 40px;"
+                                                class="rounded-3 object-fit-cover border flex-shrink-0"
+                                                style="width: 48px; height: 48px;"
                                             >
                                         @else
-                                            <div class="bg-light rounded-2 d-flex align-items-center justify-content-center text-muted" style="width: 40px; height: 40px;">
+                                            <div
+                                                class="bg-light border rounded-3 d-flex align-items-center justify-content-center text-secondary flex-shrink-0"
+                                                style="width: 48px; height: 48px;"
+                                            >
                                                 <i class="fa-solid fa-utensils"></i>
                                             </div>
                                         @endif
-                                        <div>
-                                            <div class="fw-semibold">{{ $product->name }}</div>
-                                            <small class="text-muted">{{ $product->code }}</small>
+                                        <div class="min-w-0">
+                                            <div class="fw-semibold text-dark text-truncate">{{ $product->name }}</div>
+                                            <div class="text-muted font-monospace" style="font-size: 11px;">{{ $product->code }}</div>
                                         </div>
                                     </div>
                                 </td>
+
                                 @if ($outlets->count() > 1)
-                                    <td>{{ $product->outlet?->name ?? '—' }}</td>
+                                    <td>
+                                        <span class="small fw-medium text-dark">
+                                            <i class="fa-solid fa-store text-muted me-1"></i>
+                                            {{ $product->outlet?->name ?? '—' }}
+                                        </span>
+                                    </td>
                                 @endif
+
                                 <td>
-                                    <span class="badge bg-light text-dark border">
-                                        {{ $product->category?->name ?? '—' }}
-                                    </span>
+                                    <div class="d-flex flex-wrap gap-1">
+                                        <span class="badge bg-light text-dark border fw-medium">
+                                            {{ $product->category?->name ?? __('Tanpa Kategori') }}
+                                        </span>
+                                        @if ($product->showcase)
+                                            <span class="badge bg-primary-subtle text-primary fw-medium">
+                                                {{ $product->showcase->name }}
+                                            </span>
+                                        @endif
+                                    </div>
                                 </td>
-                                <td>
-                                    <span class="badge bg-light text-dark border">
-                                        {{ $product->showcase?->name ?? '—' }}
-                                    </span>
+
+                                <td class="text-end fw-semibold text-dark" style="font-variant-numeric: tabular-nums;">
+                                    Rp {{ number_format((float) $product->price, 0, ',', '.') }}
                                 </td>
-                                <td class="fw-semibold">Rp {{ number_format((float) $product->price, 0, ',', '.') }}</td>
-                                <td>
+
+                                <td class="text-center">
                                     @if ($product->is_active)
-                                        <span class="badge bg-success-subtle text-success">{{ __('Tersedia') }}</span>
+                                        <span class="badge bg-success-subtle text-success rounded-pill px-3 py-1">
+                                            <i class="fa-solid fa-circle me-1" style="font-size: 7px;"></i>
+                                            {{ __('Tersedia') }}
+                                        </span>
                                     @else
-                                        <span class="badge bg-danger-subtle text-danger">{{ __('Tidak Tersedia') }}</span>
+                                        <span class="badge bg-danger-subtle text-danger rounded-pill px-3 py-1">
+                                            <i class="fa-solid fa-circle me-1" style="font-size: 7px;"></i>
+                                            {{ __('Tidak Tersedia') }}
+                                        </span>
                                     @endif
                                 </td>
+
                                 <td class="text-end">
                                     <form method="POST" action="{{ route('tenant.products.toggle', $product) }}" class="d-inline">
                                         @csrf
                                         <button
                                             type="submit"
-                                            class="btn btn-sm {{ $product->is_active ? 'btn-outline-danger' : 'btn-outline-success' }}"
+                                            class="btn btn-sm rounded-pill px-3 fw-semibold {{ $product->is_active ? 'btn-outline-danger' : 'btn-success' }}"
                                         >
                                             <i class="fa-solid {{ $product->is_active ? 'fa-ban' : 'fa-check' }} me-1"></i>
                                             {{ $product->is_active ? __('Nonaktifkan') : __('Aktifkan') }}
@@ -226,16 +308,32 @@
                 </table>
             </div>
 
-            <div class="mt-3">
-                {{ $products->links('pagination::bootstrap-5') }}
+            <div class="d-flex flex-column flex-sm-row justify-content-between align-items-center gap-2 mt-3 pt-2 border-top">
+                <span class="small text-muted">
+                    {{ __('Menampilkan :from–:to dari :total produk', [
+                        'from' => $products->firstItem(),
+                        'to' => $products->lastItem(),
+                        'total' => $products->total(),
+                    ]) }}
+                </span>
+                <div>
+                    {{ $products->links('pagination::bootstrap-5') }}
+                </div>
             </div>
         @else
-            <div class="container d-flex flex-column justify-content-center align-items-center bg-secondary-subtle rounded-2 py-4">
+            <div class="ops-empty-state">
                 <div class="display-6 text-secondary mb-2">
                     <i class="fa-solid fa-cubes-stacked"></i>
                 </div>
-                <h6 class="m-0">{{ __('Belum ada produk yang sesuai untuk outlet ini') }}</h6>
+                <h6 class="m-0 fw-semibold text-dark">{{ __('Tidak ada produk ditemukan') }}</h6>
+                <p class="text-muted small mb-3 mt-1">{{ __('Coba ubah kata kunci pencarian atau reset filter untuk melihat semua menu.') }}</p>
+                @if ($hasActiveFilter)
+                    <a href="{{ route('tenant.products') }}" class="btn btn-sm btn-outline-primary rounded-pill px-3">
+                        <i class="fa-solid fa-rotate-left me-1"></i>
+                        {{ __('Reset Filter') }}
+                    </a>
+                @endif
             </div>
         @endif
-    </div>
+    </section>
 @endsection

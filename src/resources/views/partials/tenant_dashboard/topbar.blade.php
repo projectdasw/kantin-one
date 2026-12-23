@@ -1,6 +1,36 @@
 @php
     $currentUser = auth()->user();
-    $tenantName = $currentUser?->tenant?->name ?? __('Tenant');
+    $isTenant = (bool) $currentUser?->isTenant();
+    $isManager = (bool) $currentUser?->isOutletManager();
+
+    $entityName = $isTenant
+        ? ($currentUser?->tenant?->name ?? __('Tenant'))
+        : ($currentUser?->outlet?->name ?? __('Outlet'));
+
+    $roleLabel = match (true) {
+        $isTenant => __('Kepala Tenant'),
+        $isManager => __('Kepala Operasional Outlet'),
+        default => __('Pegawai Outlet'),
+    };
+
+    $roleBadgeClass = match (true) {
+        $isTenant => 'bg-primary-subtle text-primary',
+        $isManager => 'bg-success-subtle text-success',
+        default => 'bg-warning-subtle text-warning-emphasis',
+    };
+
+    $avatarStyle = match (true) {
+        $isTenant => '',
+        $isManager => 'background: linear-gradient(135deg, #059669, #10b981);',
+        default => 'background: linear-gradient(135deg, #d97706, #f59e0b);',
+    };
+
+    $defaultPageTitle = match (true) {
+        $isTenant => __('Dashboard Kepala Tenant'),
+        $isManager => __('Dashboard Operasional Outlet'),
+        default => __('Dashboard Pegawai Outlet'),
+    };
+
     $userInitial = mb_strtoupper(mb_substr(trim($currentUser?->name ?? 'U'), 0, 1));
 @endphp
 
@@ -21,10 +51,10 @@
 
             <div class="lh-sm min-w-0">
                 <div class="fw-semibold text-dark text-truncate" style="font-size: 0.95rem;">
-                    @yield('title', __('Dashboard Kepala Tenant'))
+                    @yield('title', $defaultPageTitle)
                 </div>
                 <div class="text-muted text-truncate d-none d-sm-block" style="font-size: 11px;">
-                    {{ $tenantName }} · {{ __('Kepala Tenant') }}
+                    {{ $entityName }} · {{ $roleLabel }}
                 </div>
             </div>
         </div>
@@ -40,9 +70,9 @@
                 <button class="ops-profile-btn" type="button" data-bs-toggle="dropdown" aria-expanded="false">
                     <div class="text-end d-none d-sm-block lh-sm">
                         <div class="fw-semibold small text-dark">{{ $currentUser?->name }}</div>
-                        <div class="text-muted" style="font-size: 11px;">{{ __('Kepala Tenant') }}</div>
+                        <div class="text-muted" style="font-size: 11px;">{{ $roleLabel }}</div>
                     </div>
-                    <span class="ops-avatar">{{ $userInitial }}</span>
+                    <span class="ops-avatar" @if ($avatarStyle !== '') style="{{ $avatarStyle }}" @endif>{{ $userInitial }}</span>
                     <i class="fa-solid fa-chevron-down text-muted d-none d-sm-inline" style="font-size: 10px;"></i>
                 </button>
                 <ul class="dropdown-menu dropdown-menu-end shadow-sm border rounded-3 mt-2" style="min-width: 220px;">
@@ -51,21 +81,45 @@
                         @if ($currentUser?->email)
                             <div class="text-muted small text-truncate">{{ $currentUser->email }}</div>
                         @endif
-                        <span class="badge bg-primary-subtle text-primary mt-1" style="font-size: 10px;">
-                            {{ __('Kepala Tenant') }}
+                        <span class="badge {{ $roleBadgeClass }} mt-1" style="font-size: 10px;">
+                            {{ $roleLabel }}
                         </span>
                     </li>
                     <li><hr class="dropdown-divider my-1"></li>
-                    <li>
-                        <a href="{{ route('tenant.outlets') }}" class="dropdown-item small">
-                            <i class="fa-solid fa-store text-muted me-2"></i>{{ __('Daftar Outlet') }}
-                        </a>
-                    </li>
-                    <li>
-                        <a href="{{ route('tenant.staff') }}" class="dropdown-item small">
-                            <i class="fa-solid fa-users text-muted me-2"></i>{{ __('Pegawai & Staf') }}
-                        </a>
-                    </li>
+                    @if ($isTenant)
+                        <li>
+                            <a href="{{ route('tenant.outlets') }}" class="dropdown-item small">
+                                <i class="fa-solid fa-store text-muted me-2"></i>{{ __('Daftar Outlet') }}
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ route('tenant.staff') }}" class="dropdown-item small">
+                                <i class="fa-solid fa-users text-muted me-2"></i>{{ __('Pegawai & Staf') }}
+                            </a>
+                        </li>
+                    @elseif ($isManager)
+                        <li>
+                            <a href="{{ route('outlet_manager.orders') }}" class="dropdown-item small">
+                                <i class="fa-solid fa-bell-concierge text-muted me-2"></i>{{ __('Antrian Pesanan') }}
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ route('outlet_manager.staff') }}" class="dropdown-item small">
+                                <i class="fa-solid fa-users text-muted me-2"></i>{{ __('Pegawai Outlet') }}
+                            </a>
+                        </li>
+                    @else
+                        <li>
+                            <a href="{{ route('dashboard.employee') }}" class="dropdown-item small">
+                                <i class="fa-solid fa-bell-concierge text-muted me-2"></i>{{ __('Antrian Pesanan') }}
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ route('tenant.products') }}" class="dropdown-item small">
+                                <i class="fa-solid fa-cubes-stacked text-muted me-2"></i>{{ __('Stok Produk') }}
+                            </a>
+                        </li>
+                    @endif
                     <li><hr class="dropdown-divider my-1"></li>
                     <li>
                         <form action="{{ filament()->getLogoutUrl() }}" method="POST">

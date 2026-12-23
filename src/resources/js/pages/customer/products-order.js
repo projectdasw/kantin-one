@@ -6,14 +6,28 @@ document.addEventListener('DOMContentLoaded', () => {
         return;
     }
 
+    const syncCartCounters = (totalItems = null) => {
+        let total = totalItems;
+
+        if (total === null || Number.isNaN(Number(total))) {
+            total = Array.from(productPage.querySelectorAll('[data-cart-quantity]'))
+                .reduce((sum, el) => sum + (parseInt(el.textContent, 10) || 0), 0);
+        }
+
+        document.querySelectorAll('[data-navbar-cart-count], [data-products-cart-count]').forEach(el => {
+            el.textContent = total;
+        });
+    };
+
     productPage.querySelectorAll('[data-cart-action]').forEach(form => {
         form.addEventListener('submit', async event => {
             event.preventDefault();
 
             const button = form.querySelector('button[type="submit"]');
-            const container = form.closest('.d-flex');
+            const container = form.closest('.cust-qty-box') || form.closest('.d-flex');
             const quantityElement = container?.querySelector('[data-cart-quantity]');
             const decreaseButton = container?.querySelector('[data-cart-decrease]');
+            const isDecreaseButton = button && button.hasAttribute('data-cart-decrease');
 
             if (button?.disabled) {
                 return;
@@ -22,6 +36,8 @@ document.addEventListener('DOMContentLoaded', () => {
             if (button) {
                 button.disabled = true;
             }
+
+            let nextQuantity = null;
 
             try {
                 const response = await fetch(form.action, {
@@ -39,14 +55,17 @@ document.addEventListener('DOMContentLoaded', () => {
                     throw new Error(result.message || 'Gagal memperbarui keranjang.');
                 }
 
+                nextQuantity = Number(result.quantity ?? 0);
+
                 if (quantityElement) {
-                    quantityElement.textContent = result.quantity;
+                    quantityElement.textContent = nextQuantity;
                 }
 
                 if (decreaseButton) {
-                    decreaseButton.disabled = result.quantity <= 0;
+                    decreaseButton.disabled = nextQuantity <= 0;
                 }
 
+                syncCartCounters(result.total_items ?? null);
             } catch (error) {
                 console.error(error);
 
@@ -57,10 +76,13 @@ document.addEventListener('DOMContentLoaded', () => {
                         text: error.message,
                     });
                 }
-
             } finally {
                 if (button) {
-                    button.disabled = false;
+                    if (isDecreaseButton && nextQuantity !== null && nextQuantity <= 0) {
+                        button.disabled = true;
+                    } else {
+                        button.disabled = false;
+                    }
                 }
             }
         });
