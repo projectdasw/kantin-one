@@ -14,8 +14,9 @@ class LoginResponse implements LoginResponseContract
 
         $route = match ($user->role) {
             'super_admin', 'administrator' => 'filament.admin.pages.dashboard',
-            'canteen_manager' => 'dashboard.canteen_manager',
-            'tenant', 'tenant_employee' => 'dashboard.tenant',
+            'tenant' => 'dashboard.tenant',
+            'outlet_manager', 'canteen_manager' => 'dashboard.outlet_manager',
+            'tenant_employee' => 'dashboard.employee',
 
             default => abort(403, 'Role akun belum memiliki dashboard.'),
         };

@@ -28,8 +28,9 @@ class RoleMiddleware
             // Redirect berdasarkan role pengguna saat ini.
             $dashboard = match ($user->role) {
                 'super_admin', 'administrator' => 'dashboard',
-                'canteen_manager' => 'dashboard.canteen_manager',
-                'tenant', 'tenant_employee' => 'dashboard.tenant',
+                'tenant' => 'dashboard.tenant',
+                'outlet_manager', 'canteen_manager' => 'dashboard.outlet_manager',
+                'tenant_employee' => 'dashboard.employee',
 
                 default => null,
             };

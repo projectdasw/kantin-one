@@ -1,3 +1,10 @@
+@php
+    $currentUser = auth()->user();
+    $displayEntity = $currentUser?->outlet?->name
+        ?? $currentUser?->tenant?->name
+        ?? __('Pengelola Kantin');
+@endphp
+
 <div class="d-flex flex-row justify-content-around align-items-center p-3">
     <div class="d-flex flex-row align-items-center">
         <span class="text-bg-success bg-gradient p-2 fs-5 rounded-3">
@@ -7,26 +14,14 @@
             <h6 class="m-0" style="font-weight: 800;">
                 Kantin<span class="text-success">.ONE</span>
             </h6>
-            <span class="text-muted" style="font-size: 11px;">[Nama Tenant]</span>
+            <span class="text-muted" style="font-size: 11px;">{{ $displayEntity }}</span>
         </div>
     </div>
-    <ul class="nav nav-pills">
+    <ul class="nav nav-pills gap-1">
         <li class="nav-item">
-            <a class="nav-link" href="{{ route('dashboard.tenant')}}">
+            <a class="nav-link {{ request()->routeIs('dashboard.canteen_manager') ? 'active' : '' }}" href="{{ route('dashboard.canteen_manager') }}">
                 <i class="fa-solid fa-house"></i>
                 <span>{{ __('Beranda') }}</span>
-            </a>
-        </li>
-        <li class="nav-item">
-            <a class="nav-link" href="{{ route('tenant.products') }}">
-                <i class="fa-solid fa-cubes-stacked"></i>
-                <span>{{ __('Produk Kantin') }}</span>
-            </a>
-        </li>
-        <li class="nav-item">
-            <a class="nav-link" href="{{ route('tenant.sales') }}">
-                <i class="fa-solid fa-chart-line"></i>
-                <span>{{ __('Penjualan') }}</span>
             </a>
         </li>
     </ul>
@@ -53,13 +48,13 @@
                 data-bs-toggle="dropdown" aria-expanded="false">
                 <i class="fa-solid fa-chevron-left"></i>
                 <div class="mx-3 text-end">
-                    <h6 class="fw-bold m-0">{{ auth()->user()->name }}</h6>
+                    <h6 class="fw-bold m-0">{{ $currentUser?->name }}</h6>
                     <span class="small" style="font-size: 12px;">
-                        [Nama Tenant]
+                        {{ $displayEntity }}
                     </span>
                 </div>
                 <div class="fs-6 text-bg-primary bg-gradient px-3 py-2 rounded-circle border border-1 border-light">
-                    {{ strtoupper(substr(auth()->user()->name ?? 'U', 0, 1)) }}
+                    {{ strtoupper(substr($currentUser?->name ?? 'U', 0, 1)) }}
                 </div>
             </button>
         </div>

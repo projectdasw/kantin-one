@@ -11,8 +11,10 @@ use App\Filament\Resources\ActivityLogs\ActivityLogResource;
 use App\Filament\Resources\Buildings\BuildingResource;
 use App\Filament\Resources\CanteenRelocations\CanteenRelocationResource;
 use App\Filament\Resources\Canteens\CanteenResource;
+use App\Filament\Resources\Categories\CategoryResource;
 use App\Filament\Resources\Outlets\OutletResource;
 use App\Filament\Resources\Products\ProductResource;
+use App\Filament\Resources\Showcases\ShowcaseResource;
 use App\Filament\Resources\Tables\TableResource;
 use App\Filament\Resources\Tenants\TenantResource;
 use App\Filament\Resources\Users\UserResource;
@@ -60,11 +62,15 @@ class AdminPanelProvider extends PanelProvider
                 'filament.admin.resources.buildings.index',
                 'filament.admin.resources.buildings.restore-floors',
                 'filament.admin.resources.canteens.index',
+                'filament.admin.resources.canteens.outlet-placement',
                 'filament.admin.resources.canteen-relocations.index',
                 'filament.admin.resources.tables.index',
                 'filament.admin.resources.tenants.index',
                 'filament.admin.resources.tenants.view',
                 'filament.admin.resources.outlets.index',
+                'filament.admin.resources.products.index',
+                'filament.admin.resources.categories.index',
+                'filament.admin.resources.showcases.index',
             )
                 ? new HtmlString(<<<'HTML'
                     <script>
@@ -270,6 +276,8 @@ class AdminPanelProvider extends PanelProvider
                 str_starts_with($routeName, 'tenants.') => TenantResource::class,
                 str_starts_with($routeName, 'outlets.') => OutletResource::class,
                 str_starts_with($routeName, 'products.') => ProductResource::class,
+                str_starts_with($routeName, 'categories.') => CategoryResource::class,
+                str_starts_with($routeName, 'showcases.') => ShowcaseResource::class,
                 default => null,
             };
             $resourceSlug = $resourceClass ? $resourceClass::getSlug() : null;
@@ -360,6 +368,13 @@ class AdminPanelProvider extends PanelProvider
                     ->url(fn (): string => CanteenResource::getUrl('relocation', panel: 'admin'))
                     ->activeWhen(fn (): bool => request()->routeIs('filament.admin.resources.canteens.relocation'))
                     ->visible($administratorOnly),
+                NavigationItem::make('Penempatan Outlet')
+                    ->label(fn (): string => __('Penempatan Outlet'))
+                    ->icon('heroicon-o-building-storefront')
+                    ->group('Manajemen Kantin Utama')
+                    ->url(fn (): string => CanteenResource::getUrl('outlet-placement', panel: 'admin'))
+                    ->activeWhen(fn (): bool => request()->routeIs('filament.admin.resources.canteens.outlet-placement'))
+                    ->visible($administratorOnly),
                 $link('Tambah Kantin', 'canteens.create', 'heroicon-o-plus', 'Manajemen Kantin Utama', ['canteens.create']),
                 $link('Kantin Nonaktif', 'canteens.inactive', 'heroicon-o-no-symbol', 'Manajemen Kantin Utama', ['canteens.inactive']),
                 $link('Pemulihan Kantin', 'canteens.restore', 'heroicon-o-arrow-uturn-left', 'Manajemen Kantin Utama', ['canteens.restore'])
@@ -395,19 +410,22 @@ class AdminPanelProvider extends PanelProvider
                 $link('Master Menu', 'products.index', 'heroicon-o-list-bullet', 'Manajemen Produk', ['products.index', 'products.show', 'products.edit']),
                 $link('Tambah Menu', 'products.create', 'heroicon-o-plus', 'Manajemen Produk', ['products.create']),
                 $link('Menu Nonaktif', 'products.inactive', 'heroicon-o-no-symbol', 'Manajemen Produk', ['products.inactive']),
-                $link('Pemulihan Menu', 'products.trash', 'heroicon-o-arrow-uturn-left', 'Manajemen Produk', ['products.trash']),
+                $link('Pemulihan Menu', 'products.trash', 'heroicon-o-arrow-uturn-left', 'Manajemen Produk', ['products.trash'])
+                    ->visible(fn (): bool => auth()->user()?->isSuperAdmin() ?? false),
             ]),
             $parent('Etalase', 'heroicon-o-squares-2x2', 'Manajemen Produk', [
-                $placeholder('Master Etalase', 'heroicon-o-list-bullet', 'Manajemen Produk'),
-                $placeholder('Tambah Etalase', 'heroicon-o-plus', 'Manajemen Produk'),
-                $placeholder('Etalase Nonaktif', 'heroicon-o-no-symbol', 'Manajemen Produk'),
-                $placeholder('Pemulihan Etalase', 'heroicon-o-arrow-uturn-left', 'Manajemen Produk'),
+                $link('Master Etalase', 'showcases.index', 'heroicon-o-list-bullet', 'Manajemen Produk', ['showcases.index', 'showcases.show', 'showcases.edit']),
+                $link('Tambah Etalase', 'showcases.create', 'heroicon-o-plus', 'Manajemen Produk', ['showcases.create']),
+                $link('Etalase Nonaktif', 'showcases.inactive', 'heroicon-o-no-symbol', 'Manajemen Produk', ['showcases.inactive']),
+                $link('Pemulihan Etalase', 'showcases.trash', 'heroicon-o-arrow-uturn-left', 'Manajemen Produk', ['showcases.trash'])
+                    ->visible(fn (): bool => auth()->user()?->isSuperAdmin() ?? false),
             ]),
             $parent('Kategori', 'heroicon-o-tag', 'Manajemen Produk', [
-                $placeholder('Master Kategori', 'heroicon-o-list-bullet', 'Manajemen Produk'),
-                $placeholder('Tambah Kategori', 'heroicon-o-plus', 'Manajemen Produk'),
-                $placeholder('Kategori Nonaktif', 'heroicon-o-no-symbol', 'Manajemen Produk'),
-                $placeholder('Pemulihan Kategori', 'heroicon-o-arrow-uturn-left', 'Manajemen Produk'),
+                $link('Master Kategori', 'categories.index', 'heroicon-o-list-bullet', 'Manajemen Produk', ['categories.index', 'categories.show', 'categories.edit']),
+                $link('Tambah Kategori', 'categories.create', 'heroicon-o-plus', 'Manajemen Produk', ['categories.create']),
+                $link('Kategori Nonaktif', 'categories.inactive', 'heroicon-o-no-symbol', 'Manajemen Produk', ['categories.inactive']),
+                $link('Pemulihan Kategori', 'categories.trash', 'heroicon-o-arrow-uturn-left', 'Manajemen Produk', ['categories.trash'])
+                    ->visible(fn (): bool => auth()->user()?->isSuperAdmin() ?? false),
             ]),
 
             $link('Histori Akun', 'activity-logs.index', 'heroicon-o-clock', 'Histori Sistem', ['activity-logs.*']),

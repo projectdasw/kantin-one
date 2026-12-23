@@ -67,6 +67,21 @@ class User extends Authenticatable implements FilamentUser
         return $this->role === 'canteen_manager';
     }
 
+    public function isOutletManager(): bool
+    {
+        return in_array($this->role, ['outlet_manager', 'canteen_manager'], true);
+    }
+
+    public function isOutletEmployee(): bool
+    {
+        return $this->role === 'tenant_employee';
+    }
+
+    public function isOperationalUser(): bool
+    {
+        return in_array($this->role, ['tenant', 'outlet_manager', 'canteen_manager', 'tenant_employee'], true);
+    }
+
     public function isTenant(): bool
     {
         return $this->role === 'tenant';

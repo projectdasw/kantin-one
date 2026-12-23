@@ -3,107 +3,113 @@
 @section('page-title', __('Dashboard Kantin'))
 @section('page-description', __('Kelola dan pantau pesanan pelanggan'))
 @section('tenant-dashboard-content')
+    @php
+        $currentUser = auth()->user();
+        $displayEntity = $currentUser?->outlet?->name
+            ?? $currentUser?->tenant?->name
+            ?? __('Outlet');
+    @endphp
+
     @section('buttonlist_dashboard')
-        <div class="gap-2">
-            <a href="#" class="btn btn-sm btn-success bg-gradient">
-                <i class="fa-solid fa-chart-column me-1"></i>
-                <span>{{ __('Buka Kantin') }}</span>
-            </a>
-            <a href="#" class="btn btn-sm btn-danger bg-gradient">
-                <i class="fa-solid fa-chart-column me-1"></i>
-                <span>{{ __('Tutup Kantin') }}</span>
-            </a>
-            <button type="button" class="btn btn-sm btn-secondary bg-gradient" id="refreshOrders">
-                <i class="fa-solid fa-rotate me-1"></i>
-                <span>{{ __('Refresh Data') }}</span>
-            </button>
-        </div>
+        <button type="button" class="btn btn-sm btn-outline-primary rounded-3 px-3 fw-semibold" id="refreshOrders">
+            <i class="fa-solid fa-rotate me-1"></i>
+            <span>{{ __('Refresh Data') }}</span>
+        </button>
     @endsection
-    
-    <div class="container p-0 mb-3">
-        <div class="row row-cols-1 row-cols-md-4 g-3">
-            <div class="col">
-                <div class="card border-0 shadow">
-                    <div class="card-header bg-warning-subtle border-0"></div>
-                    <div class="card-body d-flex flex-row align-items-start">
-                        <span class="bg-warning-subtle px-2 py-1 fs-4 rounded-3 me-3 border-0">
-                            <i class="fa-solid fa-clock text-secondary fs-5"></i>
-                        </span>
-                        <div>
-                            <span class="small m-0">{{ __('Verifikasi Pesanan') }}</span>
-                            <h3 class="m-0" id="countWaiting">0</h3>
-                        </div>
+
+    <div class="row row-cols-2 row-cols-lg-4 g-3 mb-4">
+        <div class="col">
+            <div class="ops-stat-card h-100">
+                <div class="ops-stat-accent bg-warning"></div>
+                <div class="p-3 d-flex align-items-center gap-3">
+                    <span class="ops-stat-icon bg-warning-subtle text-warning-emphasis">
+                        <i class="fa-solid fa-clock"></i>
+                    </span>
+                    <div>
+                        <div class="text-muted small mb-1">{{ __('Verifikasi Pesanan') }}</div>
+                        <div class="ops-stat-value" id="countWaiting">0</div>
                     </div>
                 </div>
             </div>
-            <div class="col">
-                <div class="card border-0 shadow">
-                    <div class="card-header bg-danger-subtle border-0"></div>
-                    <div class="card-body d-flex flex-row align-items-start">
-                        <span class="bg-danger-subtle px-2 py-1 fs-4 rounded-3 me-3 border-0">
-                            <i class="fa-solid fa-fire-burner text-secondary fs-5"></i>
-                        </span>
-                        <div>
-                            <span class="small m-0">{{ __('Sedang diproses') }}</span>
-                            <h3 class="m-0" id="countProcessing">0</h3>
-                        </div>
+        </div>
+
+        <div class="col">
+            <div class="ops-stat-card h-100">
+                <div class="ops-stat-accent bg-danger"></div>
+                <div class="p-3 d-flex align-items-center gap-3">
+                    <span class="ops-stat-icon bg-danger-subtle text-danger">
+                        <i class="fa-solid fa-fire-burner"></i>
+                    </span>
+                    <div>
+                        <div class="text-muted small mb-1">{{ __('Sedang diproses') }}</div>
+                        <div class="ops-stat-value" id="countProcessing">0</div>
                     </div>
                 </div>
             </div>
-            <div class="col">
-                <div class="card border-0 shadow">
-                    <div class="card-header bg-info-subtle border-0"></div>
-                    <div class="card-body d-flex flex-row align-items-start">
-                        <span class="bg-info-subtle px-2 py-1 fs-4 rounded-3 me-3 border-0">
-                            <i class="fa-solid fa-bell text-secondary fs-5"></i>
-                        </span>
-                        <div>
-                            <span class="small m-0">{{ __('Siap diambil') }}</span>
-                            <h3 class="m-0" id="countReady">0</h3>
-                        </div>
+        </div>
+
+        <div class="col">
+            <div class="ops-stat-card h-100">
+                <div class="ops-stat-accent bg-info"></div>
+                <div class="p-3 d-flex align-items-center gap-3">
+                    <span class="ops-stat-icon bg-info-subtle text-info-emphasis">
+                        <i class="fa-solid fa-bell"></i>
+                    </span>
+                    <div>
+                        <div class="text-muted small mb-1">{{ __('Siap diambil') }}</div>
+                        <div class="ops-stat-value" id="countReady">0</div>
                     </div>
                 </div>
             </div>
-            <div class="col">
-                <div class="card border-0 shadow">
-                    <div class="card-header bg-success-subtle border-0"></div>
-                    <div class="card-body d-flex flex-row align-items-start">
-                        <span class="bg-success-subtle px-2 py-1 fs-4 rounded-3 me-3 border-0">
-                            <i class="fa-solid fa-check text-secondary fs-5"></i>
-                        </span>
-                        <div>
-                            <span class="small m-0">{{ __('Pesanan Selesai') }}</span>
-                            <h3 class="m-0" id="countCompleted">0</h3>
-                        </div>
+        </div>
+
+        <div class="col">
+            <div class="ops-stat-card h-100">
+                <div class="ops-stat-accent bg-success"></div>
+                <div class="p-3 d-flex align-items-center gap-3">
+                    <span class="ops-stat-icon bg-success-subtle text-success">
+                        <i class="fa-solid fa-check"></i>
+                    </span>
+                    <div>
+                        <div class="text-muted small mb-1">{{ __('Pesanan Selesai') }}</div>
+                        <div class="ops-stat-value" id="countCompleted">0</div>
                     </div>
                 </div>
             </div>
         </div>
     </div>
-    <div class="container p-3 bg-white border-0 rounded-4 shadow">
-        <div class="row justify-content-around align-items-center p-3 mb-2">
-            <div class="col d-flex align-items-center">
-                <span class="text-bg-primary bg-gradient p-2 fs-4 rounded-3">
+
+    <section class="ops-section-card p-3 p-md-4">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-3">
+            <div class="d-flex align-items-center gap-3">
+                <span class="ops-stat-icon bg-primary-subtle text-primary">
                     <i class="fa-solid fa-bowl-rice"></i>
                 </span>
-                <div class="ms-3">
-                    <h5 class="m-0" style="font-weight: 800;">{{ __('Daftar Pesanan') }}</h5>
-                    <span class="text-muted small" style="font-size: 12px;">
-                        {{ __('Kelola daftar pesanan') }} - [Nama Tenant].
+                <div>
+                    <h5 class="m-0 fw-bold text-dark">{{ __('Daftar Pesanan') }}</h5>
+                    <span class="text-muted small">
+                        {{ __('Kelola daftar pesanan') }} — {{ $displayEntity }}.
                     </span>
                 </div>
             </div>
-            <div class="col-4 d-flex justify-content-end">
-                <div class="input-group">
-                    <span class="input-group-text" id="basic-addon1">
+
+            <div class="w-100 w-md-auto" style="max-width: 320px;">
+                <div class="input-group input-group-sm">
+                    <span class="input-group-text bg-white border-end-0 text-muted">
                         <i class="fa-solid fa-magnifying-glass"></i>
                     </span>
-                    <input type="search" class="form-control" id="searchOrders"
-                        placeholder="{{ __('Cari kode pesanan') }}" aria-label="{{ __('Cari kode pesanan') }}" aria-describedby="searchOrders">
+                    <input
+                        type="search"
+                        class="form-control border-start-0"
+                        id="searchOrders"
+                        placeholder="{{ __('Cari kode pesanan') }}"
+                        aria-label="{{ __('Cari kode pesanan') }}"
+                    >
                 </div>
             </div>
         </div>
-        <ul class="nav nav-pills gap-2" id="orderFilters">
+
+        <ul class="nav nav-pills ops-filter-bar gap-2 mb-3" id="orderFilters">
             <li class="nav-item">
                 <button class="btn btn-sm btn-outline-secondary active" data-filter="all">
                     {{ __('Semua Pesanan') }}
@@ -130,16 +136,19 @@
                 </button>
             </li>
         </ul>
-        <hr>
+
+        <hr class="my-3 opacity-10">
+
         <div id="ordersContainer">
-            <div class="container d-flex flex-column justify-content-center align-items-center
-                bg-secondary-subtle rounded-2 py-4">
+            <div class="ops-empty-state">
                 <div class="display-6 text-secondary mb-2">
                     <i class="fa-solid fa-receipt"></i>
                 </div>
-                <h6 class="m-0">{{ __('Belum ada pesanan masuk') }}</h6>
+                <h6 class="m-0 fw-semibold text-dark">{{ __('Belum ada pesanan masuk') }}</h6>
+                <p class="text-muted small mb-0 mt-1">{{ __('Pesanan baru dari pelanggan akan otomatis muncul di sini.') }}</p>
             </div>
         </div>
-    </div>
-    @vite('resources/js/pages/tenant/tenant-orders.js')
+    </section>
+
+    @vite('resources/js/pages/customer/tenant-orders.js')
 @endsection

@@ -21,18 +21,24 @@ class TenantOrderController extends Controller
             return [];
         }
 
-        if ($user->outlet_id) {
-            return [$user->outlet_id];
+        // Kepala Tenant: seluruh outlet milik tenant tersebut.
+        if ($user->isTenant()) {
+            if (! $user->tenant_id) {
+                return [];
+            }
+
+            return Outlet::query()
+                ->where('tenant_id', $user->tenant_id)
+                ->pluck('id')
+                ->all();
         }
 
-        if (! $user->tenant_id) {
-            return [];
+        // Kepala Operasional Outlet & Pegawai Outlet: outlet tempat bertugas.
+        if ($user->isOutletManager() || $user->isOutletEmployee()) {
+            return $user->outlet_id ? [$user->outlet_id] : [];
         }
 
-        return Outlet::query()
-            ->where('tenant_id', $user->tenant_id)
-            ->pluck('id')
-            ->all();
+        return [];
     }
 
     /**
@@ -43,7 +49,7 @@ class TenantOrderController extends Controller
         $outletIds = $this->accessibleOutletIds();
 
         if (empty($outletIds)) {
-            abort(403, 'Akun tidak terhubung dengan outlet atau tenant.');
+            abort(403, __('Akun tidak terhubung dengan outlet atau tenant.'));
         }
 
         $query = TenantOrder::query()
@@ -62,9 +68,9 @@ class TenantOrderController extends Controller
             $query->where('status', $request->status);
         }
 
-        if ($request->filled('search')) {
-            $search = $request->search;
+        $search = trim((string) $request->input('search', ''));
 
+        if ($search !== '') {
             $query->where(function ($q) use ($search) {
                 $q->where('order_number', 'like', "%{$search}%")
                     ->orWhere('pickup_code', 'like', "%{$search}%")
@@ -101,7 +107,7 @@ class TenantOrderController extends Controller
         $outletIds = $this->accessibleOutletIds();
 
         if (empty($outletIds)) {
-            abort(403, 'Akun tidak terhubung dengan outlet atau tenant.');
+            abort(403, __('Akun tidak terhubung dengan outlet atau tenant.'));
         }
 
         $result = DB::transaction(function () use ($validated, $outletIds) {
@@ -147,14 +153,14 @@ class TenantOrderController extends Controller
         });
 
         if ($result !== 'success') {
-            $message = 'Perubahan status pesanan tidak valid.';
+            $message = __('Perubahan status pesanan tidak valid.');
             $statusCode = 422;
 
             if ($result === 'not_found') {
-                $message = 'Pesanan tidak ditemukan.';
+                $message = __('Pesanan tidak ditemukan.');
                 $statusCode = 404;
             } elseif ($result === 'unpaid') {
-                $message = 'Pesanan belum dibayar.';
+                $message = __('Pesanan belum dibayar.');
             }
 
             return response()->json([
@@ -163,7 +169,7 @@ class TenantOrderController extends Controller
         }
 
         return response()->json([
-            'message' => 'Status pesanan berhasil diperbarui.',
+            'message' => __('Status pesanan berhasil diperbarui.'),
         ]);
     }
 }

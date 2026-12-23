@@ -101,7 +101,7 @@ class UserResource extends Resource
                     ])
                     ->live()
                     ->afterStateUpdated(function (Get $get, Set $set): void {
-                        if (! in_array($get('role'), ['tenant', 'tenant_employee'], true)) {
+                        if (! in_array($get('role'), ['tenant', 'outlet_manager', 'canteen_manager', 'tenant_employee'], true)) {
                             $set('tenant_id', null);
                             $set('outlet_id', null);
                         } elseif ($get('role') === 'tenant') {
@@ -118,11 +118,14 @@ class UserResource extends Resource
                     ->searchable()
                     ->live()
                     ->afterStateUpdated(fn (Set $set) => $set('outlet_id', null))
-                    ->visible(fn (Get $get): bool => in_array($get('role'), ['tenant', 'tenant_employee'], true))
-                    ->required(fn (Get $get): bool => in_array($get('role'), ['tenant', 'tenant_employee'], true))
+                    ->visible(fn (Get $get): bool => in_array($get('role'), ['tenant', 'outlet_manager', 'canteen_manager', 'tenant_employee'], true))
+                    ->required(fn (Get $get): bool => in_array($get('role'), ['tenant', 'outlet_manager', 'canteen_manager', 'tenant_employee'], true))
                     ->rules(function (Get $get, ?User $record): array {
+                        if (! in_array($get('role'), ['tenant', 'outlet_manager', 'canteen_manager', 'tenant_employee'], true)) {
+                            return ['nullable'];
+                        }
+
                         $rules = [
-                            'exclude_unless:role,tenant,tenant_employee',
                             'required',
                             'uuid',
                             Rule::exists('tenants', 'id')
@@ -132,7 +135,7 @@ class UserResource extends Resource
 
                         if ($get('role') === 'tenant') {
                             $uniqueRule = Rule::unique('users', 'tenant_id')
-                                ->where(fn (Builder $query): Builder => $query
+                                ->where(fn ($query) => $query
                                     ->where('role', 'tenant')
                                     ->whereNull('deleted_at'));
 
@@ -162,18 +165,24 @@ class UserResource extends Resource
                             ->all()
                         : [])
                     ->searchable()
-                    ->nullable()
-                    ->visible(fn (Get $get): bool => $get('role') === 'tenant_employee')
-                    ->rules(fn (Get $get): array => [
-                        'exclude_unless:role,tenant_employee',
-                        'nullable',
-                        'uuid',
-                        Rule::exists('outlets', 'id')
-                            ->where('tenant_id', $get('tenant_id'))
-                            ->where('is_active', true)
-                            ->whereNull('deleted_at'),
-                    ])
+                    ->visible(fn (Get $get): bool => in_array($get('role'), ['outlet_manager', 'canteen_manager', 'tenant_employee'], true))
+                    ->required(fn (Get $get): bool => in_array($get('role'), ['outlet_manager', 'canteen_manager', 'tenant_employee'], true))
+                    ->rules(function (Get $get): array {
+                        if (! in_array($get('role'), ['outlet_manager', 'canteen_manager', 'tenant_employee'], true)) {
+                            return ['nullable'];
+                        }
+
+                        return [
+                            'required',
+                            'uuid',
+                            Rule::exists('outlets', 'id')
+                                ->where('tenant_id', $get('tenant_id'))
+                                ->where('is_active', true)
+                                ->whereNull('deleted_at'),
+                        ];
+                    })
                     ->validationMessages([
+                        'required' => __('Outlet wajib dipilih untuk peran ini.'),
                         'uuid' => __('Outlet yang dipilih tidak valid.'),
                         'exists' => __('Outlet tidak ditemukan, tidak aktif, atau bukan milik tenant ini.'),
                     ]),
@@ -209,9 +218,9 @@ class UserResource extends Resource
     {
         $roles = [
             'administrator' => __('Administrator'),
-            'canteen_manager' => __('Pengelola Kantin'),
             'tenant' => __('Kepala Tenant'),
-            'tenant_employee' => __('Pegawai Tenant'),
+            'outlet_manager' => __('Kepala Operasional Outlet'),
+            'tenant_employee' => __('Pegawai Outlet'),
         ];
 
         if (auth()->user()?->isSuperAdmin()) {
@@ -245,7 +254,7 @@ class UserResource extends Resource
                     ->badge()
                     ->color(fn (string $state): string => match ($state) {
                         'super_admin', 'administrator' => 'primary',
-                        'canteen_manager' => 'info',
+                        'outlet_manager', 'canteen_manager' => 'info',
                         'tenant' => 'success',
                         'tenant_employee' => 'warning',
                         default => 'gray',
@@ -547,9 +556,9 @@ class UserResource extends Resource
         return match ($state) {
             'super_admin' => __('Super Admin'),
             'administrator' => __('Administrator'),
-            'canteen_manager' => __('Pengelola Kantin'),
+            'outlet_manager', 'canteen_manager' => __('Kepala Operasional Outlet'),
             'tenant' => __('Kepala Tenant'),
-            'tenant_employee' => __('Pegawai Tenant'),
+            'tenant_employee' => __('Pegawai Outlet'),
             null, '' => '—',
             default => ucwords(str_replace('_', ' ', $state)),
         };

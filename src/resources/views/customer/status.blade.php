@@ -21,11 +21,11 @@
             <div class="card-body">
                 <div class="d-flex flex-column justify-content-center align-items-center border border-1
                     p-3 gap-2 bg-success-subtle rounded-4">
-                    <h6 class="text-muted m-0">Antrian Pesanan</h6>
-                    <h5 class="m-0 mt-2 text-success fw-bold" style="word-spacing: 2px;">[Nomor Antrian Pesanan]</h5>
+                    <h6 class="text-muted m-0">{{ __('Nomor Pesanan') }}</h6>
+                    <h5 class="m-0 mt-2 text-success fw-bold" style="word-spacing: 2px;">{{ $order->order_number }}</h5>
                     <h5 class="m-0 mb-2 text-success fw-bold">{{ $order->customer_name }}</h5>
                     <span class="text-muted small">
-                        Tunjukan nomor Antrian Pesanan Anda kepada pegawai kantin saat mengambil pesanan
+                        {{ __('Tunjukkan kode pengambilan pada masing-masing outlet saat mengambil pesanan.') }}
                     </span>
                 </div>
                 <hr class="mt-4 mb-3">
@@ -119,7 +119,7 @@
                                             <i class="fa-solid fa-location-dot" style="color: var(--primary);"></i>
                                         </span>
                                         <h6 class="fw-bold m-0">
-                                            {{ $tenantOrder->tenant?->name ?? 'Kantin' }}
+                                            {{ $tenantOrder->outlet?->name ?? __('Outlet') }}
                                         </h6>
                                     </div>
 
