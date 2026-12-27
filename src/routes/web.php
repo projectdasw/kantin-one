@@ -69,9 +69,6 @@ Route::prefix('orders')->name('customer.')->group(function () {
     Route::post('/service', [CustomerOrderController::class, 'storeService'])
         ->name('service.store');
 
-    // Route::post('/checkout/details', [CustomerOrderController::class, 'storeCheckoutDetails'])
-    //     ->name('checkout.details');
-
     Route::post('/checkout/place-order', [CustomerOrderController::class, 'placeOrder'])
         ->name('checkout.place-order');
 
@@ -108,14 +105,6 @@ Route::get('/orders/status', [CustomerOrderController::class, 'status'])
 
 Route::get('/orders/status/data', [CustomerOrderController::class, 'trackingData'])
     ->name('customer.status.data');
-
-// Route::get('/orders/payment', function () {
-//     return view('customer.pay');
-// })->name('customer.pay');
-
-// Route::get('/orders/payment_status', function () {
-//     return view('customer.paycomplete');
-// })->name('customer.paycomplete');
 /* -------------------------------------------------------------------------- */
 
 Route::middleware(['auth', 'auth.session', 'prevent.back', 'role:administrator'])->group(function () {

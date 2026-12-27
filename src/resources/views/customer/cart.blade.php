@@ -5,33 +5,38 @@
 @section('customer-content')
     @php
         $grandTotal = 0;
+        $totalItems = 0;
         $hasUnavailableItems = false;
+
+        foreach ($cart as $cTenant) {
+            foreach ($cTenant['items'] ?? [] as $cItem) {
+                $totalItems += (int) ($cItem['quantity'] ?? 0);
+            }
+        }
     @endphp
 
     <div id="customer-cart-content" data-customer-cart>
-        {{-- Header --}}
-        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end gap-3 mb-4">
-            <div class="d-flex align-items-center gap-3">
-                <span class="cust-page-icon">
-                    <i class="fa-solid fa-basket-shopping"></i>
-                </span>
-                <div>
-                    <h2 class="fw-bold mb-0 text-dark">
-                        {{ __('Keranjang') }} <span class="text-primary">{{ __('Belanja') }}</span>
-                    </h2>
-                    <p class="text-muted small mb-0">
-                        {{ __('Periksa kembali jumlah menu dan outlet pilihanmu sebelum checkout.') }}
-                    </p>
-                </div>
-            </div>
-
-            <a href="{{ route('customer.products') }}" class="btn btn-sm btn-outline-secondary rounded-pill px-3 fw-semibold align-self-start align-self-md-auto">
+        {{-- Compact Top Header --}}
+        <div class="d-flex justify-content-between align-items-center gap-2 mb-3">
+            <a href="{{ route('customer.products') }}" class="btn btn-sm btn-white bg-white border rounded-pill px-3 fw-semibold text-dark">
                 <i class="fa-solid fa-arrow-left me-1"></i>
-                {{ __('Tambah Menu Lain') }}
+                {{ __('Tambah Menu') }}
             </a>
+            <span class="badge bg-primary-subtle text-primary rounded-pill px-3 py-1 fw-semibold" style="font-size: 0.75rem;">
+                {{ __(':count item', ['count' => $totalItems]) }}
+            </span>
         </div>
 
-        <div class="row g-4">
+        <div class="mb-3">
+            <h4 class="fw-bold mb-0 text-dark" style="letter-spacing: -0.02em;">
+                {{ __('Keranjang') }}
+            </h4>
+            <p class="text-muted small mb-0">
+                {{ __('Periksa pesananmu sebelum lanjut ke checkout.') }}
+            </p>
+        </div>
+
+        <div class="row g-3 g-lg-4">
             {{-- Left Column: Cart Items by Outlet --}}
             <div class="col-lg-8">
                 @forelse ($cart as $tenantId => $tenantCart)
@@ -42,21 +47,23 @@
                     @endphp
 
                     <div class="cust-card overflow-hidden mb-3" data-cart-tenant="{{ $tenantId }}">
-                        <div class="px-3 px-md-4 py-2 d-flex justify-content-between align-items-center {{ $tenantActive ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger' }}">
-                            <span class="fw-semibold small">
+                        {{-- Outlet Header --}}
+                        <div class="px-3 py-2 border-bottom d-flex justify-content-between align-items-center gap-2 {{ $tenantActive ? 'bg-light' : 'bg-danger-subtle' }}">
+                            <div class="d-flex align-items-center gap-2 min-w-0">
+                                <span class="rounded-3 bg-white border text-primary d-inline-flex align-items-center justify-content-center flex-shrink-0" style="width: 32px; height: 32px;">
+                                    <i class="fa-solid fa-store" style="font-size: 0.85rem;"></i>
+                                </span>
+                                <span class="fw-bold text-dark text-truncate" style="font-size: 0.92rem;">
+                                    {{ $tenantCart['tenant_name'] }}
+                                </span>
+                            </div>
+                            <span class="badge rounded-pill flex-shrink-0 {{ $tenantActive ? 'bg-success-subtle text-success' : 'bg-danger text-white' }}" style="font-size: 10px;">
                                 <i class="fa-solid {{ $tenantActive ? 'fa-circle-check' : 'fa-circle-exclamation' }} me-1"></i>
-                                {{ $tenantActive ? __('Outlet masih menerima pesanan') : __('Outlet sedang tidak tersedia') }}
+                                {{ $tenantActive ? __('Buka') : __('Tutup') }}
                             </span>
                         </div>
 
-                        <div class="p-3 p-md-4">
-                            <div class="d-flex align-items-center gap-2 mb-3">
-                                <span class="rounded-3 bg-light text-primary d-inline-flex align-items-center justify-content-center" style="width: 34px; height: 34px;">
-                                    <i class="fa-solid fa-store"></i>
-                                </span>
-                                <h6 class="fw-bold text-dark mb-0">{{ $tenantCart['tenant_name'] }}</h6>
-                            </div>
-
+                        <div class="p-3">
                             <div class="d-flex flex-column gap-3">
                                 @foreach ($tenantCart['items'] as $productId => $item)
                                     @php
@@ -77,79 +84,89 @@
                                             : asset('img-dummy/supermarket.png');
                                     @endphp
 
-                                    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 pb-3 border-bottom" data-cart-item="{{ $productId }}">
-                                        <div class="d-flex align-items-center gap-3 min-w-0">
-                                            <img
-                                                src="{{ $image }}"
-                                                class="rounded-3 object-fit-cover border flex-shrink-0"
-                                                alt="{{ $item['product_name'] }}"
-                                                style="width: 72px; height: 60px;"
-                                            >
-                                            <div class="min-w-0">
-                                                <div class="d-flex align-items-center flex-wrap gap-1">
-                                                    <span class="fw-bold text-dark small">{{ $item['product_name'] }}</span>
-                                                    <span class="badge rounded-pill {{ $productActive ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger' }}" style="font-size: 10px;">
-                                                        {{ $productActive ? __('Tersedia') : __('Tidak Tersedia') }}
-                                                    </span>
+                                    <div class="d-flex gap-3 pb-3 border-bottom" data-cart-item="{{ $productId }}">
+                                        <img
+                                            src="{{ $image }}"
+                                            class="rounded-3 object-fit-cover flex-shrink-0 bg-light"
+                                            alt="{{ $item['product_name'] }}"
+                                            style="width: 68px; height: 68px;"
+                                        >
+
+                                        <div class="flex-grow-1 min-w-0 d-flex flex-column justify-content-between">
+                                            <div class="d-flex justify-content-between align-items-start gap-2">
+                                                <div class="min-w-0">
+                                                    <div class="fw-bold text-dark text-truncate" style="font-size: 0.9rem;">
+                                                        {{ $item['product_name'] }}
+                                                    </div>
+                                                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                                                        <span class="text-muted small" style="font-variant-numeric: tabular-nums;">
+                                                            Rp {{ number_format($unitPrice, 0, ',', '.') }}
+                                                        </span>
+                                                        @unless ($productActive)
+                                                            <span class="badge bg-danger-subtle text-danger rounded-pill" style="font-size: 10px;">
+                                                                {{ __('Tidak Tersedia') }}
+                                                            </span>
+                                                        @endunless
+                                                    </div>
                                                 </div>
-                                                <div class="text-muted small" style="font-variant-numeric: tabular-nums;">
-                                                    Rp {{ number_format($unitPrice, 0, ',', '.') }}
-                                                </div>
+
+                                                <form action="{{ route('customer.cart.remove', $productId) }}" method="POST" data-cart-action class="m-0 flex-shrink-0">
+                                                    @csrf
+                                                    <button
+                                                        type="submit"
+                                                        class="btn btn-sm btn-light text-danger rounded-circle d-inline-flex align-items-center justify-content-center"
+                                                        style="width: 28px; height: 28px; padding: 0;"
+                                                        title="{{ __('Hapus produk') }}"
+                                                        aria-label="{{ __('Hapus produk') }}"
+                                                    >
+                                                        <i class="fa-solid fa-trash-can" style="font-size: 11px;"></i>
+                                                    </button>
+                                                </form>
                                             </div>
-                                        </div>
 
-                                        <div class="d-flex align-items-center justify-content-between justify-content-sm-end gap-2">
-                                            @if ($product)
-                                                <div class="cust-qty-box">
-                                                    <form action="{{ route('customer.cart.decrease', $productId) }}" method="POST" data-cart-action class="m-0">
-                                                        @csrf
-                                                        <button
-                                                            type="submit"
-                                                            class="btn btn-outline-secondary cust-qty-btn"
-                                                            data-cart-decrease
-                                                            {{ $quantity <= 1 ? 'disabled' : '' }}
-                                                            aria-label="{{ __('Kurangi jumlah') }}"
-                                                        >
-                                                            <i class="fa-solid fa-minus"></i>
-                                                        </button>
-                                                    </form>
+                                            <div class="d-flex justify-content-between align-items-center gap-2 mt-2">
+                                                <span class="fw-bold text-dark small" style="font-variant-numeric: tabular-nums;" data-cart-item-subtotal>
+                                                    Rp {{ number_format($itemSubtotal, 0, ',', '.') }}
+                                                </span>
 
-                                                    <span class="fw-bold small text-dark text-center" style="min-width: 18px;" data-cart-quantity>
-                                                        {{ $quantity }}
-                                                    </span>
+                                                @if ($product)
+                                                    <div class="cust-qty-box" style="gap: 0.45rem; padding: 0.16rem;">
+                                                        <form action="{{ route('customer.cart.decrease', $productId) }}" method="POST" data-cart-action class="m-0">
+                                                            @csrf
+                                                            <button
+                                                                type="submit"
+                                                                class="btn btn-outline-secondary cust-qty-btn"
+                                                                style="width: 26px; height: 26px; font-size: 0.7rem;"
+                                                                data-cart-decrease
+                                                                {{ $quantity <= 1 ? 'disabled' : '' }}
+                                                                aria-label="{{ __('Kurangi jumlah') }}"
+                                                            >
+                                                                <i class="fa-solid fa-minus"></i>
+                                                            </button>
+                                                        </form>
 
-                                                    <form action="{{ route('customer.cart.increase', $productId) }}" method="POST" data-cart-action class="m-0">
-                                                        @csrf
-                                                        <button
-                                                            type="submit"
-                                                            class="btn btn-primary cust-qty-btn"
-                                                            data-cart-increase
-                                                            {{ ! $productActive ? 'disabled' : '' }}
-                                                            aria-label="{{ __('Tambah jumlah') }}"
-                                                        >
-                                                            <i class="fa-solid fa-plus"></i>
-                                                        </button>
-                                                    </form>
-                                                </div>
-                                            @else
-                                                <span class="fw-bold small px-2" data-cart-quantity>{{ $quantity }}</span>
-                                            @endif
+                                                        <span class="fw-bold small text-dark text-center" style="min-width: 16px;" data-cart-quantity>
+                                                            {{ $quantity }}
+                                                        </span>
 
-                                            <form action="{{ route('customer.cart.remove', $productId) }}" method="POST" data-cart-action class="m-0">
-                                                @csrf
-                                                <button
-                                                    type="submit"
-                                                    class="btn btn-sm btn-light border text-danger rounded-circle"
-                                                    style="width: 32px; height: 32px; padding: 0;"
-                                                    title="{{ __('Hapus produk') }}"
-                                                >
-                                                    <i class="fa-solid fa-trash-can" style="font-size: 12px;"></i>
-                                                </button>
-                                            </form>
-
-                                            <span class="fw-bold small text-dark text-end ms-1" style="min-width: 82px; font-variant-numeric: tabular-nums;" data-cart-item-subtotal>
-                                                Rp {{ number_format($itemSubtotal, 0, ',', '.') }}
-                                            </span>
+                                                        <form action="{{ route('customer.cart.increase', $productId) }}" method="POST" data-cart-action class="m-0">
+                                                            @csrf
+                                                            <button
+                                                                type="submit"
+                                                                class="btn btn-primary cust-qty-btn"
+                                                                style="width: 26px; height: 26px; font-size: 0.7rem;"
+                                                                data-cart-increase
+                                                                {{ ! $productActive ? 'disabled' : '' }}
+                                                                aria-label="{{ __('Tambah jumlah') }}"
+                                                            >
+                                                                <i class="fa-solid fa-plus"></i>
+                                                            </button>
+                                                        </form>
+                                                    </div>
+                                                @else
+                                                    <span class="fw-bold small px-2" data-cart-quantity>{{ $quantity }}</span>
+                                                @endif
+                                            </div>
                                         </div>
                                     </div>
                                 @endforeach
@@ -157,7 +174,7 @@
 
                             <div class="d-flex justify-content-between align-items-center pt-3">
                                 <span class="small fw-semibold text-muted">
-                                    {{ __('Subtotal :name', ['name' => $tenantCart['tenant_name']]) }}
+                                    {{ __('Subtotal outlet') }}
                                 </span>
                                 <span class="fw-bold text-dark" style="font-variant-numeric: tabular-nums;" data-tenant-subtotal>
                                     Rp {{ number_format($tenantSubtotal, 0, ',', '.') }}
@@ -178,10 +195,10 @@
                     </div>
                 @empty
                     <div class="cust-empty py-5">
-                        <div class="display-5 text-secondary mb-3">
+                        <div class="cust-empty-icon">
                             <i class="fa-solid fa-basket-shopping"></i>
                         </div>
-                        <h5 class="fw-bold text-dark mb-1">{{ __('Keranjang masih kosong') }}</h5>
+                        <h6 class="fw-bold text-dark mb-1">{{ __('Keranjang masih kosong') }}</h6>
                         <p class="text-muted small mb-4">
                             {{ __('Yuk, pilih makanan atau minuman favoritmu dari outlet yang tersedia.') }}
                         </p>
@@ -193,19 +210,19 @@
                 @endforelse
             </div>
 
-            {{-- Right Column: Sticky Order Summary --}}
-            <div class="col-lg-4">
-                <div class="cust-card p-3 p-md-4 sticky-top" style="top: 86px; z-index: 10;">
-                    <h6 class="fw-bold text-dark mb-3">{{ __('Ringkasan Pesanan') }}</h6>
+            {{-- Right Column: Desktop Sticky Order Summary --}}
+            <div class="col-lg-4 d-none d-lg-block">
+                <div class="cust-card p-4 sticky-top" style="top: 84px; z-index: 10;">
+                    <h6 class="fw-bold text-dark mb-3">{{ __('Ringkasan Pembayaran') }}</h6>
 
                     @if (! empty($cart))
-                        <div class="d-flex flex-column gap-3 mb-3">
+                        <div class="d-flex flex-column gap-3 mb-3 pb-3 border-bottom">
                             @foreach ($cart as $tenantId => $tenantCart)
                                 @php
                                     $summarySubtotal = 0;
                                 @endphp
-                                <div class="pb-2 border-bottom">
-                                    <div class="fw-semibold small text-dark mb-2">{{ $tenantCart['tenant_name'] }}</div>
+                                <div>
+                                    <div class="fw-semibold small text-dark mb-1">{{ $tenantCart['tenant_name'] }}</div>
                                     @foreach ($tenantCart['items'] as $item)
                                         @php
                                             $lineSubtotal = (float) $item['unit_price'] * (int) $item['quantity'];
@@ -216,25 +233,21 @@
                                             <span style="font-variant-numeric: tabular-nums;">Rp {{ number_format($lineSubtotal, 0, ',', '.') }}</span>
                                         </div>
                                     @endforeach
-                                    <div class="d-flex justify-content-between align-items-center small fw-semibold text-dark mt-2">
-                                        <span>{{ __('Subtotal') }}</span>
-                                        <span style="font-variant-numeric: tabular-nums;">Rp {{ number_format($summarySubtotal, 0, ',', '.') }}</span>
-                                    </div>
                                 </div>
                             @endforeach
                         </div>
                     @endif
 
-                    <div class="mb-3">
-                        <div class="small text-muted">{{ __('Total Pembayaran') }}</div>
-                        <div class="fs-3 fw-bold text-primary" style="font-variant-numeric: tabular-nums;" data-cart-grand-total>
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <span class="text-muted small">{{ __('Total Pembayaran') }}</span>
+                        <span class="fs-4 fw-bold text-primary" style="font-variant-numeric: tabular-nums;" data-cart-grand-total>
                             Rp {{ number_format($grandTotal, 0, ',', '.') }}
-                        </div>
+                        </span>
                     </div>
 
                     <div class="p-2 px-3 rounded-3 bg-light border text-muted small mb-3">
                         <i class="fa-solid fa-circle-info text-primary me-1"></i>
-                        {{ __('Pembayaran dilakukan dalam satu transaksi untuk seluruh outlet pilihanmu.') }}
+                        {{ __('Satu pembayaran untuk seluruh outlet pilihanmu.') }}
                     </div>
 
                     <a
@@ -242,7 +255,7 @@
                         class="btn btn-primary w-100 rounded-pill py-2 fw-semibold {{ empty($cart) || $hasUnavailableItems ? 'disabled' : '' }}"
                     >
                         {{ __('Lanjut ke Checkout') }}
-                        <i class="fa-solid fa-arrow-right-long ms-1"></i>
+                        <i class="fa-solid fa-arrow-right ms-1"></i>
                     </a>
 
                     @if ($hasUnavailableItems)
@@ -254,5 +267,33 @@
                 </div>
             </div>
         </div>
+
+        {{-- Mobile Sticky Checkout Bar (sits above fixed bottom nav) --}}
+        @if (! empty($cart))
+            <div class="d-lg-none mt-3">
+                @if ($hasUnavailableItems)
+                    <div class="alert alert-danger rounded-4 border-0 small py-2 px-3 mb-2">
+                        <i class="fa-solid fa-triangle-exclamation me-1"></i>
+                        {{ __('Hapus produk yang tidak tersedia sebelum melanjutkan.') }}
+                    </div>
+                @endif
+
+                <a
+                    href="{{ route('customer.checkout') }}"
+                    class="cust-floating-cart d-flex justify-content-between align-items-center gap-3 {{ $hasUnavailableItems ? 'disabled opacity-75' : '' }}"
+                >
+                    <div class="lh-sm">
+                        <div class="small" style="opacity: 0.85;">{{ __('Total Pembayaran') }}</div>
+                        <div class="fw-bold fs-5" style="font-variant-numeric: tabular-nums;">
+                            Rp {{ number_format($grandTotal, 0, ',', '.') }}
+                        </div>
+                    </div>
+                    <span class="btn btn-light btn-sm rounded-pill px-3 fw-bold text-primary flex-shrink-0">
+                        {{ __('Checkout') }}
+                        <i class="fa-solid fa-arrow-right ms-1"></i>
+                    </span>
+                </a>
+            </div>
+        @endif
     </div>
 @endsection

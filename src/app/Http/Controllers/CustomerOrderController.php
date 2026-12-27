@@ -172,64 +172,6 @@ class CustomerOrderController extends Controller
     }
 
     /**
-     * Menyimpan informasi pelanggan dan catatan checkout ke session.
-     */
-    // public function storeCheckoutDetails(Request $request): RedirectResponse
-    // {
-    //     $cart = session()->get('customer_cart', []);
-
-    //     if (empty($cart)) {
-    //         return redirect()
-    //             ->route('customer.cart')
-    //             ->with('warning', 'Keranjang belanja masih kosong.');
-    //     }
-
-    //     $validated = $request->validate([
-    //         'customer_name' => [
-    //             'required',
-    //             'string',
-    //             'max:100',
-    //         ],
-    //         'customer_phone' => [
-    //             'required',
-    //             'string',
-    //             'max:20',
-    //         ],
-    //         'notes' => [
-    //             'nullable',
-    //             'string',
-    //             'max:1000',
-    //         ],
-    //         'tenant_notes' => [
-    //             'nullable',
-    //             'array',
-    //         ],
-    //         'tenant_notes.*' => [
-    //             'nullable',
-    //             'string',
-    //             'max:500',
-    //         ],
-    //     ]);
-
-    //     // Hanya menerima catatan untuk tenant yang ada di keranjang.
-    //     $tenantNotes = array_intersect_key(
-    //         $validated['tenant_notes'] ?? [],
-    //         array_flip(array_keys($cart))
-    //     );
-
-    //     session()->put('customer_checkout_details', [
-    //         'customer_name' => $validated['customer_name'],
-    //         'customer_phone' => $validated['customer_phone'],
-    //         'notes' => $validated['notes'] ?? null,
-    //         'tenant_notes' => $tenantNotes,
-    //     ]);
-
-    //     return redirect()
-    //         ->route('customer.checkout')
-    //         ->with('success', 'Informasi pesanan berhasil disimpan.');
-    // }
-
-    /**
      * Membuat transaksi pesanan pelanggan.
      */
     public function placeOrder(Request $request): RedirectResponse

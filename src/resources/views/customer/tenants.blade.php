@@ -4,146 +4,70 @@
 
 @section('customer-content')
     @php
-        $serviceType = $customerService['service_type'] ?? session('customer_service.service_type');
-        $serviceMeta = match ($serviceType) {
-            'dine_in' => [
-                'label' => __('Dine In'),
-                'desc' => __('Makan langsung di meja kantin'),
-                'icon' => 'fa-chair',
-                'bg' => 'bg-primary-subtle text-primary',
-            ],
-            'take_away' => [
-                'label' => __('Take Away'),
-                'desc' => __('Dibawa pulang'),
-                'icon' => 'fa-bag-shopping',
-                'bg' => 'bg-warning-subtle text-warning-emphasis',
-            ],
-            'after_activity' => [
-                'label' => __('Pesanan Terjadwal'),
-                'desc' => __('Sesuai jadwal pengambilan'),
-                'icon' => 'fa-calendar-check',
-                'bg' => 'bg-success-subtle text-success',
-            ],
-            default => [
-                'label' => __('Belum dipilih'),
-                'desc' => __('Silakan tentukan layanan'),
-                'icon' => 'fa-utensils',
-                'bg' => 'bg-secondary-subtle text-secondary',
-            ],
-        };
-
-        $selectedTenants = old('tenant_ids', session('customer_selected_tenants', []));
+        $featuredOutlets = $tenants->filter(fn ($t) => $t->products_count > 0)->take(6);
     @endphp
 
-    {{-- Stepper + Header --}}
-    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end gap-3 mb-4">
-        <div>
-            <div class="cust-stepper mb-2">
-                <span class="cust-step-pill done"><i class="fa-solid fa-check"></i> {{ __('1. Layanan & Meja') }}</span>
-                <span class="cust-step-pill active">{{ __('2. Pilih Outlet') }}</span>
-                <span class="cust-step-pill">{{ __('3. Menu & Bayar') }}</span>
-            </div>
-            <h2 class="fw-bold mb-1 text-dark">
-                {{ __('Pilih') }} <span class="text-primary">{{ __('Outlet') }}</span>
-            </h2>
+    <form action="{{ route('customer.tenants.store') }}" method="POST" id="tenantsSelectForm">
+        @csrf
+
+        {{-- Heading --}}
+        <div class="mb-2">
+            <h4 class="fw-bold mb-0 text-dark" style="letter-spacing: -0.02em;">
+                {{ __('Mau makan apa hari ini?') }}
+            </h4>
             <p class="text-muted small mb-0">
-                {{ __('Pilih satu atau beberapa outlet untuk melihat seluruh menu yang tersedia.') }}
+                {{ __('Pilih outlet favoritmu dan pesan langsung tanpa antri.') }}
             </p>
         </div>
 
-        <a href="{{ route('customer.index') }}" class="btn btn-sm btn-outline-secondary rounded-pill px-3 fw-semibold align-self-start align-self-md-auto">
-            <i class="fa-solid fa-arrow-left me-1"></i>
-            {{ __('Ubah Layanan') }}
-        </a>
-    </div>
+        {{-- Pill Search Bar --}}
+        <div class="cust-search-wrap my-3">
+            <i class="fa-solid fa-magnifying-glass cust-search-icon"></i>
+            <input
+                type="search"
+                id="tenantSearchInput"
+                class="form-control cust-search-input"
+                placeholder="{{ __('Lagi pengin makan apa? Cari outlet...') }}"
+                aria-label="{{ __('Cari nama outlet') }}"
+                autocomplete="off"
+            >
+            <button
+                type="button"
+                id="tenantSearchClear"
+                class="cust-search-clear d-none"
+                aria-label="{{ __('Hapus pencarian') }}"
+            >
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
 
-    {{-- Active Service & Table Summary --}}
-    <div class="row g-3 mb-4">
-        <div class="col-md-6">
-            <div class="cust-card p-3 d-flex justify-content-between align-items-center gap-3 h-100">
-                <div class="d-flex align-items-center gap-3 min-w-0">
-                    <span class="rounded-3 d-inline-flex align-items-center justify-content-center fs-5 flex-shrink-0 {{ $serviceMeta['bg'] }}" style="width: 44px; height: 44px;">
-                        <i class="fa-solid {{ $serviceMeta['icon'] }}"></i>
-                    </span>
-                    <div class="lh-sm min-w-0">
-                        <div class="text-muted" style="font-size: 11px;">{{ __('Jenis Layanan') }}</div>
-                        <div class="fw-bold text-dark">{{ $serviceMeta['label'] }}</div>
-                        <div class="text-muted small text-truncate">{{ $serviceMeta['desc'] }}</div>
-                    </div>
+        {{-- Compact Promo / Info Banner --}}
+        <div class="cust-promo-banner mb-3 d-flex align-items-center justify-content-between gap-3" id="outletBanner">
+            <div class="position-relative" style="z-index: 1;">
+                <div class="fw-bold mb-1" style="font-size: 0.98rem;">
+                    {{ __('Pesan praktis dari Kantin.ONE') }}
                 </div>
-                <a href="{{ route('customer.index') }}" class="btn btn-sm btn-light border rounded-pill px-3 fw-semibold flex-shrink-0">
-                    {{ __('Ubah') }}
-                </a>
+                <div class="small" style="opacity: 0.88;">
+                    {{ __(':count outlet buka sekarang · Pilih & langsung checkout', ['count' => $tenants->count()]) }}
+                </div>
+            </div>
+            <div class="cust-promo-icon position-relative" style="z-index: 1;">
+                <i class="fa-solid fa-bowl-food"></i>
             </div>
         </div>
 
-        <div class="col-md-6">
-            <div class="cust-card p-3 d-flex justify-content-between align-items-center gap-3 h-100">
-                <div class="d-flex align-items-center gap-3 min-w-0">
-                    <span class="rounded-3 d-inline-flex align-items-center justify-content-center fs-5 flex-shrink-0 bg-success-subtle text-success" style="width: 44px; height: 44px;">
-                        <i class="fa-solid fa-location-dot"></i>
-                    </span>
-                    <div class="lh-sm min-w-0">
-                        <div class="text-muted" style="font-size: 11px;">{{ __('Lokasi Pemesanan') }}</div>
-                        @if ($serviceType === 'dine_in' && $selectedTable)
-                            <div class="fw-bold text-dark text-truncate">
-                                {{ $selectedTable->canteen?->name }} · {{ __('Meja') }} {{ $selectedTable->table_number }}
-                            </div>
-                            <div class="text-muted small text-truncate">
-                                {{ $selectedTable->floor?->building?->name }} · {{ $selectedTable->floor?->name }}
-                            </div>
-                        @elseif ($serviceType === 'take_away')
-                            <div class="fw-bold text-dark">{{ __('Pengambilan di Outlet') }}</div>
-                            <div class="text-muted small">{{ __('Tidak memerlukan meja') }}</div>
-                        @elseif ($serviceType === 'after_activity')
-                            <div class="fw-bold text-dark">{{ __('Sesuai Jadwal Pengambilan') }}</div>
-                            <div class="text-muted small">{{ __('Atur waktu saat checkout') }}</div>
-                        @else
-                            <div class="fw-bold text-dark">{{ __('Belum ditentukan') }}</div>
-                            <div class="text-muted small">{{ __('Pilih layanan terlebih dahulu') }}</div>
-                        @endif
-                    </div>
-                </div>
-                @if ($serviceType === 'dine_in' && $selectedTable)
-                    <span class="badge bg-success-subtle text-success rounded-pill px-2 py-1 flex-shrink-0" style="font-size: 11px;">
-                        <i class="fa-solid fa-circle-check me-1"></i>{{ __('Meja Aktif') }}
-                    </span>
-                @endif
-            </div>
+        {{-- Scrollable Filter Chips --}}
+        <div class="cust-chips-scroll mb-4">
+            <button type="button" class="cust-chip tenant-filter-btn active" data-tenant-filter="all">
+                {{ __('Semua') }} ({{ $tenants->count() }})
+            </button>
+            <button type="button" class="cust-chip tenant-filter-btn" data-tenant-filter="has-menu">
+                <i class="fa-solid fa-utensils me-1"></i>{{ __('Ada Menu') }}
+            </button>
+            <button type="button" class="cust-chip tenant-filter-btn" data-tenant-filter="open">
+                <i class="fa-solid fa-circle text-success me-1" style="font-size: 7px;"></i>{{ __('Buka Sekarang') }}
+            </button>
         </div>
-    </div>
-
-    {{-- Live Search & Filter Pills --}}
-    <div class="cust-card p-3 mb-4">
-        <div class="row g-2 align-items-center">
-            <div class="col-md">
-                <div class="input-group input-group-sm">
-                    <span class="input-group-text bg-white border-end-0 text-muted">
-                        <i class="fa-solid fa-magnifying-glass"></i>
-                    </span>
-                    <input
-                        type="search"
-                        id="tenantSearchInput"
-                        class="form-control border-start-0"
-                        placeholder="{{ __('Cari nama atau deskripsi outlet...') }}"
-                        aria-label="{{ __('Cari nama outlet') }}"
-                    >
-                </div>
-            </div>
-            <div class="col-md-auto d-flex flex-wrap gap-1">
-                <button type="button" class="btn btn-sm btn-primary cust-pill tenant-filter-btn active" data-tenant-filter="all">
-                    {{ __('Semua') }} ({{ $tenants->count() }})
-                </button>
-                <button type="button" class="btn btn-sm btn-light border text-muted cust-pill tenant-filter-btn" data-tenant-filter="has-menu">
-                    <i class="fa-solid fa-utensils me-1"></i>{{ __('Ada Menu Tersedia') }}
-                </button>
-            </div>
-        </div>
-    </div>
-
-    {{-- Outlet Selection Form --}}
-    <form action="{{ route('customer.tenants.store') }}" method="POST" id="tenantsSelectForm">
-        @csrf
 
         @if ($errors->has('tenant_ids'))
             <div class="alert alert-danger rounded-4 border-0 shadow-sm mb-3">
@@ -152,177 +76,216 @@
             </div>
         @endif
 
-        <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-3" id="tenantsGrid">
-            @forelse ($tenants as $tenant)
-                @php
-                    $isChecked = in_array($tenant->id, $selectedTenants);
-                @endphp
-                <div
-                    class="col tenant-grid-item"
-                    data-name="{{ mb_strtolower($tenant->name . ' ' . ($tenant->description ?? '')) }}"
-                    data-menu-count="{{ (int) $tenant->products_count }}"
-                >
-                    <label
-                        for="tenant-{{ $loop->index }}"
-                        class="cust-card cust-tenant-card h-100 d-flex flex-column position-relative overflow-hidden m-0 {{ $isChecked ? 'is-selected' : '' }}"
-                        data-tenant-card
-                    >
-                        <div class="position-absolute top-0 end-0 m-3 z-1">
-                            <span class="badge bg-white text-success border rounded-pill px-2 py-1 shadow-sm" style="font-size: 11px;">
-                                <i class="fa-solid fa-circle me-1" style="font-size: 7px;"></i>{{ __('Buka') }}
-                            </span>
-                        </div>
+        {{-- Horizontal Carousel: Outlet Pilihan --}}
+        @if ($featuredOutlets->isNotEmpty())
+            <section class="mb-4" id="featuredSection">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h5 class="cust-section-title">{{ __('Outlet Pilihan') }}</h5>
+                    <span class="text-muted small">{{ __('Geser untuk lihat lainnya') }}</span>
+                </div>
 
-                        <div class="position-absolute top-0 start-0 m-3 z-1">
-                            <span class="badge bg-primary text-white rounded-pill px-2 py-1 shadow-sm d-none selected-badge" style="font-size: 11px;">
-                                <i class="fa-solid fa-check me-1"></i>{{ __('Dipilih') }}
-                            </span>
-                        </div>
-
-                        <img
-                            src="{{ $tenant->logo ?? null ? asset('storage/' . $tenant->logo) : asset('img-dummy/supermarket.png') }}"
-                            class="cust-card-media"
-                            alt="{{ $tenant->name }}"
+                <div class="cust-carousel">
+                    @foreach ($featuredOutlets as $tenant)
+                        <button
+                            type="submit"
+                            name="tenant_ids[]"
+                            value="{{ $tenant->id }}"
+                            class="cust-featured-card"
                         >
-
-                        <div class="p-3 d-flex flex-column flex-grow-1">
-                            <h6 class="fw-bold text-dark mb-1">{{ $tenant->name }}</h6>
-                            <p class="text-muted small mb-3 flex-grow-1">
-                                {{ $tenant->description ?: __('Berbagai pilihan menu segar siap dipesan dari outlet ini.') }}
-                            </p>
-
-                            <div class="d-flex justify-content-between align-items-center pt-2 border-top">
-                                <span class="badge {{ $tenant->products_count > 0 ? 'bg-success-subtle text-success' : 'bg-light text-muted border' }} rounded-pill px-2 py-1" style="font-size: 11px;">
-                                    <i class="fa-solid fa-bowl-food me-1"></i>
-                                    {{ __(':count menu tersedia', ['count' => $tenant->products_count]) }}
+                            <div class="cust-featured-media">
+                                <img
+                                    src="{{ $tenant->logo ?? null ? asset('storage/' . $tenant->logo) : asset('img-dummy/supermarket.png') }}"
+                                    alt="{{ $tenant->name }}"
+                                    loading="lazy"
+                                >
+                                <span class="position-absolute top-0 start-0 m-2 cust-status-pill">
+                                    <span class="cust-status-dot"></span>
+                                    {{ __('Buka') }}
                                 </span>
+                            </div>
 
-                                <div class="form-check m-0">
-                                    <input
-                                        type="checkbox"
-                                        class="form-check-input tenant-checkbox"
-                                        name="tenant_ids[]"
-                                        value="{{ $tenant->id }}"
-                                        id="tenant-{{ $loop->index }}"
-                                        @checked($isChecked)
-                                    >
+                            <div class="p-2 px-3 pb-3">
+                                <div class="fw-bold text-dark text-truncate mb-1" style="font-size: 0.9rem;">
+                                    {{ $tenant->name }}
+                                </div>
+                                <div class="text-muted text-truncate" style="font-size: 0.74rem;">
+                                    <i class="fa-solid fa-bowl-food text-primary me-1"></i>{{ __(':count menu', ['count' => $tenant->products_count]) }}
                                 </div>
                             </div>
-                        </div>
-                    </label>
+                        </button>
+                    @endforeach
                 </div>
-            @empty
-                <div class="col-12">
-                    <div class="cust-empty">
-                        <div class="display-6 text-secondary mb-2"><i class="fa-solid fa-store-slash"></i></div>
-                        <h6 class="fw-semibold text-dark mb-1">{{ __('Belum ada outlet tersedia') }}</h6>
-                        <p class="text-muted small mb-0">{{ __('Silakan coba lagi beberapa saat lagi.') }}</p>
+            </section>
+        @endif
+
+        {{-- Vertical List: Semua Outlet (GrabFood / GoFood Merchant Row) --}}
+        <section>
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h5 class="cust-section-title">{{ __('Semua Outlet') }}</h5>
+                <span class="text-muted small" id="visibleOutletCount">{{ __(':count outlet', ['count' => $tenants->count()]) }}</span>
+            </div>
+
+            <div class="row row-cols-1 row-cols-lg-2 g-2 g-md-3" id="tenantsGrid">
+                @forelse ($tenants as $tenant)
+                    <div
+                        class="col tenant-grid-item"
+                        data-name="{{ mb_strtolower($tenant->name . ' ' . ($tenant->description ?? '') . ' ' . ($tenant->location ?? '')) }}"
+                        data-menu-count="{{ (int) $tenant->products_count }}"
+                    >
+                        <button
+                            type="submit"
+                            name="tenant_ids[]"
+                            value="{{ $tenant->id }}"
+                            class="cust-merchant-row h-100"
+                        >
+                            <div class="cust-merchant-thumb">
+                                <img
+                                    src="{{ $tenant->logo ?? null ? asset('storage/' . $tenant->logo) : asset('img-dummy/supermarket.png') }}"
+                                    alt="{{ $tenant->name }}"
+                                    loading="lazy"
+                                >
+                                <span class="position-absolute bottom-0 start-0 m-1 cust-status-pill">
+                                    <span class="cust-status-dot"></span>
+                                    {{ __('Buka') }}
+                                </span>
+                            </div>
+
+                            <div class="d-flex flex-column justify-content-between flex-grow-1 min-w-0 py-1">
+                                <div>
+                                    <div class="fw-bold text-dark text-truncate mb-1" style="font-size: 0.98rem;">
+                                        {{ $tenant->name }}
+                                    </div>
+
+                                    <div class="d-flex flex-wrap align-items-center gap-2 text-muted mb-1" style="font-size: 0.76rem;">
+                                        <span class="fw-semibold {{ $tenant->products_count > 0 ? 'text-success' : 'text-muted' }}">
+                                            <i class="fa-solid fa-bowl-food me-1"></i>{{ __(':count menu tersedia', ['count' => $tenant->products_count]) }}
+                                        </span>
+                                        @if ($tenant->location)
+                                            <span>•</span>
+                                            <span class="text-truncate">
+                                                <i class="fa-solid fa-location-dot text-primary me-1"></i>{{ $tenant->location }}
+                                            </span>
+                                        @endif
+                                    </div>
+
+                                    <p class="text-muted mb-0" style="font-size: 0.78rem; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.4;">
+                                        {{ $tenant->description ?: __('Berbagai pilihan menu segar siap dipesan dari outlet ini.') }}
+                                    </p>
+                                </div>
+
+                                <div class="d-flex justify-content-between align-items-center mt-2">
+                                    <span class="badge bg-primary-subtle text-primary rounded-pill px-2 py-1" style="font-size: 0.7rem;">
+                                        {{ __('Siap dipesan') }}
+                                    </span>
+                                    <i class="fa-solid fa-chevron-right text-muted" style="font-size: 0.75rem;"></i>
+                                </div>
+                            </div>
+                        </button>
                     </div>
+                @empty
+                    <div class="col-12">
+                        <div class="cust-empty">
+                            <div class="cust-empty-icon">
+                                <i class="fa-solid fa-store-slash"></i>
+                            </div>
+                            <h6 class="fw-bold text-dark mb-1">{{ __('Belum ada outlet tersedia') }}</h6>
+                            <p class="text-muted small mb-0">{{ __('Silakan coba lagi beberapa saat lagi.') }}</p>
+                        </div>
+                    </div>
+                @endforelse
+            </div>
+
+            <div class="cust-empty d-none mt-3" id="tenantsNoMatch">
+                <div class="cust-empty-icon">
+                    <i class="fa-solid fa-magnifying-glass"></i>
                 </div>
-            @endforelse
-        </div>
-
-        <div class="cust-empty d-none mt-3" id="tenantsNoMatch">
-            <div class="display-6 text-secondary mb-2"><i class="fa-solid fa-magnifying-glass"></i></div>
-            <h6 class="fw-semibold text-dark mb-1">{{ __('Outlet tidak ditemukan') }}</h6>
-            <p class="text-muted small mb-0">{{ __('Coba kata kunci pencarian atau filter lain.') }}</p>
-        </div>
-
-        @if ($tenants->isNotEmpty())
-            <div class="cust-sticky-bar mt-4 p-3 d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3">
-                <div>
-                    <div class="fw-bold text-dark" id="selected-count">{{ __('0 outlet dipilih') }}</div>
-                    <div class="small text-muted">{{ __('Pilih minimal satu outlet untuk melihat menu.') }}</div>
-                </div>
-
-                <button
-                    type="submit"
-                    class="btn btn-primary rounded-pill px-4 py-2 fw-semibold"
-                    id="continue-button"
-                    disabled
-                >
-                    {{ __('Lihat Menu') }}
-                    <i class="fa-solid fa-arrow-right-long ms-1"></i>
+                <h6 class="fw-bold text-dark mb-1">{{ __('Outlet tidak ditemukan') }}</h6>
+                <p class="text-muted small mb-3">{{ __('Coba kata kunci pencarian atau filter lain.') }}</p>
+                <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-semibold" id="tenantsResetFilter">
+                    <i class="fa-solid fa-rotate-left me-1"></i>{{ __('Reset Pencarian') }}
                 </button>
             </div>
-        @endif
+        </section>
     </form>
 
     <script>
         document.addEventListener('DOMContentLoaded', () => {
-            const checkboxes = document.querySelectorAll('.tenant-checkbox');
-            const selectedCount = document.getElementById('selected-count');
-            const continueButton = document.getElementById('continue-button');
             const searchInput = document.getElementById('tenantSearchInput');
+            const searchClear = document.getElementById('tenantSearchClear');
+            const resetButton = document.getElementById('tenantsResetFilter');
             const filterButtons = document.querySelectorAll('.tenant-filter-btn');
             const items = document.querySelectorAll('.tenant-grid-item');
             const noMatch = document.getElementById('tenantsNoMatch');
+            const featuredSection = document.getElementById('featuredSection');
+            const outletBanner = document.getElementById('outletBanner');
+            const visibleOutletCount = document.getElementById('visibleOutletCount');
 
             let activeFilter = 'all';
 
-            const updateSelection = () => {
-                let totalSelected = 0;
-
-                checkboxes.forEach(cb => {
-                    const card = cb.closest('[data-tenant-card]');
-                    const badge = card?.querySelector('.selected-badge');
-
-                    if (cb.checked) {
-                        totalSelected++;
-                    }
-
-                    card?.classList.toggle('is-selected', cb.checked);
-                    badge?.classList.toggle('d-none', !cb.checked);
+            const setActiveFilter = (filter) => {
+                activeFilter = filter;
+                filterButtons.forEach(btn => {
+                    btn.classList.toggle('active', (btn.dataset.tenantFilter || 'all') === filter);
                 });
-
-                if (selectedCount) {
-                    selectedCount.textContent = `${totalSelected} outlet dipilih`;
-                }
-
-                if (continueButton) {
-                    continueButton.disabled = totalSelected === 0;
-                }
             };
 
             const applyFilter = () => {
                 const keyword = (searchInput?.value || '').trim().toLowerCase();
                 let visibleCount = 0;
 
+                searchClear?.classList.toggle('d-none', keyword === '');
+
+                // Sembunyikan banner & carousel saat user aktif mencari agar hasil langsung terlihat
+                const isFiltering = keyword !== '' || activeFilter !== 'all';
+                featuredSection?.classList.toggle('d-none', isFiltering);
+                outletBanner?.classList.toggle('d-none', keyword !== '');
+
                 items.forEach(item => {
                     const name = item.dataset.name || '';
                     const menuCount = Number(item.dataset.menuCount || 0);
                     const matchesSearch = keyword === '' || name.includes(keyword);
-                    const matchesFilter = activeFilter === 'all' || (activeFilter === 'has-menu' && menuCount > 0);
+                    const matchesFilter = activeFilter === 'all'
+                        || activeFilter === 'open'
+                        || (activeFilter === 'has-menu' && menuCount > 0);
                     const visible = matchesSearch && matchesFilter;
 
                     item.classList.toggle('d-none', !visible);
                     if (visible) visibleCount++;
                 });
 
+                if (visibleOutletCount) {
+                    visibleOutletCount.textContent = `${visibleCount} outlet`;
+                }
+
                 if (noMatch) {
                     noMatch.classList.toggle('d-none', visibleCount > 0 || items.length === 0);
                 }
             };
 
-            checkboxes.forEach(cb => cb.addEventListener('change', updateSelection));
             searchInput?.addEventListener('input', applyFilter);
+
+            searchClear?.addEventListener('click', () => {
+                if (searchInput) {
+                    searchInput.value = '';
+                    searchInput.focus();
+                }
+                applyFilter();
+            });
+
+            resetButton?.addEventListener('click', () => {
+                if (searchInput) {
+                    searchInput.value = '';
+                }
+                setActiveFilter('all');
+                applyFilter();
+            });
 
             filterButtons.forEach(btn => {
                 btn.addEventListener('click', () => {
-                    activeFilter = btn.dataset.tenantFilter || 'all';
-                    filterButtons.forEach(b => {
-                        const isActive = b === btn;
-                        b.classList.toggle('active', isActive);
-                        b.classList.toggle('btn-primary', isActive);
-                        b.classList.toggle('btn-light', !isActive);
-                        b.classList.toggle('border', !isActive);
-                        b.classList.toggle('text-muted', !isActive);
-                    });
+                    setActiveFilter(btn.dataset.tenantFilter || 'all');
                     applyFilter();
                 });
             });
-
-            updateSelection();
         });
     </script>
 @endsection
