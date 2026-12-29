@@ -16,6 +16,8 @@ class CreateTable extends CreateRecord
 {
     protected static string $resource = TableResource::class;
 
+    protected int $createdCount = 0;
+
     protected function handleRecordCreation(array $data): Model
     {
         return DB::transaction(function () use ($data): Table {
@@ -66,22 +68,58 @@ class CreateTable extends CreateRecord
                 }
             }
 
-            $tableNumber = 'TB'.str_pad((string) ($lastNumber + 1), 3, '0', STR_PAD_LEFT);
+            $mode = $data['creation_mode'] ?? 'single';
+            $isMultiple = $mode === 'multiple';
+            $quantity = $isMultiple ? max(1, (int) ($data['quantity'] ?? 1)) : 1;
+            $capacity = (int) ($isMultiple ? ($data['bulk_capacity'] ?? 4) : ($data['capacity'] ?? 4));
+            $firstCreated = null;
 
-            $table = new Table([
-                'canteen_id' => $canteen->id,
-                'floor_id' => $floor->id,
-                'table_number' => $tableNumber,
-                'name' => $data['name'],
-                'capacity' => (int) $data['capacity'],
-                'qr_token' => $this->generateQrToken(),
-                'is_active' => true,
-            ]);
+            for ($i = 1; $i <= $quantity; $i++) {
+                $nextNumber = $lastNumber + $i;
+                $paddedNumber = str_pad((string) $nextNumber, 3, '0', STR_PAD_LEFT);
+                $name = $isMultiple
+                    ? 'Meja '.$paddedNumber
+                    : (string) ($data['name'] ?? 'Meja '.$paddedNumber);
 
-            $table->save();
+                $table = new Table([
+                    'canteen_id' => $canteen->id,
+                    'floor_id' => $floor->id,
+                    'table_number' => 'TB'.$paddedNumber,
+                    'name' => $name,
+                    'capacity' => $capacity,
+                    'qr_token' => $this->generateQrToken(),
+                    'is_active' => true,
+                ]);
 
-            return $table;
+                $table->save();
+
+                $firstCreated ??= $table;
+            }
+
+            $this->createdCount = $quantity;
+
+            return $firstCreated;
         });
+    }
+
+    protected function getCreatedNotificationTitle(): ?string
+    {
+        if ($this->createdCount > 1) {
+            return __(':count meja beserta QR Code berhasil dibuat.', [
+                'count' => $this->createdCount,
+            ]);
+        }
+
+        return __('Meja beserta QR Code berhasil dibuat.');
+    }
+
+    protected function getRedirectUrl(): string
+    {
+        if ($this->createdCount > 1) {
+            return static::getResource()::getUrl('index', panel: 'admin');
+        }
+
+        return parent::getRedirectUrl();
     }
 
     private function generateQrToken(): string

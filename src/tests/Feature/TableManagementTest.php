@@ -102,6 +102,7 @@ class TableManagementTest extends TestCase
         Livewire::actingAs($administrator)
             ->test(CreateTable::class)
             ->fillForm([
+                'creation_mode' => 'single',
                 'canteen_id' => $master['canteen']->id,
                 'name' => 'Meja A1',
                 'capacity' => 6,
@@ -116,8 +117,46 @@ class TableManagementTest extends TestCase
         $this->assertSame($master['floor']->id, $table->floor_id);
         $this->assertSame('TB001', $table->table_number);
         $this->assertSame('Meja A1', $table->name);
+        $this->assertSame(6, $table->capacity);
         $this->assertSame(64, strlen($table->qr_token));
         $this->assertTrue($table->is_active);
+    }
+
+    public function test_administrator_can_create_multiple_tables_with_unique_qr_tokens(): void
+    {
+        $administrator = $this->createUser('administrator');
+        $master = $this->createMasterData();
+
+        Livewire::actingAs($administrator)
+            ->test(CreateTable::class)
+            ->fillForm([
+                'creation_mode' => 'multiple',
+                'canteen_id' => $master['canteen']->id,
+                'quantity' => 5,
+                'bulk_capacity' => 4,
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors()
+            ->assertRedirect(TableResource::getUrl('index', panel: 'admin'));
+
+        $tables = Table::query()->orderBy('table_number')->get();
+
+        $this->assertCount(5, $tables);
+        $this->assertSame(
+            ['TB001', 'TB002', 'TB003', 'TB004', 'TB005'],
+            $tables->pluck('table_number')->all()
+        );
+        $this->assertSame(
+            ['Meja 001', 'Meja 002', 'Meja 003', 'Meja 004', 'Meja 005'],
+            $tables->pluck('name')->all()
+        );
+        $this->assertCount(5, $tables->pluck('qr_token')->unique());
+        foreach ($tables as $table) {
+            $this->assertSame(64, strlen($table->qr_token));
+            $this->assertSame($master['canteen']->id, $table->canteen_id);
+            $this->assertSame($master['floor']->id, $table->floor_id);
+            $this->assertTrue($table->is_active);
+        }
     }
 
     public function test_super_admin_can_create_table(): void
@@ -128,6 +167,7 @@ class TableManagementTest extends TestCase
         Livewire::actingAs($superAdmin)
             ->test(CreateTable::class)
             ->fillForm([
+                'creation_mode' => 'single',
                 'canteen_id' => $master['canteen']->id,
                 'name' => 'Meja B1',
                 'capacity' => 4,
@@ -260,6 +300,7 @@ class TableManagementTest extends TestCase
         Livewire::actingAs($admin)
             ->test(CreateTable::class)
             ->fillForm([
+                'creation_mode' => 'single',
                 'canteen_id' => $masterData['canteen']->id,
                 'name' => 'Meja A2',
                 'capacity' => 6,
@@ -291,6 +332,7 @@ class TableManagementTest extends TestCase
         Livewire::actingAs($admin)
             ->test(CreateTable::class)
             ->fillForm([
+                'creation_mode' => 'single',
                 'canteen_id' => $masterData['canteen']->id,
                 'name' => 'Meja A1',
                 'capacity' => 4,
@@ -301,6 +343,7 @@ class TableManagementTest extends TestCase
         Livewire::actingAs($admin)
             ->test(CreateTable::class)
             ->fillForm([
+                'creation_mode' => 'single',
                 'canteen_id' => $anotherCanteen->id,
                 'name' => 'Meja B1',
                 'capacity' => 4,
@@ -353,6 +396,7 @@ class TableManagementTest extends TestCase
         Livewire::actingAs($admin)
             ->test(CreateTable::class)
             ->fillForm([
+                'creation_mode' => 'single',
                 'canteen_id' => $masterData['canteen']->id,
                 'name' => 'Meja A1',
                 'capacity' => 4,
@@ -375,6 +419,7 @@ class TableManagementTest extends TestCase
         Livewire::actingAs($admin)
             ->test(CreateTable::class)
             ->fillForm([
+                'creation_mode' => 'single',
                 'canteen_id' => $masterData['canteen']->id,
                 'name' => 'Meja A1',
                 'capacity' => 4,
@@ -397,6 +442,7 @@ class TableManagementTest extends TestCase
         Livewire::actingAs($admin)
             ->test(CreateTable::class)
             ->fillForm([
+                'creation_mode' => 'single',
                 'canteen_id' => $masterData['canteen']->id,
                 'name' => 'Meja A1',
                 'capacity' => 4,
@@ -419,6 +465,7 @@ class TableManagementTest extends TestCase
         Livewire::actingAs($admin)
             ->test(CreateTable::class)
             ->fillForm([
+                'creation_mode' => 'single',
                 'canteen_id' => $masterData['canteen']->id,
                 'name' => 'Meja A1',
                 'capacity' => 4,

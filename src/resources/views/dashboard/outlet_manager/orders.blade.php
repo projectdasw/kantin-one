@@ -153,6 +153,4 @@
             </div>
         </div>
     </section>
-
-    @vite('resources/js/pages/customer/tenant-orders.js')
 @endsection

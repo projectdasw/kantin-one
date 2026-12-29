@@ -12,13 +12,19 @@ use App\Models\Order;
 use App\Models\Table as Table1;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Actions\BulkAction;
+use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
+use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\ForceDeleteAction;
+use Filament\Actions\ForceDeleteBulkAction;
 use Filament\Actions\RestoreAction;
+use Filament\Actions\RestoreBulkAction;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\ToggleButtons;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Infolists\Components\ViewEntry;
 use Filament\Notifications\Notification;
@@ -34,6 +40,7 @@ use Filament\Tables\Enums\FiltersLayout;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
 
 class TableResource extends Resource
@@ -58,6 +65,23 @@ class TableResource extends Resource
     {
         return $schema
             ->components([
+                ToggleButtons::make('creation_mode')
+                    ->label(__('Mode Tambah Meja'))
+                    ->options([
+                        'single' => __('Single (1 Meja)'),
+                        'multiple' => __('Multiple (Banyak Meja)'),
+                    ])
+                    ->icons([
+                        'single' => Heroicon::OutlinedSquare2Stack,
+                        'multiple' => Heroicon::OutlinedSquaresPlus,
+                    ])
+                    ->default('single')
+                    ->inline()
+                    ->grouped()
+                    ->live()
+                    ->hiddenOn('edit')
+                    ->dehydrated(fn (string $operation): bool => $operation === 'create')
+                    ->columnSpanFull(),
                 Select::make('canteen_id')
                     ->label(__('Kantin'))
                     ->options(fn (): array => Canteen::query()
@@ -97,23 +121,55 @@ class TableResource extends Resource
                         ]);
                     })
                     ->hiddenOn('edit')
-                    ->dehydrated(fn (string $operation): bool => $operation === 'create'),
-                TextInput::make('table_number')
-                    ->label(__('Nomor meja'))
-                    ->disabled()
-                    ->dehydrated(false)
-                    ->hiddenOn('create'),
-                TextInput::make('name')
-                    ->label(__('Nama/label meja'))
-                    ->required()
-                    ->maxLength(100),
-                TextInput::make('capacity')
-                    ->label(__('Kapasitas'))
-                    ->numeric()
-                    ->minValue(1)
-                    ->maxValue(32767)
-                    ->default(4)
-                    ->required(),
+                    ->dehydrated(fn (string $operation): bool => $operation === 'create')
+                    ->columnSpanFull(),
+                Section::make(__('Single (1 Meja)'))
+                    ->description(__('Tambahkan satu meja dengan nama/label khusus.'))
+                    ->schema([
+                        TextInput::make('table_number')
+                            ->label(__('Nomor meja'))
+                            ->disabled()
+                            ->dehydrated(false)
+                            ->hiddenOn('create'),
+                        TextInput::make('name')
+                            ->label(__('Nama/label meja'))
+                            ->required(fn (string $operation, Get $get): bool => $operation === 'edit' || ($get('creation_mode') ?? 'single') === 'single')
+                            ->maxLength(100),
+                        TextInput::make('capacity')
+                            ->label(__('Kapasitas'))
+                            ->numeric()
+                            ->minValue(1)
+                            ->maxValue(32767)
+                            ->default(4)
+                            ->required(fn (string $operation, Get $get): bool => $operation === 'edit' || ($get('creation_mode') ?? 'single') === 'single'),
+                    ])
+                    ->columns(['default' => 1, 'sm' => 2])
+                    ->visible(fn (string $operation, Get $get): bool => $operation === 'edit' || ($get('creation_mode') ?? 'single') === 'single')
+                    ->columnSpanFull(),
+                Section::make(__('Multiple (Banyak Meja)'))
+                    ->description(__('Nomor meja, nama (Meja 001, ...), dan QR Code dibuat otomatis secara berurutan.'))
+                    ->schema([
+                        TextInput::make('quantity')
+                            ->label(__('Jumlah meja'))
+                            ->numeric()
+                            ->integer()
+                            ->minValue(1)
+                            ->maxValue(100)
+                            ->default(5)
+                            ->required(fn (string $operation, Get $get): bool => $operation === 'create' && $get('creation_mode') === 'multiple')
+                            ->dehydrated(fn (string $operation, Get $get): bool => $operation === 'create' && $get('creation_mode') === 'multiple'),
+                        TextInput::make('bulk_capacity')
+                            ->label(__('Kapasitas per meja'))
+                            ->numeric()
+                            ->minValue(1)
+                            ->maxValue(32767)
+                            ->default(4)
+                            ->required(fn (string $operation, Get $get): bool => $operation === 'create' && $get('creation_mode') === 'multiple')
+                            ->dehydrated(fn (string $operation, Get $get): bool => $operation === 'create' && $get('creation_mode') === 'multiple'),
+                    ])
+                    ->columns(['default' => 1, 'sm' => 2])
+                    ->visible(fn (string $operation, Get $get): bool => $operation === 'create' && $get('creation_mode') === 'multiple')
+                    ->columnSpanFull(),
             ]);
     }
 
@@ -408,6 +464,148 @@ class TableResource extends Resource
                             ->success()
                             ->send();
                     }),
+            ])
+            ->toolbarActions([
+                BulkActionGroup::make([
+                    BulkAction::make('deactivateSelected')
+                        ->label(__('Nonaktifkan terpilih'))
+                        ->icon(Heroicon::OutlinedNoSymbol)
+                        ->color('danger')
+                        ->requiresConfirmation()
+                        ->deselectRecordsAfterCompletion()
+                        ->visible($isMasterMenu)
+                        ->action(function (Collection $records): void {
+                            $count = 0;
+
+                            foreach ($records as $record) {
+                                if (! $record->trashed() && $record->is_active) {
+                                    $record->update(['is_active' => false]);
+                                    $count++;
+                                }
+                            }
+
+                            if ($count === 0) {
+                                Notification::make()
+                                    ->title(__('Tidak ada meja aktif yang dipilih.'))
+                                    ->warning()
+                                    ->send();
+
+                                return;
+                            }
+
+                            Notification::make()
+                                ->title(__(':count meja berhasil dinonaktifkan.', ['count' => $count]))
+                                ->success()
+                                ->send();
+                        }),
+                    DeleteBulkAction::make('deleteSelected')
+                        ->label(__('Hapus terpilih'))
+                        ->icon(Heroicon::OutlinedTrash)
+                        ->requiresConfirmation()
+                        ->deselectRecordsAfterCompletion()
+                        ->visible($showingInactiveRecords)
+                        ->action(function (Collection $records): void {
+                            $count = 0;
+
+                            foreach ($records as $record) {
+                                if (! $record->trashed() && ! $record->is_active) {
+                                    $record->delete();
+                                    $count++;
+                                }
+                            }
+
+                            if ($count === 0) {
+                                Notification::make()
+                                    ->title(__('Tidak ada meja nonaktif yang dipilih.'))
+                                    ->warning()
+                                    ->send();
+
+                                return;
+                            }
+
+                            Notification::make()
+                                ->title(__(':count meja berhasil dihapus dan dipindahkan ke pemulihan.', ['count' => $count]))
+                                ->success()
+                                ->send();
+                        }),
+                    RestoreBulkAction::make('restoreSelected')
+                        ->label(__('Pulihkan terpilih'))
+                        ->icon(Heroicon::OutlinedArrowUturnLeft)
+                        ->color('success')
+                        ->deselectRecordsAfterCompletion()
+                        ->visible($showingDeletedRecords)
+                        ->action(function (Collection $records): void {
+                            $count = 0;
+
+                            foreach ($records as $record) {
+                                if ($record->trashed()) {
+                                    $record->is_active = false;
+                                    $record->restore();
+                                    $count++;
+                                }
+                            }
+
+                            if ($count === 0) {
+                                Notification::make()
+                                    ->title(__('Tidak ada meja terhapus yang dipilih.'))
+                                    ->warning()
+                                    ->send();
+
+                                return;
+                            }
+
+                            Notification::make()
+                                ->title(__(':count meja berhasil dipulihkan dalam status nonaktif.', ['count' => $count]))
+                                ->success()
+                                ->send();
+                        }),
+                    ForceDeleteBulkAction::make('forceDeleteSelected')
+                        ->label(__('Hapus permanen terpilih'))
+                        ->icon(Heroicon::OutlinedXMark)
+                        ->color('danger')
+                        ->requiresConfirmation()
+                        ->deselectRecordsAfterCompletion()
+                        ->visible($showingDeletedRecords)
+                        ->action(function (Collection $records): void {
+                            $deleted = 0;
+                            $skipped = 0;
+
+                            foreach ($records as $record) {
+                                if (! $record->trashed()) {
+                                    continue;
+                                }
+
+                                if (Order::where('table_id', $record->id)->exists()) {
+                                    $skipped++;
+
+                                    continue;
+                                }
+
+                                $record->forceDelete();
+                                $deleted++;
+                            }
+
+                            if ($deleted === 0 && $skipped > 0) {
+                                Notification::make()
+                                    ->title(__('Gagal menghapus permanen'))
+                                    ->body(__(':count meja tidak dapat dihapus permanen karena sudah memiliki riwayat pesanan.', ['count' => $skipped]))
+                                    ->danger()
+                                    ->send();
+
+                                return;
+                            }
+
+                            $notification = Notification::make()
+                                ->title(__(':count meja berhasil dihapus permanen.', ['count' => $deleted]))
+                                ->success();
+
+                            if ($skipped > 0) {
+                                $notification->body(__(':count meja dilewati karena sudah memiliki riwayat pesanan.', ['count' => $skipped]));
+                            }
+
+                            $notification->send();
+                        }),
+                ]),
             ]);
     }
 

@@ -5,9 +5,11 @@ document.addEventListener('DOMContentLoaded', () => {
     const filterContainer = document.getElementById('orderFilters');
     const refreshButton = document.getElementById('refreshOrders');
 
-    if (!ordersContainer || !searchInput || !filterContainer) {
+    if (!ordersContainer || !searchInput || !filterContainer || ordersContainer.dataset.ordersBound === '1') {
         return;
     }
+
+    ordersContainer.dataset.ordersBound = '1';
 
     const i18n = window.KantinOrdersI18n ?? {};
     const dateLocale = i18n.locale ?? (document.documentElement.lang === 'en' ? 'en-US' : 'id-ID');
@@ -169,142 +171,167 @@ document.addEventListener('DOMContentLoaded', () => {
         const statusConfig = {
             pending: {
                 label: t.status.pending.label,
-                badge: 'bg-warning text-dark',
+                badge: 'bg-warning-subtle text-warning-emphasis border border-warning-subtle',
+                cardModifier: 'ops-order-card--pending',
                 button: t.status.pending.button,
                 nextStatus: 'preparing',
                 buttonClass: 'btn-primary',
+                buttonIcon: 'fa-solid fa-fire-burner',
             },
             preparing: {
                 label: t.status.preparing.label,
-                badge: 'bg-info text-dark',
+                badge: 'bg-danger-subtle text-danger border border-danger-subtle',
+                cardModifier: 'ops-order-card--preparing',
                 button: t.status.preparing.button,
                 nextStatus: 'ready',
                 buttonClass: 'btn-success',
+                buttonIcon: 'fa-solid fa-bell',
             },
             ready: {
                 label: t.status.ready.label,
-                badge: 'bg-success',
+                badge: 'bg-info-subtle text-info-emphasis border border-info-subtle',
+                cardModifier: 'ops-order-card--ready',
                 button: t.status.ready.button,
                 nextStatus: 'completed',
                 buttonClass: 'btn-dark',
+                buttonIcon: 'fa-solid fa-check',
             },
             completed: {
                 label: t.status.completed.label,
-                badge: 'bg-secondary',
+                badge: 'bg-success-subtle text-success border border-success-subtle',
+                cardModifier: 'ops-order-card--completed',
                 button: null,
                 nextStatus: null,
                 buttonClass: null,
+                buttonIcon: null,
             },
         };
 
-        ordersContainer.innerHTML = orders.map(order => {
-            const config = statusConfig[order.status] ?? statusConfig.pending;
+        ordersContainer.innerHTML = `
+            <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3">
+                ${orders.map(order => {
+                    const config = statusConfig[order.status] ?? statusConfig.pending;
+                    const createdAt = order.order?.created_at
+                        ? new Intl.DateTimeFormat(dateLocale, {
+                            day: '2-digit',
+                            month: 'short',
+                            year: 'numeric',
+                            hour: '2-digit',
+                            minute: '2-digit',
+                            timeZone: 'Asia/Jakarta',
+                        }).format(new Date(order.order.created_at))
+                        : null;
 
-            return `
-                <div class="card border shadow-sm rounded-3 mb-3">
-                    <div class="card-body">
-                        <div class="d-flex justify-content-between align-items-start gap-2">
-                            <div>
-                                <h6 class="fw-bold mb-1">
-                                    ${escapeHtml(order.order_number)}
-                                </h6>
-                                <div class="small text-muted">
-                                    ${escapeHtml(order.order?.customer_name ?? '-')}
-                                </div>
-                                ${order.order?.created_at ? `
-                                    <div class="small text-muted mt-1">
-                                        <i class="fa-regular fa-clock me-1"></i>
-                                        ${escapeHtml(t.orderedAt)}
-                                        ${escapeHtml(new Intl.DateTimeFormat(dateLocale, {
-                                            day: '2-digit',
-                                            month: 'long',
-                                            year: 'numeric',
-                                            hour: '2-digit',
-                                            minute: '2-digit',
-                                            timeZone: 'Asia/Jakarta',
-                                        }).format(new Date(order.order.created_at)))}
-                                    </div>
-                                ` : ''}
-                                <div class="small text-muted mt-1">
-                                    ${escapeHtml(t.serviceLabel)}
-                                    ${escapeHtml(t.serviceTypes[order.order?.service_type] ?? '-')}
-                                </div>
-                                ${order.order?.service_type === 'after_activity' &&
-                                    order.order?.pickup_date && order.order?.pickup_time ? `
-                                    <div class="small text-muted mt-1">
-                                        <i class="fa-regular fa-calendar me-1"></i>
-                                        ${escapeHtml(t.pickupSchedule)}
-                                        ${escapeHtml(formatPickupDate(order.order.pickup_date))}
-                                        ${escapeHtml(String(order.order.pickup_time).slice(0, 5))}
-                                    </div>
-                                ` : ''}
-                            </div>
-                            <span class="badge ${config.badge} rounded-pill">
-                                ${escapeHtml(config.label)}
-                            </span>
-                        </div>
-                        <div class="fs-5 fw-bold text-success mt-2">
-                            ${escapeHtml(order.pickup_code)}
-                        </div>
-                        <hr class="my-2 opacity-10">
-                        <div class="mb-2">
-                            <div class="small fw-semibold mb-2">
-                                ${escapeHtml(t.productList)}
-                            </div>
-                            <div class="d-flex flex-column gap-2 mb-2">
-                                ${(order.items ?? []).map(item => `
-                                    <div class="d-flex justify-content-between align-items-center">
-                                        <span class="small">
-                                            ${escapeHtml(item.product_name)}
-                                        </span>
-                                        <span class="badge bg-light text-dark border">
-                                            ${escapeHtml(item.quantity)}x
+                    return `
+                        <div class="col">
+                            <article class="ops-order-card ${config.cardModifier} h-100 d-flex flex-column">
+                                <div class="p-3 d-flex flex-column h-100">
+                                    <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                                        <div class="min-w-0">
+                                            <div class="fw-bold text-dark text-truncate" style="font-size: 0.95rem;">
+                                                ${escapeHtml(order.order_number)}
+                                            </div>
+                                            <div class="small text-muted text-truncate">
+                                                <i class="fa-regular fa-user me-1"></i>
+                                                ${escapeHtml(order.order?.customer_name ?? '-')}
+                                            </div>
+                                        </div>
+                                        <span class="badge ${config.badge} rounded-pill px-2 py-1 flex-shrink-0" style="font-size: 0.72rem;">
+                                            ${escapeHtml(config.label)}
                                         </span>
                                     </div>
-                                `).join('')}
-                            </div>
-                            <div class="d-flex justify-content-between align-items-center border-top pt-2 mb-2">
-                                <span class="small fw-semibold">${escapeHtml(t.subtotal)}</span>
-                                <span class="fw-bold text-primary">
-                                    Rp ${Number(order.subtotal).toLocaleString('id-ID')}
-                                </span>
-                            </div>
-                            ${order.order?.notes ? `
-                                <div class="mb-2">
-                                    <div class="small fw-semibold mb-1">
-                                        ${escapeHtml(t.customerNotes)}
+
+                                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                                        <span class="ops-pickup-badge">
+                                            <i class="fa-solid fa-hashtag" style="font-size: 0.8rem;"></i>
+                                            ${escapeHtml(order.pickup_code)}
+                                        </span>
+                                        <span class="badge bg-light text-dark border rounded-pill px-2 py-1 fw-medium" style="font-size: 0.72rem;">
+                                            ${escapeHtml(t.serviceTypes[order.order?.service_type] ?? '-')}
+                                        </span>
                                     </div>
-                                    <div class="small text-muted bg-light rounded-2 p-2">
-                                        ${escapeHtml(order.order.notes)}
+
+                                    ${createdAt ? `
+                                        <div class="small text-muted mb-2" style="font-size: 0.76rem;">
+                                            <i class="fa-regular fa-clock me-1"></i>
+                                            ${escapeHtml(t.orderedAt)} ${escapeHtml(createdAt)}
+                                        </div>
+                                    ` : ''}
+
+                                    ${order.order?.service_type === 'after_activity' &&
+                                        order.order?.pickup_date && order.order?.pickup_time ? `
+                                        <div class="small text-primary-emphasis bg-primary-subtle rounded-2 px-2 py-1 mb-2" style="font-size: 0.75rem;">
+                                            <i class="fa-regular fa-calendar me-1"></i>
+                                            ${escapeHtml(t.pickupSchedule)}
+                                            <strong>${escapeHtml(formatPickupDate(order.order.pickup_date))} ${escapeHtml(String(order.order.pickup_time).slice(0, 5))}</strong>
+                                        </div>
+                                    ` : ''}
+
+                                    <div class="ops-order-items mb-2">
+                                        <div class="small fw-semibold text-secondary mb-2" style="font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em;">
+                                            ${escapeHtml(t.productList)}
+                                        </div>
+                                        <div class="d-flex flex-column gap-1">
+                                            ${(order.items ?? []).map(item => `
+                                                <div class="d-flex justify-content-between align-items-start gap-2">
+                                                    <span class="small text-dark">${escapeHtml(item.product_name)}</span>
+                                                    <span class="badge bg-white text-dark border rounded-pill flex-shrink-0">
+                                                        ${escapeHtml(item.quantity)}x
+                                                    </span>
+                                                </div>
+                                            `).join('')}
+                                        </div>
+                                    </div>
+
+                                    ${order.order?.notes ? `
+                                        <div class="mb-2">
+                                            <div class="small fw-semibold text-muted mb-1" style="font-size: 0.72rem;">
+                                                <i class="fa-regular fa-comment-dots me-1"></i>
+                                                ${escapeHtml(t.customerNotes)}
+                                            </div>
+                                            <div class="small text-dark bg-light rounded-2 px-2 py-1">
+                                                ${escapeHtml(order.order.notes)}
+                                            </div>
+                                        </div>
+                                    ` : ''}
+
+                                    ${order.notes ? `
+                                        <div class="mb-2">
+                                            <div class="small fw-semibold text-warning-emphasis mb-1" style="font-size: 0.72rem;">
+                                                <i class="fa-solid fa-note-sticky me-1"></i>
+                                                ${escapeHtml(t.tenantNotes)}
+                                            </div>
+                                            <div class="small text-dark bg-warning-subtle rounded-2 px-2 py-1">
+                                                ${escapeHtml(order.notes)}
+                                            </div>
+                                        </div>
+                                    ` : ''}
+
+                                    <div class="mt-auto pt-2 border-top">
+                                        <div class="d-flex justify-content-between align-items-center mb-2">
+                                            <span class="small fw-semibold text-muted">${escapeHtml(t.subtotal)}</span>
+                                            <span class="fw-bold text-primary" style="font-variant-numeric: tabular-nums;">
+                                                Rp ${Number(order.subtotal).toLocaleString('id-ID')}
+                                            </span>
+                                        </div>
+                                        ${config.button ? `
+                                            <button
+                                                type="button"
+                                                class="btn ${config.buttonClass} btn-sm w-100 rounded-3 py-2 fw-semibold"
+                                                data-order-id="${escapeHtml(order.id)}"
+                                                data-next-status="${config.nextStatus}">
+                                                <i class="${config.buttonIcon} me-1"></i>
+                                                ${escapeHtml(config.button)}
+                                            </button>
+                                        ` : ''}
                                     </div>
                                 </div>
-                            ` : ''}
-                            ${order.notes ? `
-                                <div class="mb-2">
-                                    <div class="small fw-semibold mb-1">
-                                        ${escapeHtml(t.tenantNotes)}
-                                    </div>
-                                    <div class="small text-muted bg-warning-subtle rounded-2 p-2">
-                                        ${escapeHtml(order.notes)}
-                                    </div>
-                                </div>
-                            ` : ''}
+                            </article>
                         </div>
-                        ${config.button ? `
-                            <div class="d-flex justify-content-end mt-3">
-                                <button
-                                    type="button"
-                                    class="btn ${config.buttonClass} btn-sm rounded-3 px-3 fw-semibold"
-                                    data-order-id="${escapeHtml(order.id)}"
-                                    data-next-status="${config.nextStatus}">
-                                    ${escapeHtml(config.button)}
-                                </button>
-                            </div>
-                        ` : ''}
-                    </div>
-                </div>
-            `;
-        }).join('');
+                    `;
+                }).join('')}
+            </div>
+        `;
     }
 
     function escapeHtml(value) {
@@ -363,17 +390,23 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
 
-    ordersContainer.addEventListener('click', event => {
+    ordersContainer.addEventListener('click', async event => {
         const button = event.target.closest('[data-order-id][data-next-status]');
 
-        if (!button) {
+        if (!button || button.disabled) {
             return;
         }
 
-        updateOrderStatus(
-            button.dataset.orderId,
-            button.dataset.nextStatus
-        );
+        button.disabled = true;
+
+        try {
+            await updateOrderStatus(
+                button.dataset.orderId,
+                button.dataset.nextStatus
+            );
+        } finally {
+            button.disabled = false;
+        }
     });
 
     refreshButton?.addEventListener('click', () => {

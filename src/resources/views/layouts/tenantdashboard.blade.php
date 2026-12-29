@@ -448,6 +448,49 @@
             text-align: center;
         }
 
+        /* Order Queue Cards */
+        .ops-order-card {
+            background: var(--ops-surface);
+            border: 1px solid var(--ops-border);
+            border-top-width: 4px;
+            border-radius: 16px;
+            box-shadow: var(--ops-shadow-sm);
+            transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+            overflow: hidden;
+        }
+
+        .ops-order-card:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--ops-shadow-md);
+        }
+
+        .ops-order-card--pending { border-top-color: #f59e0b; }
+        .ops-order-card--preparing { border-top-color: #ef4444; }
+        .ops-order-card--ready { border-top-color: #06b6d4; }
+        .ops-order-card--completed { border-top-color: #22c55e; }
+
+        .ops-pickup-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            background: #ecfdf5;
+            color: #047857;
+            border: 1px solid #a7f3d0;
+            border-radius: 10px;
+            padding: 0.3rem 0.65rem;
+            font-size: 1.05rem;
+            font-weight: 800;
+            letter-spacing: 0.04em;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .ops-order-items {
+            background: #f8fafc;
+            border: 1px solid #eef2f6;
+            border-radius: 12px;
+            padding: 0.65rem 0.8rem;
+        }
+
         /* Tables */
         .ops-shell .table thead th,
         .ops-sidebar-layout .table thead th {

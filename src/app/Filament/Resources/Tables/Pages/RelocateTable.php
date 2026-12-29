@@ -56,13 +56,13 @@ class RelocateTable extends Page
                     ->options(fn (): array => Table::query()
                         ->with('canteen')
                         ->where('is_active', true)
-                        ->orderBy('table_number')
-                        ->get(['id', 'canteen_id', 'table_number', 'name'])
+                        ->orderBy('name')
+                        ->get(['id', 'canteen_id', 'name'])
                         ->mapWithKeys(function (Table $table): array {
                             $canteenName = $table->canteen?->name ?? '—';
 
                             return [
-                                $table->id => "{$table->table_number} — {$table->name} ({$canteenName})",
+                                $table->id => "{$table->name} ({$canteenName})",
                             ];
                         })
                         ->all())
@@ -192,9 +192,7 @@ class RelocateTable extends Page
             return;
         }
 
-        $oldNumber = $table->table_number;
-
-        $newNumber = DB::transaction(function () use ($table, $data): string {
+        DB::transaction(function () use ($table, $data): void {
             $targetCanteen = Canteen::query()
                 ->whereKey($data['canteen_id'])
                 ->where('is_active', true)
@@ -230,54 +228,44 @@ class RelocateTable extends Page
                 ]);
             }
 
-            $numberToUse = $table->table_number;
-            $numberExists = Table::withTrashed()
-                ->where('canteen_id', $targetCanteen->id)
-                ->where('table_number', $numberToUse)
-                ->exists();
-
-            if ($numberExists) {
-                $existingNumbers = Table::withTrashed()
-                    ->where('canteen_id', $targetCanteen->id)
-                    ->pluck('table_number');
-
-                $lastNumber = 0;
-
-                foreach ($existingNumbers as $existingNumber) {
-                    if (preg_match('/^TB(\d+)$/', (string) $existingNumber, $matches)) {
-                        $lastNumber = max($lastNumber, (int) $matches[1]);
-                    }
-                }
-
-                $numberToUse = 'TB'.str_pad((string) ($lastNumber + 1), 3, '0', STR_PAD_LEFT);
-            }
-
-            $table->update([
+            $payload = [
                 'canteen_id' => $targetCanteen->id,
                 'floor_id' => $floor->id,
-                'table_number' => $numberToUse,
-            ]);
+            ];
 
-            return $numberToUse;
+            // Pastikan constraint unik (canteen_id, table_number) di database tidak menyebabkan error.
+            if (filled($table->table_number)) {
+                $numberExists = Table::withTrashed()
+                    ->where('canteen_id', $targetCanteen->id)
+                    ->whereKeyNot($table->id)
+                    ->where('table_number', $table->table_number)
+                    ->exists();
+
+                if ($numberExists) {
+                    $existingNumbers = Table::withTrashed()
+                        ->where('canteen_id', $targetCanteen->id)
+                        ->pluck('table_number');
+
+                    $lastNumber = 0;
+
+                    foreach ($existingNumbers as $existingNumber) {
+                        if (preg_match('/^TB(\d+)$/', (string) $existingNumber, $matches)) {
+                            $lastNumber = max($lastNumber, (int) $matches[1]);
+                        }
+                    }
+
+                    $payload['table_number'] = 'TB'.str_pad((string) ($lastNumber + 1), 3, '0', STR_PAD_LEFT);
+                }
+            }
+
+            $table->update($payload);
         });
 
         $this->form->fill();
 
-        $body = $newNumber !== $oldNumber
-            ? __('Nomor meja disesuaikan dari :old menjadi :new agar tetap unik di kantin tujuan.', [
-                'old' => $oldNumber,
-                'new' => $newNumber,
-            ])
-            : null;
-
-        $notification = Notification::make()
+        Notification::make()
             ->title(__('Meja berhasil direlokasi.'))
-            ->success();
-
-        if ($body) {
-            $notification->body($body);
-        }
-
-        $notification->send();
+            ->success()
+            ->send();
     }
 }
