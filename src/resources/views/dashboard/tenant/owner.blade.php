@@ -5,8 +5,25 @@
 @section('tenant-dashboard-content')
     @php
         $maxOutletRevenue = max((float) $outletSummaries->max('revenue_today'), 1);
-        $maxWeeklyRevenue = max((float) $last7Days->max('revenue'), 1);
-        $weeklyTotal = (float) $last7Days->sum('revenue');
+        $maxTrendRevenue = max((float) $trendPoints->max('revenue'), 1);
+        $isWideTrend = $trendPoints->count() > 10;
+
+        $trendModeTitle = match ($trendMode) {
+            'monthly' => __('Tren Saldo Penjualan Per Bulan (:year)', ['year' => $trendYear]),
+            'yearly' => __('Tren Saldo Penjualan Per Tahun (5 Tahun Terakhir)'),
+            default => __('Tren Pendapatan & Saldo Penjualan Harian'),
+        };
+
+        $trendPeriodTotalLabel = match ($trendMode) {
+            'monthly' => __('Total Tahun :year', ['year' => $trendYear]),
+            'yearly' => __('Total 5 Tahun'),
+            default => __('Total Rentang Terpilih'),
+        };
+
+        $preset7Start = now()->subDays(6)->toDateString();
+        $preset30Start = now()->subDays(29)->toDateString();
+        $presetMonthStart = now()->startOfMonth()->toDateString();
+        $presetToday = now()->toDateString();
     @endphp
 
     {{-- Unified Clean Header --}}
@@ -25,7 +42,7 @@
                 </div>
                 <h3 class="fw-bold mb-1 text-dark">{{ $tenant?->name ?? __('Tenant') }}</h3>
                 <p class="mb-0 text-muted small">
-                    {{ __('Halo, :name — pantau pendapatan, performa setiap outlet, dan ketersediaan menu Anda.', ['name' => auth()->user()?->name]) }}
+                    {{ __('Halo, :name — pantau pendapatan, performa setiap outlet, aktivitas pegawai, dan ketersediaan menu Anda.', ['name' => auth()->user()?->name]) }}
                 </p>
                 <div class="d-flex flex-wrap gap-2 mt-3">
                     <a href="{{ route('tenant.products') }}" class="btn btn-sm btn-outline-primary rounded-3 px-3 fw-semibold">
@@ -123,53 +140,201 @@
     </div>
 
     <div class="row g-4">
-        {{-- Left Column: 7-Day Trend + Outlet Table --}}
+        {{-- Left Column: Revenue Trend & Sales Balance + Outlet Table --}}
         <div class="col-lg-8">
-            {{-- Tren Pendapatan 7 Hari --}}
+            {{-- Tren Pendapatan & Total Saldo Penjualan (Per Hari / Bulan / Tahun + Filter Kalender) --}}
             <section class="ops-section-card p-3 p-md-4 mb-4">
-                <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2 mb-3">
+                <div class="d-flex flex-column flex-xl-row justify-content-between align-items-xl-center gap-3 mb-3">
                     <div>
-                        <h5 class="ops-section-title">{{ __('Tren Pendapatan 7 Hari Terakhir') }}</h5>
-                        <p class="ops-section-subtitle">{{ __('Total omzet selesai gabungan seluruh outlet Anda.') }}</p>
+                        <h5 class="ops-section-title">{{ $trendModeTitle }}</h5>
+                        <p class="ops-section-subtitle mb-0">{{ __('Total saldo penjualan selesai & lunas gabungan seluruh outlet Anda.') }}</p>
                     </div>
-                    <div class="text-sm-end">
-                        <span class="small text-muted d-block">{{ __('Total 7 Hari') }}</span>
-                        <strong class="text-dark" style="font-variant-numeric: tabular-nums;">
-                            Rp {{ number_format($weeklyTotal, 0, ',', '.') }}
-                        </strong>
+
+                    {{-- Period Tabs: Per Hari | Per Bulan | Per Tahun --}}
+                    <ul class="nav nav-pills gap-1 flex-shrink-0">
+                        <li class="nav-item">
+                            <a
+                                href="{{ route('dashboard.tenant', ['trend_mode' => 'daily', 'trend_start' => $trendStart, 'trend_end' => $trendEnd]) }}"
+                                class="btn btn-sm rounded-pill px-3 fw-semibold {{ $trendMode === 'daily' ? 'btn-primary' : 'btn-light border text-muted' }}"
+                            >
+                                {{ __('Per Hari') }}
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a
+                                href="{{ route('dashboard.tenant', ['trend_mode' => 'monthly', 'trend_year' => $trendYear]) }}"
+                                class="btn btn-sm rounded-pill px-3 fw-semibold {{ $trendMode === 'monthly' ? 'btn-primary' : 'btn-light border text-muted' }}"
+                            >
+                                {{ __('Per Bulan') }}
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a
+                                href="{{ route('dashboard.tenant', ['trend_mode' => 'yearly']) }}"
+                                class="btn btn-sm rounded-pill px-3 fw-semibold {{ $trendMode === 'yearly' ? 'btn-primary' : 'btn-light border text-muted' }}"
+                            >
+                                {{ __('Per Tahun') }}
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+
+                {{-- Ringkasan Total Saldo Penjualan (Hari Ini / Bulan Ini / Tahun Ini) --}}
+                <div class="row g-2 mb-3">
+                    <div class="col-12 col-sm-4">
+                        <div class="p-3 rounded-3 border h-100 {{ $trendMode === 'daily' ? 'bg-primary-subtle bg-opacity-50 border-primary-subtle' : 'bg-light' }}">
+                            <div class="text-muted" style="font-size: 11px;">
+                                <i class="fa-solid fa-calendar-day me-1 text-primary"></i>{{ __('Saldo Hari Ini') }}
+                            </div>
+                            <div class="fw-bold text-dark mt-1" style="font-variant-numeric: tabular-nums;">
+                                Rp {{ number_format($salesBalanceToday, 0, ',', '.') }}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-12 col-sm-4">
+                        <div class="p-3 rounded-3 border h-100 {{ $trendMode === 'monthly' ? 'bg-primary-subtle bg-opacity-50 border-primary-subtle' : 'bg-light' }}">
+                            <div class="text-muted" style="font-size: 11px;">
+                                <i class="fa-solid fa-calendar-days me-1 text-primary"></i>{{ __('Saldo Bulan Ini') }}
+                            </div>
+                            <div class="fw-bold text-dark mt-1" style="font-variant-numeric: tabular-nums;">
+                                Rp {{ number_format($salesBalanceMonth, 0, ',', '.') }}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-12 col-sm-4">
+                        <div class="p-3 rounded-3 border h-100 {{ $trendMode === 'yearly' ? 'bg-primary-subtle bg-opacity-50 border-primary-subtle' : 'bg-light' }}">
+                            <div class="text-muted" style="font-size: 11px;">
+                                <i class="fa-solid fa-calendar me-1 text-primary"></i>{{ __('Saldo Tahun Ini') }}
+                            </div>
+                            <div class="fw-bold text-dark mt-1" style="font-variant-numeric: tabular-nums;">
+                                Rp {{ number_format($salesBalanceYear, 0, ',', '.') }}
+                            </div>
+                        </div>
                     </div>
                 </div>
 
-                <div class="row g-2 align-items-end text-center pt-2" style="min-height: 150px;">
-                    @foreach ($last7Days as $day)
-                        @php
-                            $barHeight = $day['revenue'] > 0
-                                ? max(10, round(($day['revenue'] / $maxWeeklyRevenue) * 100))
-                                : 4;
-                        @endphp
-                        <div class="col">
-                            <div
-                                class="d-flex flex-column align-items-center justify-content-end h-100"
-                                title="{{ $day['label'] }} {{ $day['day_num'] }} — Rp {{ number_format($day['revenue'], 0, ',', '.') }} ({{ $day['orders'] }} {{ __('transaksi') }})"
-                            >
-                                <div class="text-muted mb-1" style="font-size: 10px; font-variant-numeric: tabular-nums;">
-                                    {{ $day['revenue'] > 0 ? number_format($day['revenue'] / 1000, 0, ',', '.') . 'k' : '—' }}
+                {{-- Filter Kalender --}}
+                <div class="bg-light border rounded-3 p-2 p-md-3 mb-3">
+                    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2">
+                        @if ($trendMode === 'daily')
+                            <form method="GET" action="{{ route('dashboard.tenant') }}" class="d-flex flex-wrap align-items-center gap-2">
+                                <input type="hidden" name="trend_mode" value="daily">
+                                <div class="d-flex align-items-center gap-1">
+                                    <label for="trend_start" class="small text-muted mb-0">{{ __('Dari') }}</label>
+                                    <input
+                                        type="date"
+                                        id="trend_start"
+                                        name="trend_start"
+                                        value="{{ $trendStart }}"
+                                        max="{{ $presetToday }}"
+                                        class="form-control form-control-sm rounded-3"
+                                        style="width: auto;"
+                                    >
                                 </div>
-                                <div class="w-100 d-flex justify-content-center align-items-end" style="height: 88px;">
+                                <div class="d-flex align-items-center gap-1">
+                                    <label for="trend_end" class="small text-muted mb-0">{{ __('Sampai') }}</label>
+                                    <input
+                                        type="date"
+                                        id="trend_end"
+                                        name="trend_end"
+                                        value="{{ $trendEnd }}"
+                                        max="{{ $presetToday }}"
+                                        class="form-control form-control-sm rounded-3"
+                                        style="width: auto;"
+                                    >
+                                </div>
+                                <button type="submit" class="btn btn-sm btn-primary rounded-3 px-3 fw-semibold">
+                                    <i class="fa-solid fa-filter me-1"></i>{{ __('Terapkan') }}
+                                </button>
+                                <div class="d-flex flex-wrap gap-1">
+                                    <a href="{{ route('dashboard.tenant', ['trend_mode' => 'daily', 'trend_start' => $preset7Start, 'trend_end' => $presetToday]) }}" class="btn btn-sm btn-outline-secondary rounded-pill px-2 py-0" style="font-size: 11px;">
+                                        {{ __('7 Hari') }}
+                                    </a>
+                                    <a href="{{ route('dashboard.tenant', ['trend_mode' => 'daily', 'trend_start' => $preset30Start, 'trend_end' => $presetToday]) }}" class="btn btn-sm btn-outline-secondary rounded-pill px-2 py-0" style="font-size: 11px;">
+                                        {{ __('30 Hari') }}
+                                    </a>
+                                    <a href="{{ route('dashboard.tenant', ['trend_mode' => 'daily', 'trend_start' => $presetMonthStart, 'trend_end' => $presetToday]) }}" class="btn btn-sm btn-outline-secondary rounded-pill px-2 py-0" style="font-size: 11px;">
+                                        {{ __('Bulan Ini') }}
+                                    </a>
+                                </div>
+                            </form>
+                        @elseif ($trendMode === 'monthly')
+                            <form method="GET" action="{{ route('dashboard.tenant') }}" class="d-flex align-items-center gap-2">
+                                <input type="hidden" name="trend_mode" value="monthly">
+                                <label for="trend_year" class="small text-muted mb-0">
+                                    <i class="fa-regular fa-calendar me-1"></i>{{ __('Pilih Tahun') }}
+                                </label>
+                                <select id="trend_year" name="trend_year" class="form-select form-select-sm rounded-3" style="width: auto;" onchange="this.form.submit()">
+                                    @foreach ($availableYears as $yearOption)
+                                        <option value="{{ $yearOption }}" @selected($trendYear === $yearOption)>{{ $yearOption }}</option>
+                                    @endforeach
+                                </select>
+                            </form>
+                        @else
+                            <div class="small text-muted">
+                                <i class="fa-regular fa-calendar-check me-1 text-primary"></i>
+                                {{ __('Menampilkan akumulasi saldo penjualan 5 tahun terakhir.') }}
+                            </div>
+                        @endif
+
+                        <div class="text-md-end flex-shrink-0">
+                            <span class="text-muted d-block" style="font-size: 11px;">
+                                {{ $trendPeriodTotalLabel }} · {{ $trendTotalOrders }} {{ __('transaksi') }}
+                            </span>
+                            <strong class="text-primary" style="font-variant-numeric: tabular-nums;">
+                                Rp {{ number_format($trendTotalRevenue, 0, ',', '.') }}
+                            </strong>
+                        </div>
+                    </div>
+
+                    @if ($trendRangeClamped)
+                        <div class="text-warning-emphasis mt-2" style="font-size: 11px;">
+                            <i class="fa-solid fa-circle-info me-1"></i>
+                            {{ __('Rentang harian dibatasi maksimal 31 hari terakhir agar grafik tetap mudah dibaca.') }}
+                        </div>
+                    @endif
+                </div>
+
+                {{-- Bar Chart --}}
+                <div class="{{ $isWideTrend ? 'overflow-x-auto pb-2' : '' }}">
+                    <div
+                        class="d-flex align-items-end text-center pt-2 gap-2"
+                        style="min-height: 158px; {{ $isWideTrend ? 'min-width: ' . ($trendPoints->count() * 44) . 'px;' : '' }}"
+                    >
+                        @foreach ($trendPoints as $point)
+                            @php
+                                $barHeight = $point['revenue'] > 0
+                                    ? max(10, round(($point['revenue'] / $maxTrendRevenue) * 100))
+                                    : 4;
+                                $shortAmount = match (true) {
+                                    $point['revenue'] >= 1_000_000 => number_format($point['revenue'] / 1_000_000, 1, ',', '.') . 'jt',
+                                    $point['revenue'] > 0 => number_format($point['revenue'] / 1_000, 0, ',', '.') . 'k',
+                                    default => '—',
+                                };
+                            @endphp
+                            <div
+                                class="flex-fill d-flex flex-column align-items-center justify-content-end"
+                                style="min-width: {{ $isWideTrend ? '36px' : '0' }};"
+                                title="{{ $point['full_label'] }} — Rp {{ number_format($point['revenue'], 0, ',', '.') }} ({{ $point['orders'] }} {{ __('transaksi') }})"
+                            >
+                                <div class="text-muted mb-1 text-nowrap" style="font-size: 10px; font-variant-numeric: tabular-nums;">
+                                    {{ $shortAmount }}
+                                </div>
+                                <div class="w-100 d-flex justify-content-center align-items-end" style="height: 92px;">
                                     <div
                                         class="rounded-top-2 w-75"
-                                        style="height: {{ $barHeight }}%; max-width: 40px; background: {{ $day['is_today'] ? 'linear-gradient(180deg, #2563eb, #1d4ed8)' : ($day['revenue'] > 0 ? '#93c5fd' : '#e2e8f0') }}; transition: height 0.25s ease;"
+                                        style="height: {{ $barHeight }}%; max-width: 42px; background: {{ $point['is_current'] ? 'linear-gradient(180deg, #2563eb, #1d4ed8)' : ($point['revenue'] > 0 ? '#93c5fd' : '#e2e8f0') }}; transition: height 0.25s ease;"
                                     ></div>
                                 </div>
                                 <div class="mt-2 lh-sm">
-                                    <div class="small {{ $day['is_today'] ? 'fw-bold text-primary' : 'fw-medium text-dark' }}" style="font-size: 11px;">
-                                        {{ $day['is_today'] ? __('Hari ini') : $day['label'] }}
+                                    <div class="small text-nowrap {{ $point['is_current'] ? 'fw-bold text-primary' : 'fw-medium text-dark' }}" style="font-size: 11px;">
+                                        {{ $point['label'] }}
                                     </div>
-                                    <div class="text-muted" style="font-size: 10px;">{{ $day['day_num'] }}</div>
+                                    <div class="text-muted text-nowrap" style="font-size: 10px;">{{ $point['sublabel'] }}</div>
                                 </div>
                             </div>
-                        </div>
-                    @endforeach
+                        @endforeach
+                    </div>
                 </div>
             </section>
 
@@ -275,8 +440,68 @@
             </section>
         </div>
 
-        {{-- Right Column: Pesanan Terbaru + Produk Nonaktif --}}
+        {{-- Right Column: Aktivitas Pegawai + Produk Nonaktif + Pesanan Terbaru --}}
         <div class="col-lg-4">
+            {{-- Card Aktivitas Pegawai --}}
+            <section class="ops-section-card p-3 p-md-4 mb-4">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <div>
+                        <h5 class="ops-section-title">{{ __('Aktivitas Pegawai') }}</h5>
+                        <p class="ops-section-subtitle">{{ __('Log aktivitas terbaru staf di seluruh outlet Anda.') }}</p>
+                    </div>
+                    <a href="{{ route('tenant.staff') }}" class="btn btn-sm btn-light border rounded-pill px-2 flex-shrink-0" style="font-size: 11px;">
+                        {{ __('Lihat Staf') }}
+                    </a>
+                </div>
+
+                @if ($staffActivities->isNotEmpty())
+                    <div class="d-flex flex-column gap-2">
+                        @foreach ($staffActivities as $log)
+                            @php
+                                $actor = $log->user;
+                                $actorInitial = mb_strtoupper(mb_substr(trim($actor?->name ?? 'P'), 0, 1));
+                                $isManagerRole = in_array($actor?->role, ['outlet_manager', 'canteen_manager'], true);
+                            @endphp
+                            <div class="ops-list-item d-flex align-items-start gap-2">
+                                <span
+                                    class="rounded-circle d-inline-flex align-items-center justify-content-center fw-bold small flex-shrink-0 {{ $isManagerRole ? 'bg-success-subtle text-success' : 'bg-warning-subtle text-warning-emphasis' }}"
+                                    style="width: 32px; height: 32px;"
+                                >
+                                    {{ $actorInitial }}
+                                </span>
+                                <div class="min-w-0 flex-grow-1">
+                                    <div class="d-flex justify-content-between align-items-center gap-2">
+                                        <span class="fw-semibold small text-dark text-truncate">{{ $actor?->name ?? __('Pegawai') }}</span>
+                                        <span class="text-muted flex-shrink-0" style="font-size: 10px;">
+                                            {{ $log->created_at?->diffForHumans() }}
+                                        </span>
+                                    </div>
+                                    <div class="d-flex flex-wrap align-items-center gap-1 mt-1">
+                                        <span class="badge {{ $isManagerRole ? 'bg-success-subtle text-success' : 'bg-warning-subtle text-warning-emphasis' }}" style="font-size: 10px;">
+                                            {{ $isManagerRole ? __('Kepala Operasional') : __('Pegawai Outlet') }}
+                                        </span>
+                                        @if ($actor?->outlet)
+                                            <span class="text-muted text-truncate" style="font-size: 10px;">
+                                                {{ $actor->outlet->name }}
+                                            </span>
+                                        @endif
+                                    </div>
+                                    <div class="text-muted mt-1" style="font-size: 11px;">
+                                        {{ $log->description ?: $log->activity }}
+                                    </div>
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+                @else
+                    <div class="ops-empty-state py-4">
+                        <div class="fs-2 text-secondary mb-2"><i class="fa-solid fa-user-clock"></i></div>
+                        <p class="text-muted small mb-0">{{ __('Belum ada aktivitas pegawai tercatat.') }}</p>
+                    </div>
+                @endif
+            </section>
+
+            {{-- Produk Nonaktif --}}
             <section class="ops-section-card p-3 p-md-4 mb-4">
                 <div class="d-flex justify-content-between align-items-center mb-3">
                     <div>
@@ -315,6 +540,7 @@
                 @endif
             </section>
 
+            {{-- Pesanan Terbaru --}}
             <section class="ops-section-card p-3 p-md-4">
                 <div class="mb-3">
                     <h5 class="ops-section-title">{{ __('Pesanan Terbaru') }}</h5>

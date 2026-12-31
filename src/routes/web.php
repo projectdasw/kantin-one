@@ -136,8 +136,32 @@ Route::middleware(['auth', 'auth.session', 'prevent.back', 'role:tenant'])->grou
     Route::get('/tenant/outlets', [TenantMonitoringController::class, 'outlets'])
         ->name('tenant.outlets');
 
+    Route::post('/tenant/outlets/detail', [TenantMonitoringController::class, 'selectOutletDetail'])
+        ->name('tenant.outlets.select');
+
+    Route::get('/tenant/outlets/detail', [TenantMonitoringController::class, 'outletDetail'])
+        ->name('tenant.outlets.detail');
+
     Route::get('/tenant/staff', [TenantMonitoringController::class, 'staff'])
         ->name('tenant.staff');
+
+    Route::post('/tenant/staff', [TenantMonitoringController::class, 'storeStaff'])
+        ->name('tenant.staff.store');
+
+    Route::put('/tenant/staff/{staff}', [TenantMonitoringController::class, 'updateStaff'])
+        ->name('tenant.staff.update');
+
+    Route::post('/tenant/staff/{staff}/toggle-status', [TenantMonitoringController::class, 'toggleStaffStatus'])
+        ->name('tenant.staff.toggle-status');
+
+    Route::delete('/tenant/staff/{staff}', [TenantMonitoringController::class, 'destroyStaff'])
+        ->name('tenant.staff.destroy');
+
+    Route::post('/tenant/staff/{staff}/restore', [TenantMonitoringController::class, 'restoreStaff'])
+        ->name('tenant.staff.restore');
+
+    Route::delete('/tenant/staff/{staff}/force-delete', [TenantMonitoringController::class, 'forceDeleteStaff'])
+        ->name('tenant.staff.force-delete');
 
     Route::get('/tenant/orders-history', [TenantMonitoringController::class, 'orders'])
         ->name('tenant.orders.history');
