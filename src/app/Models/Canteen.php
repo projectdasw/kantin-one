@@ -48,4 +48,15 @@ class Canteen extends Model
     {
         return $this->hasMany(Outlet::class);
     }
+
+    public function tables(): HasMany
+    {
+        return $this->hasMany(Table::class);
+    }
+
+    public function managers(): HasMany
+    {
+        return $this->hasMany(User::class)
+            ->where('role', 'canteen_manager');
+    }
 }

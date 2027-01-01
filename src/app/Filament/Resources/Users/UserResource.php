@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Users;
 use App\Filament\Resources\Users\Pages\CreateUser;
 use App\Filament\Resources\Users\Pages\ManageUsers;
 use App\Filament\Resources\Users\Pages\ResetPasswordUsers;
+use App\Models\Canteen;
 use App\Models\Outlet;
 use App\Models\Tenant;
 use App\Models\User;
@@ -101,13 +102,61 @@ class UserResource extends Resource
                     ])
                     ->live()
                     ->afterStateUpdated(function (Get $get, Set $set): void {
-                        if (! in_array($get('role'), ['tenant', 'outlet_manager', 'canteen_manager', 'tenant_employee'], true)) {
+                        $role = $get('role');
+                        if ($role === 'canteen_manager') {
                             $set('tenant_id', null);
                             $set('outlet_id', null);
-                        } elseif ($get('role') === 'tenant') {
+                        } elseif (! in_array($role, ['tenant', 'outlet_manager', 'tenant_employee'], true)) {
+                            $set('tenant_id', null);
                             $set('outlet_id', null);
+                            $set('canteen_id', null);
+                        } elseif ($role === 'tenant') {
+                            $set('outlet_id', null);
+                            $set('canteen_id', null);
+                        } else {
+                            $set('canteen_id', null);
                         }
                     }),
+                Select::make('canteen_id')
+                    ->label(__('Kantin Penugasan'))
+                    ->options(fn (): array => Canteen::query()
+                        ->with(['building', 'floor'])
+                        ->where('is_active', true)
+                        ->orderBy('name')
+                        ->get()
+                        ->mapWithKeys(function (Canteen $canteen): array {
+                            $meta = collect([$canteen->building?->name, $canteen->floor?->name])
+                                ->filter()
+                                ->implode(' · ');
+
+                            return [
+                                $canteen->id => $meta !== ''
+                                    ? "{$canteen->name} ({$meta})"
+                                    : $canteen->name,
+                            ];
+                        })
+                        ->all())
+                    ->searchable()
+                    ->visible(fn (Get $get): bool => $get('role') === 'canteen_manager')
+                    ->required(fn (Get $get): bool => $get('role') === 'canteen_manager')
+                    ->rules(function (Get $get): array {
+                        if ($get('role') !== 'canteen_manager') {
+                            return ['nullable'];
+                        }
+
+                        return [
+                            'required',
+                            'uuid',
+                            Rule::exists('canteens', 'id')
+                                ->where('is_active', true)
+                                ->whereNull('deleted_at'),
+                        ];
+                    })
+                    ->validationMessages([
+                        'required' => __('Kantin wajib dipilih untuk Manager Kantin.'),
+                        'uuid' => __('Kantin yang dipilih tidak valid.'),
+                        'exists' => __('Kantin tidak ditemukan atau sudah tidak aktif.'),
+                    ]),
                 Select::make('tenant_id')
                     ->label(__('Tenant'))
                     ->options(fn (): array => Tenant::query()
@@ -118,10 +167,10 @@ class UserResource extends Resource
                     ->searchable()
                     ->live()
                     ->afterStateUpdated(fn (Set $set) => $set('outlet_id', null))
-                    ->visible(fn (Get $get): bool => in_array($get('role'), ['tenant', 'outlet_manager', 'canteen_manager', 'tenant_employee'], true))
-                    ->required(fn (Get $get): bool => in_array($get('role'), ['tenant', 'outlet_manager', 'canteen_manager', 'tenant_employee'], true))
+                    ->visible(fn (Get $get): bool => in_array($get('role'), ['tenant', 'outlet_manager', 'tenant_employee'], true))
+                    ->required(fn (Get $get): bool => in_array($get('role'), ['tenant', 'outlet_manager', 'tenant_employee'], true))
                     ->rules(function (Get $get, ?User $record): array {
-                        if (! in_array($get('role'), ['tenant', 'outlet_manager', 'canteen_manager', 'tenant_employee'], true)) {
+                        if (! in_array($get('role'), ['tenant', 'outlet_manager', 'tenant_employee'], true)) {
                             return ['nullable'];
                         }
 
@@ -165,10 +214,10 @@ class UserResource extends Resource
                             ->all()
                         : [])
                     ->searchable()
-                    ->visible(fn (Get $get): bool => in_array($get('role'), ['outlet_manager', 'canteen_manager', 'tenant_employee'], true))
-                    ->required(fn (Get $get): bool => in_array($get('role'), ['outlet_manager', 'canteen_manager', 'tenant_employee'], true))
+                    ->visible(fn (Get $get): bool => in_array($get('role'), ['outlet_manager', 'tenant_employee'], true))
+                    ->required(fn (Get $get): bool => in_array($get('role'), ['outlet_manager', 'tenant_employee'], true))
                     ->rules(function (Get $get): array {
-                        if (! in_array($get('role'), ['outlet_manager', 'canteen_manager', 'tenant_employee'], true)) {
+                        if (! in_array($get('role'), ['outlet_manager', 'tenant_employee'], true)) {
                             return ['nullable'];
                         }
 
@@ -218,6 +267,7 @@ class UserResource extends Resource
     {
         $roles = [
             'administrator' => __('Administrator'),
+            'canteen_manager' => __('Manager Kantin'),
             'tenant' => __('Kepala Tenant'),
             'outlet_manager' => __('Kepala Operasional Outlet'),
             'tenant_employee' => __('Pegawai Outlet'),
@@ -254,12 +304,14 @@ class UserResource extends Resource
                     ->badge()
                     ->color(fn (string $state): string => match ($state) {
                         'super_admin', 'administrator' => 'primary',
-                        'outlet_manager', 'canteen_manager' => 'info',
+                        'canteen_manager' => 'success',
+                        'outlet_manager' => 'info',
                         'tenant' => 'success',
                         'tenant_employee' => 'warning',
                         default => 'gray',
                     })
                     ->extraAttributes(['class' => 'users-role-badge']),
+                TextColumn::make('canteen.name')->label(__('Kantin'))->toggleable(),
                 TextColumn::make('tenant.name')->label(__('Tenant'))->toggleable(),
                 TextColumn::make('outlet.name')->label(__('Outlet'))->toggleable(),
                 IconColumn::make('is_active')->label(__('Aktif'))->boolean(),
@@ -556,7 +608,8 @@ class UserResource extends Resource
         return match ($state) {
             'super_admin' => __('Super Admin'),
             'administrator' => __('Administrator'),
-            'outlet_manager', 'canteen_manager' => __('Kepala Operasional Outlet'),
+            'canteen_manager' => __('Manager Kantin'),
+            'outlet_manager' => __('Kepala Operasional Outlet'),
             'tenant' => __('Kepala Tenant'),
             'tenant_employee' => __('Pegawai Outlet'),
             null, '' => '—',

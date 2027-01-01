@@ -290,6 +290,11 @@
             background: linear-gradient(135deg, #ffffff 0%, #f4fcf8 100%);
         }
 
+        .ops-hero--canteen {
+            --ops-hero-accent: linear-gradient(90deg, #0d9488, #14b8a6);
+            background: linear-gradient(135deg, #ffffff 0%, #f0fdfa 100%);
+        }
+
         .ops-hero--employee {
             --ops-hero-accent: linear-gradient(90deg, #d97706, #f59e0b);
             background: linear-gradient(135deg, #ffffff 0%, #fffbf2 100%);

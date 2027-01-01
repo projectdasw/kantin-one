@@ -16,7 +16,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-#[Fillable(['name', 'email', 'username', 'password', 'role', 'tenant_id', 'outlet_id'])]
+#[Fillable(['name', 'email', 'username', 'password', 'role', 'tenant_id', 'outlet_id', 'canteen_id'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable implements FilamentUser
 {
@@ -69,7 +69,7 @@ class User extends Authenticatable implements FilamentUser
 
     public function isOutletManager(): bool
     {
-        return in_array($this->role, ['outlet_manager', 'canteen_manager'], true);
+        return $this->role === 'outlet_manager';
     }
 
     public function isOutletEmployee(): bool
@@ -101,6 +101,14 @@ class User extends Authenticatable implements FilamentUser
     public function outlet(): BelongsTo
     {
         return $this->belongsTo(Outlet::class);
+    }
+
+    /**
+     * Kantin yang dikelola oleh Manager Kantin.
+     */
+    public function canteen(): BelongsTo
+    {
+        return $this->belongsTo(Canteen::class)->withTrashed();
     }
 
     public function orders(): HasMany

@@ -29,7 +29,8 @@ class RoleMiddleware
             $dashboard = match ($user->role) {
                 'super_admin', 'administrator' => 'dashboard',
                 'tenant' => 'dashboard.tenant',
-                'outlet_manager', 'canteen_manager' => 'dashboard.outlet_manager',
+                'canteen_manager' => 'dashboard.canteen_manager',
+                'outlet_manager' => 'dashboard.outlet_manager',
                 'tenant_employee' => 'dashboard.employee',
 
                 default => null,

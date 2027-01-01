@@ -1,21 +1,26 @@
 @php
     $currentUser = auth()->user();
     $isTenant = (bool) $currentUser?->isTenant();
+    $isCanteenManager = (bool) $currentUser?->isCanteenManager();
     $isManager = (bool) $currentUser?->isOutletManager();
     $isEmployee = (bool) $currentUser?->isOutletEmployee();
 
     $homeRoute = match (true) {
         $isTenant => route('dashboard.tenant'),
+        $isCanteenManager => route('dashboard.canteen_manager'),
         $isManager => route('dashboard.outlet_manager'),
         default => route('dashboard.employee'),
     };
 
-    $entityName = $isTenant
-        ? ($currentUser?->tenant?->name ?? __('Tenant'))
-        : ($currentUser?->outlet?->name ?? __('Outlet'));
+    $entityName = match (true) {
+        $isTenant => $currentUser?->tenant?->name ?? __('Tenant'),
+        $isCanteenManager => $currentUser?->canteen?->name ?? __('Kantin'),
+        default => $currentUser?->outlet?->name ?? __('Outlet'),
+    };
 
     $activeClass = match (true) {
         $isTenant => 'active',
+        $isCanteenManager => 'active active--green',
         $isManager => 'active active--green',
         default => 'active active--amber',
     };
@@ -89,6 +94,38 @@
                 <i class="fa-solid fa-chart-line"></i>
                 <span>{{ __('Penjualan & Closing') }}</span>
             </a>
+        @elseif ($isCanteenManager)
+            <div class="ops-sidebar-group-label">{{ __('Utama') }}</div>
+            <a
+                href="{{ route('dashboard.canteen_manager') }}"
+                class="ops-sidebar-link {{ request()->routeIs('dashboard.canteen_manager') ? $activeClass : '' }}"
+            >
+                <i class="fa-solid fa-chart-pie"></i>
+                <span>{{ __('Ringkasan Kantin') }}</span>
+            </a>
+
+            <div class="ops-sidebar-group-label mt-3">{{ __('Operasional Kantin') }}</div>
+            <a
+                href="{{ route('canteen_manager.outlets') }}"
+                class="ops-sidebar-link {{ request()->routeIs('canteen_manager.outlets') ? $activeClass : '' }}"
+            >
+                <i class="fa-solid fa-store"></i>
+                <span>{{ __('Daftar Outlet') }}</span>
+            </a>
+            <a
+                href="{{ route('canteen_manager.orders') }}"
+                class="ops-sidebar-link {{ request()->routeIs('canteen_manager.orders') ? $activeClass : '' }}"
+            >
+                <i class="fa-solid fa-receipt"></i>
+                <span>{{ __('Monitoring Pesanan') }}</span>
+            </a>
+            <a
+                href="{{ route('canteen_manager.tables') }}"
+                class="ops-sidebar-link {{ request()->routeIs('canteen_manager.tables') ? $activeClass : '' }}"
+            >
+                <i class="fa-solid fa-chair"></i>
+                <span>{{ __('Manajemen Meja') }}</span>
+            </a>
         @elseif ($isManager)
             <div class="ops-sidebar-group-label">{{ __('Utama') }}</div>
             <a
@@ -155,6 +192,10 @@
             @if ($isTenant)
                 <span class="badge bg-primary-subtle text-primary rounded-pill px-2 py-1" style="font-size: 11px;">
                     <i class="fa-solid fa-building me-1"></i>{{ __('Kepala Tenant') }}
+                </span>
+            @elseif ($isCanteenManager)
+                <span class="badge bg-success-subtle text-success rounded-pill px-2 py-1" style="font-size: 11px;">
+                    <i class="fa-solid fa-utensils me-1"></i>{{ __('Manager Kantin') }}
                 </span>
             @elseif ($isManager)
                 <span class="badge bg-success-subtle text-success rounded-pill px-2 py-1" style="font-size: 11px;">

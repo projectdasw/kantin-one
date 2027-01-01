@@ -1,32 +1,39 @@
 @php
     $currentUser = auth()->user();
     $isTenant = (bool) $currentUser?->isTenant();
+    $isCanteenManager = (bool) $currentUser?->isCanteenManager();
     $isManager = (bool) $currentUser?->isOutletManager();
 
-    $entityName = $isTenant
-        ? ($currentUser?->tenant?->name ?? __('Tenant'))
-        : ($currentUser?->outlet?->name ?? __('Outlet'));
+    $entityName = match (true) {
+        $isTenant => $currentUser?->tenant?->name ?? __('Tenant'),
+        $isCanteenManager => $currentUser?->canteen?->name ?? __('Kantin'),
+        default => $currentUser?->outlet?->name ?? __('Outlet'),
+    };
 
     $roleLabel = match (true) {
         $isTenant => __('Kepala Tenant'),
+        $isCanteenManager => __('Manager Kantin'),
         $isManager => __('Kepala Operasional Outlet'),
         default => __('Pegawai Outlet'),
     };
 
     $roleBadgeClass = match (true) {
         $isTenant => 'bg-primary-subtle text-primary',
+        $isCanteenManager => 'bg-success-subtle text-success',
         $isManager => 'bg-success-subtle text-success',
         default => 'bg-warning-subtle text-warning-emphasis',
     };
 
     $avatarStyle = match (true) {
         $isTenant => '',
+        $isCanteenManager => 'background: linear-gradient(135deg, #0d9488, #14b8a6);',
         $isManager => 'background: linear-gradient(135deg, #059669, #10b981);',
         default => 'background: linear-gradient(135deg, #d97706, #f59e0b);',
     };
 
     $defaultPageTitle = match (true) {
         $isTenant => __('Dashboard Kepala Tenant'),
+        $isCanteenManager => __('Dashboard Manager Kantin'),
         $isManager => __('Dashboard Operasional Outlet'),
         default => __('Dashboard Pegawai Outlet'),
     };
@@ -95,6 +102,22 @@
                         <li>
                             <a href="{{ route('tenant.staff') }}" class="dropdown-item small">
                                 <i class="fa-solid fa-users text-muted me-2"></i>{{ __('Pegawai & Staf') }}
+                            </a>
+                        </li>
+                    @elseif ($isCanteenManager)
+                        <li>
+                            <a href="{{ route('canteen_manager.outlets') }}" class="dropdown-item small">
+                                <i class="fa-solid fa-store text-muted me-2"></i>{{ __('Daftar Outlet') }}
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ route('canteen_manager.orders') }}" class="dropdown-item small">
+                                <i class="fa-solid fa-receipt text-muted me-2"></i>{{ __('Monitoring Pesanan') }}
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ route('canteen_manager.tables') }}" class="dropdown-item small">
+                                <i class="fa-solid fa-chair text-muted me-2"></i>{{ __('Manajemen Meja') }}
                             </a>
                         </li>
                     @elseif ($isManager)

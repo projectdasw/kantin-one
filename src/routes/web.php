@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\ActivityLogController;
+use App\Http\Controllers\CanteenManagerDashboardController;
 use App\Http\Controllers\CustomerCartController;
 use App\Http\Controllers\CustomerOrderController;
 use App\Http\Controllers\LocaleController;
@@ -24,7 +25,8 @@ Route::get('/', function () {
     return match (Auth::user()->role) {
         'super_admin', 'administrator' => redirect()->route('filament.admin.pages.dashboard'),
         'tenant' => redirect()->route('dashboard.tenant'),
-        'outlet_manager', 'canteen_manager' => redirect()->route('dashboard.outlet_manager'),
+        'canteen_manager' => redirect()->route('dashboard.canteen_manager'),
+        'outlet_manager' => redirect()->route('dashboard.outlet_manager'),
         'tenant_employee' => redirect()->route('dashboard.employee'),
         default => abort(403),
     };
@@ -167,7 +169,45 @@ Route::middleware(['auth', 'auth.session', 'prevent.back', 'role:tenant'])->grou
         ->name('tenant.orders.history');
 });
 
-Route::middleware(['auth', 'auth.session', 'prevent.back', 'role:outlet_manager,canteen_manager'])->group(function () {
+Route::middleware(['auth', 'auth.session', 'prevent.back', 'role:tenant,outlet_manager'])->group(function () {
+    Route::post('/tenant/products', [TenantProductController::class, 'store'])
+        ->name('tenant.products.store');
+
+    Route::put('/tenant/products/{product}', [TenantProductController::class, 'update'])
+        ->name('tenant.products.update');
+
+    Route::delete('/tenant/products/{product}', [TenantProductController::class, 'destroy'])
+        ->name('tenant.products.destroy');
+
+    Route::post('/tenant/products/{product}/restore', [TenantProductController::class, 'restore'])
+        ->name('tenant.products.restore');
+
+    Route::delete('/tenant/products/{product}/force-delete', [TenantProductController::class, 'forceDelete'])
+        ->name('tenant.products.force-delete');
+});
+
+Route::middleware(['auth', 'auth.session', 'prevent.back', 'role:canteen_manager'])->group(function () {
+    Route::get('/canteen-manager/dashboard', [CanteenManagerDashboardController::class, 'index'])
+        ->name('dashboard.canteen_manager');
+
+    Route::get('/canteen-manager/outlets', [CanteenManagerDashboardController::class, 'outlets'])
+        ->name('canteen_manager.outlets');
+
+    Route::get('/canteen-manager/orders', [CanteenManagerDashboardController::class, 'orders'])
+        ->name('canteen_manager.orders');
+
+    Route::get('/canteen-manager/tables', [CanteenManagerDashboardController::class, 'tables'])
+        ->name('canteen_manager.tables');
+
+    Route::post('/canteen-manager/tables/{table}/toggle-status', [CanteenManagerDashboardController::class, 'toggleTableStatus'])
+        ->name('canteen_manager.tables.toggle-status');
+
+    Route::get('/pengelola-tenant/dashboard', function () {
+        return redirect()->route('dashboard.canteen_manager');
+    });
+});
+
+Route::middleware(['auth', 'auth.session', 'prevent.back', 'role:outlet_manager'])->group(function () {
     Route::get('/outlet-manager/dashboard', [OperationalDashboardController::class, 'outletManager'])
         ->name('dashboard.outlet_manager');
 
@@ -177,9 +217,14 @@ Route::middleware(['auth', 'auth.session', 'prevent.back', 'role:outlet_manager,
     Route::get('/outlet-manager/staff', [OutletManagerMonitoringController::class, 'staff'])
         ->name('outlet_manager.staff');
 
-    Route::get('/pengelola-tenant/dashboard', function () {
-        return redirect()->route('dashboard.outlet_manager');
-    })->name('dashboard.canteen_manager');
+    Route::post('/outlet-manager/staff', [OutletManagerMonitoringController::class, 'storeStaff'])
+        ->name('outlet_manager.staff.store');
+
+    Route::put('/outlet-manager/staff/{staff}', [OutletManagerMonitoringController::class, 'updateStaff'])
+        ->name('outlet_manager.staff.update');
+
+    Route::post('/outlet-manager/staff/{staff}/toggle-status', [OutletManagerMonitoringController::class, 'toggleStaffStatus'])
+        ->name('outlet_manager.staff.toggle-status');
 });
 
 Route::middleware(['auth', 'auth.session', 'prevent.back', 'role:tenant_employee'])->group(function () {
@@ -187,7 +232,7 @@ Route::middleware(['auth', 'auth.session', 'prevent.back', 'role:tenant_employee
         ->name('dashboard.employee');
 });
 
-Route::middleware(['auth', 'auth.session', 'prevent.back', 'role:tenant,outlet_manager,canteen_manager,tenant_employee'])->group(function () {
+Route::middleware(['auth', 'auth.session', 'prevent.back', 'role:tenant,outlet_manager,tenant_employee'])->group(function () {
     Route::get('/tenant/orders', [TenantOrderController::class, 'index'])
         ->name('tenant.orders.data');
 

@@ -3,6 +3,37 @@
 @section('hide-default-header', true)
 
 @section('tenant-dashboard-content')
+    @if (session('success'))
+        <div class="alert alert-success alert-dismissible fade show rounded-4 border-0 shadow-sm mb-3" role="alert">
+            <i class="fa-solid fa-circle-check me-2"></i>
+            {{ session('success') }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    @endif
+
+    @if (session('error'))
+        <div class="alert alert-danger alert-dismissible fade show rounded-4 border-0 shadow-sm mb-3" role="alert">
+            <i class="fa-solid fa-circle-exclamation me-2"></i>
+            {{ session('error') }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    @endif
+
+    @if ($errors->any())
+        <div class="alert alert-danger alert-dismissible fade show rounded-4 border-0 shadow-sm mb-3" role="alert">
+            <div class="fw-semibold mb-1">
+                <i class="fa-solid fa-triangle-exclamation me-1"></i>
+                {{ __('Periksa kembali data yang dimasukkan:') }}
+            </div>
+            <ul class="mb-0 small ps-3">
+                @foreach ($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    @endif
+
     {{-- Unified Clean Header --}}
     <section class="ops-hero ops-hero--manager mb-4">
         <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
@@ -21,11 +52,21 @@
                 </div>
                 <h3 class="fw-bold mb-1 text-dark">{{ $outlet->name }}</h3>
                 <p class="mb-0 text-muted small">
-                    {{ __('Pantau daftar pegawai operasional yang bertugas di outlet Anda beserta status keaktifan akunnya.') }}
+                    {{ __('Kelola akun pegawai operasional yang bertugas di outlet Anda (tambah, edit, aktifkan/nonaktifkan).') }}
                 </p>
             </div>
 
             <div class="d-flex flex-wrap gap-2">
+                <button
+                    type="button"
+                    class="btn btn-sm btn-primary rounded-3 px-3 py-2 fw-semibold"
+                    data-bs-toggle="modal"
+                    data-bs-target="#createStaffModal"
+                    @disabled(! $outlet->is_active)
+                >
+                    <i class="fa-solid fa-user-plus me-1"></i>
+                    <span>{{ __('Tambah Pegawai') }}</span>
+                </button>
                 <a href="{{ route('dashboard.outlet_manager') }}" class="btn btn-sm btn-outline-secondary rounded-3 px-3 py-2 fw-semibold">
                     <i class="fa-solid fa-arrow-left me-1"></i>
                     <span>{{ __('Kembali ke Ringkasan') }}</span>
@@ -82,7 +123,7 @@
         <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3 mb-3">
             <div>
                 <h5 class="ops-section-title">{{ __('Daftar Pegawai Outlet') }}</h5>
-                <p class="ops-section-subtitle mb-0">{{ __('Cari berdasarkan nama, username, atau email serta filter status akun.') }}</p>
+                <p class="ops-section-subtitle mb-0">{{ __('Cari berdasarkan nama, username, atau email serta kelola status aktif akun.') }}</p>
             </div>
 
             <form method="GET" action="{{ route('outlet_manager.staff') }}" class="d-flex flex-wrap align-items-center gap-2">
@@ -150,6 +191,7 @@
                             <th>{{ __('Peran') }}</th>
                             <th>{{ __('Email') }}</th>
                             <th class="text-center">{{ __('Status') }}</th>
+                            <th class="text-end">{{ __('Aksi') }}</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -157,7 +199,7 @@
                             @php
                                 $initials = mb_strtoupper(mb_substr(trim($employee->name ?? 'P'), 0, 1));
                             @endphp
-                            <tr>
+                            <tr class="{{ ! $employee->is_active ? 'opacity-75' : '' }}">
                                 <td>
                                     <div class="d-flex align-items-center gap-2">
                                         <span class="rounded-circle d-inline-flex align-items-center justify-content-center fw-bold small flex-shrink-0 bg-warning-subtle text-warning-emphasis" style="width: 34px; height: 34px;">
@@ -182,6 +224,38 @@
                                         <span class="badge bg-danger-subtle text-danger rounded-pill">{{ __('Nonaktif') }}</span>
                                     @endif
                                 </td>
+                                <td class="text-end">
+                                    <div class="d-inline-flex align-items-center gap-1 flex-nowrap">
+                                        <button
+                                            type="button"
+                                            class="btn btn-sm btn-warning rounded-3"
+                                            title="{{ __('Edit pegawai') }}"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#editStaffModal"
+                                            data-action="{{ route('outlet_manager.staff.update', $employee) }}"
+                                            data-name="{{ $employee->name }}"
+                                            data-username="{{ $employee->username }}"
+                                            data-email="{{ $employee->email }}"
+                                            @disabled($employee->is_protected)
+                                        >
+                                            <i class="fa-solid fa-pen-to-square"></i>
+                                        </button>
+
+                                        <form method="POST" action="{{ route('outlet_manager.staff.toggle-status', $employee) }}" class="d-inline">
+                                            @csrf
+                                            <button
+                                                type="submit"
+                                                class="btn btn-sm rounded-3 fw-semibold {{ $employee->is_active ? 'btn-outline-danger' : 'btn-success' }}"
+                                                title="{{ $employee->is_active ? __('Nonaktifkan pegawai') : __('Aktifkan pegawai') }}"
+                                                onclick="return confirm('{{ $employee->is_active ? __('Nonaktifkan akun pegawai ini?') : __('Aktifkan kembali akun pegawai ini?') }}')"
+                                                @disabled($employee->is_protected)
+                                            >
+                                                <i class="fa-solid {{ $employee->is_active ? 'fa-ban' : 'fa-check' }} me-1"></i>
+                                                {{ $employee->is_active ? __('Nonaktifkan') : __('Aktifkan') }}
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
                             </tr>
                         @endforeach
                     </tbody>
@@ -203,4 +277,123 @@
             </div>
         @endif
     </section>
+
+    {{-- Modal: Tambah Pegawai --}}
+    <div class="modal fade" id="createStaffModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <form method="POST" action="{{ route('outlet_manager.staff.store') }}" class="modal-content border-0 rounded-4 shadow">
+                @csrf
+                <div class="modal-header border-bottom">
+                    <h5 class="modal-title fw-bold">
+                        <i class="fa-solid fa-user-plus text-primary me-2"></i>
+                        {{ __('Tambah Pegawai Outlet') }}
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">{{ __('Outlet Penugasan') }}</label>
+                        <input type="text" class="form-control bg-light" value="{{ $outlet->name }}" disabled>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">{{ __('Nama Lengkap') }} <span class="text-danger">*</span></label>
+                        <input type="text" name="name" value="{{ old('name') }}" class="form-control" maxlength="255" required>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-12 col-sm-6">
+                            <label class="form-label small fw-semibold">{{ __('Username') }} <span class="text-danger">*</span></label>
+                            <input type="text" name="username" value="{{ old('username') }}" class="form-control" maxlength="50" required>
+                        </div>
+                        <div class="col-12 col-sm-6">
+                            <label class="form-label small fw-semibold">{{ __('Email') }} <span class="text-danger">*</span></label>
+                            <input type="email" name="email" value="{{ old('email') }}" class="form-control" maxlength="255" required>
+                        </div>
+                    </div>
+                    <div class="row g-2">
+                        <div class="col-12 col-sm-6">
+                            <label class="form-label small fw-semibold">{{ __('Password') }} <span class="text-danger">*</span></label>
+                            <input type="password" name="password" class="form-control" minlength="8" required>
+                        </div>
+                        <div class="col-12 col-sm-6">
+                            <label class="form-label small fw-semibold">{{ __('Konfirmasi Password') }} <span class="text-danger">*</span></label>
+                            <input type="password" name="password_confirmation" class="form-control" minlength="8" required>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer border-top">
+                    <button type="button" class="btn btn-light border rounded-3" data-bs-dismiss="modal">{{ __('Batal') }}</button>
+                    <button type="submit" class="btn btn-primary rounded-3 px-4 fw-semibold">
+                        <i class="fa-solid fa-floppy-disk me-1"></i>
+                        {{ __('Simpan Pegawai') }}
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    {{-- Modal: Edit Pegawai --}}
+    <div class="modal fade" id="editStaffModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <form method="POST" id="editStaffForm" action="" class="modal-content border-0 rounded-4 shadow">
+                @csrf
+                @method('PUT')
+                <div class="modal-header border-bottom">
+                    <h5 class="modal-title fw-bold">
+                        <i class="fa-solid fa-pen-to-square text-warning me-2"></i>
+                        {{ __('Edit Pegawai Outlet') }}
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">{{ __('Nama Lengkap') }} <span class="text-danger">*</span></label>
+                        <input type="text" name="name" id="editStaffName" class="form-control" maxlength="255" required>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-12 col-sm-6">
+                            <label class="form-label small fw-semibold">{{ __('Username') }} <span class="text-danger">*</span></label>
+                            <input type="text" name="username" id="editStaffUsername" class="form-control" maxlength="50" required>
+                        </div>
+                        <div class="col-12 col-sm-6">
+                            <label class="form-label small fw-semibold">{{ __('Email') }} <span class="text-danger">*</span></label>
+                            <input type="email" name="email" id="editStaffEmail" class="form-control" maxlength="255" required>
+                        </div>
+                    </div>
+                    <div class="row g-2">
+                        <div class="col-12 col-sm-6">
+                            <label class="form-label small fw-semibold">{{ __('Password Baru') }}</label>
+                            <input type="password" name="password" class="form-control" minlength="8" placeholder="{{ __('Kosongkan jika tidak diubah') }}">
+                        </div>
+                        <div class="col-12 col-sm-6">
+                            <label class="form-label small fw-semibold">{{ __('Konfirmasi Password') }}</label>
+                            <input type="password" name="password_confirmation" class="form-control" minlength="8">
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer border-top">
+                    <button type="button" class="btn btn-light border rounded-3" data-bs-dismiss="modal">{{ __('Batal') }}</button>
+                    <button type="submit" class="btn btn-warning rounded-3 px-4 fw-semibold">
+                        <i class="fa-solid fa-floppy-disk me-1"></i>
+                        {{ __('Simpan Perubahan') }}
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const editModal = document.getElementById('editStaffModal');
+            editModal?.addEventListener('show.bs.modal', event => {
+                const btn = event.relatedTarget;
+                if (!btn) return;
+
+                const d = btn.dataset;
+                document.getElementById('editStaffForm').action = d.action || '';
+                document.getElementById('editStaffName').value = d.name || '';
+                document.getElementById('editStaffUsername').value = d.username || '';
+                document.getElementById('editStaffEmail').value = d.email || '';
+            });
+        });
+    </script>
 @endsection
